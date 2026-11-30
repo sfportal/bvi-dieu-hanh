@@ -1492,6 +1492,20 @@ function fbMissCell(u){ const d=u.deep, ok=d&&!d.error, fl=u.flags||[], m=fl.fil
   if(!d) h+=fbBadge("Chưa KT nông hộ, lô",""); else if(d.error) h+=fbBadge("Lỗi đọc nông hộ, lô","err");
   else { const bad=FB_DP.filter(([k])=>d[k]>0); h+=bad.length?bad.map(([k,,sh])=>fbBadge(sh+" "+d[k],k==="dup"||k==="pZero"?"err":"")).join(""):fbBadge("Nông hộ, lô đủ","ok"); }
   return h; }
+// Tin nhắn Zalo xin nông hộ bổ sung (chỉ tên và mục thiếu, không có số CCCD, số tờ, số thửa)
+function fbZaloMsg(u,mode){ const d=u&&u.deep; if(!d||d.error) return "";
+  const vn=String(u.name||u.code||"").trim(), lab=/^(mvt|mã vùng|vùng)\b/i.test(vn)?vn:"MVT "+vn, cmp=(a,b)=>String(a).localeCompare(String(b),"vi");
+  const out=[];
+  if(mode!=="plot"){ const F=(d.farmers||[]).filter(f=>f.i||f.f||f.b).slice().sort((a,b)=>cmp(a.n||"",b.n||""));
+    if(F.length) out.push("Danh sách thiếu cần bsung CCCD ("+lab+"):\n"+F.map((f,i)=>(i+1)+". Nông hộ "+(String(f.n||"").trim()||"(chưa có tên)")+": thiếu "
+      +[f.i?"số CCCD":"",f.f&&f.b?"ảnh CCCD mặt trước & mặt sau":f.f?"ảnh CCCD mặt trước":f.b?"ảnh CCCD mặt sau":""].filter(Boolean).join(", ")).join("\n")); }
+  if(mode!=="cccd"){ const G=new Map();
+    (d.plots||[]).forEach(p=>{ const m=[p.img?"ảnh sổ đỏ":"",p.pg?"số tờ":"",p.pl?"số thửa":"",p.t?"số cây":"",p.a?"diện tích":p.z?"diện tích (đang để 0)":""].filter(Boolean);
+      const t=(m.length?"thiếu "+m.join(", "):"")+(p.d?(m.length?"; ":"")+"số tờ, thửa đang trùng lô khác, cần kiểm tra lại":""); if(!t) return;
+      const o=String(p.o||"").trim()||"(chưa rõ chủ hộ)"; G.set(o,[...(G.get(o)||[]),"lô "+(p.c||"?")+" "+t]); });
+    const K=[...G.keys()].sort(cmp);
+    if(K.length) out.push("Danh sách thiếu cần bsung sổ đỏ, thông tin lô ("+lab+"):\n"+K.map((o,i)=>(i+1)+". Nông hộ "+o+": "+G.get(o).join("; ")).join("\n")); }
+  return out.join("\n\n"); }
 function openFbDetail(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) return; const d=u.deep, ok=d&&!d.error, fl=u.flags||[], st=FB_STL[u.status]||[u.status||"",""], n=FBN[id]||{};
   const tile=(v,l,warn)=>'<div class="panel" style="padding:8px 10px;min-width:0"><b style="font-size:18px'+(warn&&v?';color:var(--bad)':'')+'">'+v+'</b><div class="sub" style="font-size:12px">'+esc(l)+'</div></div>';
   let h='<div class="dh"><div style="min-width:0"><h2 style="overflow-wrap:anywhere">'+esc(u.name||id)+'</h2><div class="sub">'+esc([u.code,u.vendor,st[0]].filter(Boolean).join(" · "))+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">';
@@ -1503,6 +1517,7 @@ function openFbDetail(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) r
   const TB='<div style="overflow-x:auto;flex-shrink:0;border:1px solid var(--line);border-radius:8px"><table style="border-collapse:collapse;width:100%;font-size:13px">', TH='padding:6px 8px;text-align:left;background:var(--sunk);font-weight:600;white-space:nowrap', TD='padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap';
   if(ok&&d.farmers?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Nông hộ còn thiếu ('+d.farmers.length+')</h3>'+TB+'<tr><th style="'+TH+'">Nông hộ</th><th style="'+TH+'">Số CCCD</th><th style="'+TH+'">Ảnh trước</th><th style="'+TH+'">Ảnh sau</th></tr>'
     +d.farmers.map(f=>'<tr><td style="'+TD+';white-space:normal;min-width:140px">'+esc(f.n||"(không tên)")+'</td><td style="'+TD+'">'+yn(f.i)+'</td><td style="'+TD+'">'+yn(f.f)+'</td><td style="'+TD+'">'+yn(f.b)+'</td></tr>').join("")+'</table></div>';
+  if(ok&&(d.farmers?.length||d.plots?.length)) h+='<h3 style="margin:12px 0 4px;font-size:14px">Tin nhắn Zalo xin bổ sung</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><select class="in" id="fbZm" style="width:auto;flex:1;min-width:150px" aria-label="Nội dung tin nhắn"><option value="all">CCCD và sổ đỏ, lô</option><option value="cccd">Chỉ CCCD</option><option value="plot">Chỉ sổ đỏ, lô</option></select><button class="btn sm pri" id="fbZc" type="button">Chép tin nhắn</button></div><textarea class="in" id="fbZt" rows="8" style="width:100%;min-height:170px;flex-shrink:0;resize:vertical;font-size:13px;line-height:1.45" aria-label="Tin nhắn Zalo">'+esc(fbZaloMsg(u,"all"))+'</textarea><div class="sub" style="font-size:12px">Sửa được trước khi chép. Tin chỉ có tên nông hộ và mục thiếu, không có số CCCD, số tờ, số thửa.</div>';
   if(ok&&d.dupG?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Lô trùng tờ, thửa ('+d.dupG.length+' nhóm)</h3>'+d.dupG.map(g=>'<div style="margin-top:3px">'+g.map(c=>fbBadge(c,"err")).join("")+'</div>').join("");
   else if(ok&&d.dupPlots?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Lô trùng tờ, thửa</h3><div>'+d.dupPlots.map(c=>fbBadge(c,"err")).join("")+'</div>';
   if(ok&&d.plots?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Lô còn thiếu hoặc cần xem lại ('+d.plots.length+')</h3>'+TB+'<tr><th style="'+TH+'">Lô</th><th style="'+TH+'">Nông hộ</th><th style="'+TH+'">Ảnh sổ đỏ</th><th style="'+TH+'">Số tờ</th><th style="'+TH+'">Số thửa</th><th style="'+TH+'">Số cây</th><th style="'+TH+'">Diện tích (m²)</th></tr>'
@@ -1513,7 +1528,9 @@ function openFbDetail(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) r
   if(n.steps?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Bước tiếp theo</h3><div style="border:1px solid var(--line);border-radius:8px">'+n.steps.slice().sort((a,b)=>(a.done-b.done)||(a.d||"9999").localeCompare(b.d||"9999")).map((x,i)=>'<div style="padding:6px 10px;'+(i?'border-top:1px solid var(--line)':'')+(x.done?';opacity:.6':'')+'"><div>'+(x.done?fbBadge("Xong","ok"):x.d&&x.d<fbToday()?fbBadge("Trễ","err"):'')+'<b>'+(x.d?fbDate(x.d):'Chưa có ngày')+'</b></div><div style="overflow-wrap:anywhere">'+esc(x.act||"")+'</div>'+(x.res?'<div class="sub" style="overflow-wrap:anywhere">Kết quả: '+esc(x.res)+'</div>':'')+'</div>').join("")+'</div>';
   if(n.harvest||n.seasonEnd||n.note) h+='<h3 style="margin:12px 0 4px;font-size:14px">Ghi chú</h3><div class="sub">Thu hoạch: '+(n.harvest?fbDate(n.harvest):'–')+' · Kết thúc vụ: '+(n.seasonEnd?fbDate(n.seasonEnd):'–')+'</div>'+(n.note?'<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(n.note)+'</div>':'');
   h+='<div class="sub" style="font-size:12px;margin-top:10px">Không lưu số CCCD, số tờ, số thửa; xem trên FarmBase hoặc báo cáo extension. Đồng bộ '+fbWhen(u.syncedAt)+'.</div><div class="row" style="margin-top:8px"><button class="btn sm" data-fbn2="'+esc(id)+'">Sửa ghi chú, bước tiếp theo</button></div></div>';
-  showDrawer(h); $("#layer [data-fbn2]")?.addEventListener("click",()=>openFbNote(id)); }
+  showDrawer(h); $("#layer [data-fbn2]")?.addEventListener("click",()=>openFbNote(id));
+  $("#fbZm")?.addEventListener("change",()=>{ $("#fbZt").value=fbZaloMsg(u,$("#fbZm").value)||"Không có mục thiếu."; });
+  $("#fbZc")?.addEventListener("click",()=>{ const t=$("#fbZt").value; navigator.clipboard?.writeText(t).then(()=>toast("Đã chép, dán vào Zalo"),()=>{ $("#fbZt").select(); toast("Chọn và sao chép thủ công"); }); }); }
 function fbTable(L){
   const cell=f=>f===1?'<span class="f1">Thiếu</span>':f===0?'<span class="f0">✓</span>':'<span class="fn">?</span>';
   const head='<tr><th>#</th><th>Tên vùng trồng</th><th>Doanh nghiệp</th><th>Tỉnh / Xã</th><th>Trạng thái</th><th>Thiếu</th><th>Hồ sơ scan</th><th>Bước tiếp theo</th><th>Thu hoạch</th><th>Kết thúc vụ</th><th>Ghi chú</th>'
