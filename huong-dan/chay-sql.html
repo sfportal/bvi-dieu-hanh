@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chạy SQL cập nhật · BVI Điều hành</title>
+<style>
+:root{--brand:#1f5135;--line:#e5e7eb;--muted:#6b7280;--bg:#f6f7f4;--bad:#b83a2e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937;background:var(--bg)}
+header{background:var(--brand);color:#fff;padding:20px 16px}
+header h1{margin:0;font-size:21px;line-height:1.3}header p{margin:6px 0 0;opacity:.9;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;scroll-margin-top:12px}
+.box h2{margin:0 0 4px;font-size:18px}
+.st{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 10px;background:#fef3c7;color:#92400e}
+ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;color:inherit}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.sub{color:var(--muted);font-size:13px}
+kbd{background:#f3f4f6;border:1px solid var(--line);border-radius:5px;padding:0 6px;font:inherit;font-size:14px}
+.tip{background:#f0fdf4;border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14px}
+.warn{background:#fff7ed;border-left:4px solid #ea580c;padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14px}
+details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto;max-height:260px;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Chạy SQL cập nhật</h1><p>Dành cho owner. Mỗi file chỉ cần chạy một lần, mất khoảng 1 phút. Chạy lại cũng không sao.</p></header>
+<main>
+<div class="box">
+  <b>Các bước chung</b>
+  <ol>
+    <li>Bấm <b>Chép SQL</b> ở file cần chạy bên dưới.</li>
+    <li>Bấm <b>Mở Supabase SQL Editor</b> (đăng nhập Supabase nếu được hỏi). Trang mở sẵn một ô soạn trống.</li>
+    <li>Bấm vào ô soạn, dán (<kbd>Ctrl</kbd>+<kbd>V</kbd>, trên Mac <kbd>⌘</kbd>+<kbd>V</kbd>).</li>
+    <li>Bấm nút <b>Run</b> ở góc dưới bên phải (hoặc <kbd>Ctrl</kbd>+<kbd>Enter</kbd>).</li>
+    <li>Thấy dòng <b>Success. No rows returned</b> là xong. Tải lại trang điều hành.</li>
+  </ol>
+  <div class="warn">Nếu Supabase hỏi "This query has destructive operations" thì bấm <b>Run this query</b>. Các file này chỉ thêm bảng, cột, quyền mới, không xóa dữ liệu.</div>
+</div>
+
+<div class="box" id="cong-viec">
+  <h2>1. Công việc FarmBase <span class="st">cần chạy</span></h2>
+  <div class="sub">Tạo bảng cho tab Công việc FarmBase: việc lớn, việc con, nhật ký, quyền giao việc, quy tắc vàng/đỏ. File <code>supabase/jobs.sql</code>.</div>
+  <div class="row"><button class="btn pri" data-cp="../supabase/jobs.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
+  <div class="tip">Chạy xong: vào <b>Vùng, khách hàng → Công việc FarmBase → Theo người</b>, tick "Được cấp" cho người được giao việc cho người khác (ví dụ Trinh).</div>
+  <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/jobs.sql">Đang tải…</pre></details>
+</div>
+
+<div class="box" id="nguoi-dai-dien">
+  <h2>2. Người đại diện của lead <span class="st">cần chạy</span></h2>
+  <div class="sub">Thêm cột Người đại diện, Chức vụ đại diện cho lead ở trang Sales (dạng bảng Excel). File <code>supabase/sales_leads_rep.sql</code>.</div>
+  <div class="row"><button class="btn pri" data-cp="../supabase/sales_leads_rep.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
+  <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/sales_leads_rep.sql">Đang tải…</pre></details>
+</div>
+<p class="sub" style="text-align:center"><a href="../index.html">Về trang điều hành</a></p>
+</main>
+<script>
+const cache={};
+const get=u=>cache[u]||(cache[u]=fetch(u,{cache:"no-store"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); }));
+document.querySelectorAll("pre[data-src]").forEach(p=>get(p.dataset.src).then(t=>p.textContent=t,()=>p.textContent="Không tải được file."));
+document.querySelectorAll("[data-cp]").forEach(b=>b.addEventListener("click",async()=>{ const m=b.parentNode.querySelector("[data-msg]");
+  try{ const t=await get(b.dataset.cp); await navigator.clipboard.writeText(t); m.textContent="Đã chép. Mở SQL Editor rồi dán."; b.textContent="Đã chép ✓"; }
+  catch(e){ m.textContent="Trình duyệt chặn sao chép: mở 'Xem nội dung SQL', bôi đen và chép tay."; } }));
+</script>
+</body>
+</html>

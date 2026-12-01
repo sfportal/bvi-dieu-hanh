@@ -22,10 +22,5 @@ s=open('../bao-gia.html').read()
 open('/tmp/bvi_quote_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
 PY
 node --check /tmp/bvi_quote_check.js && echo "OK: bao-gia.html hợp lệ"
-# trang công việc
-python3 - <<'PY'
-import re
-s=open('../viec.html').read()
-open('/tmp/bvi_viec_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
-PY
-node --check /tmp/bvi_viec_check.js && node --check ../jobs-core.js && echo "OK: viec.html hợp lệ"
+# tab Công việc FarmBase
+node --check ../jobs-ui.js && node --check ../jobs-core.js && echo "OK: jobs-ui.js hợp lệ"
