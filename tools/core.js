@@ -1058,7 +1058,7 @@ function bindFbs(A){
 /* ---------- Trang "Vùng FarmBase": mọi vùng FarmBase đồng bộ từ extension (owner, quản lý xem) ---------- */
 const FB_STL={ACTIVE:["Đang hoạt động","good"],PENDING:["Chờ duyệt","warn"],INACTIVE:["Đã ngừng",""]};
 const FB_DP=[["fNoId","Nông hộ thiếu số CCCD","NH: số CCCD"],["fNoImg","Nông hộ thiếu ảnh CCCD","NH: ảnh CCCD"],["pNoImg","Lô thiếu ảnh sổ đỏ","Lô: ảnh sổ đỏ"],["pNoPage","Lô thiếu số tờ bản đồ","Lô: số tờ"],["pNoPlot","Lô thiếu số thửa","Lô: số thửa"],["pNoTrees","Lô thiếu số cây","Lô: số cây"],["pNoArea","Lô thiếu diện tích","Lô: diện tích"],["pZero","Lô diện tích bằng 0","Lô: DT = 0"],["dup","Trùng tờ, thửa trong vùng","Trùng thửa"]];
-let FBU=null, FBUERR="", FBUL=false, FBN={}; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
+let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
 async function fbPost(body){ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body||{})});
   const j=await res.json().catch(()=>null); return j||{error:"Lỗi "+res.status}; }
 // Bước tiếp theo: [{d: ngày, act: làm gì, res: kết quả cần đạt, done}]
@@ -1133,6 +1133,10 @@ function openFbDetail(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) r
   if(ok&&!d.farmers&&(d.fNoId||d.fNoImg||d.pNoImg||d.pNoPage||d.pNoPlot||d.pNoTrees||d.pNoArea||d.pZero)) h+='<div class="sub" style="margin-top:8px">Cập nhật extension 2.7.0 và đồng bộ lại để xem tên từng nông hộ, mã từng lô còn thiếu.</div>';
   h+='<h3 style="margin:12px 0 4px;font-size:14px">Hồ sơ vùng (12 mục)'+(u.checkedAt?' <span class="sub" style="font-weight:400">kiểm tra trên FarmBase '+fbDate(u.checkedAt.slice(0,10))+'</span>':'')+'</h3><div style="border:1px solid var(--line);border-radius:8px">'
    +FB12S.map((l,i)=>'<div class="row between" style="padding:6px 10px;gap:8px;'+(i?'border-top:1px solid var(--line)':'')+'"><span>'+esc(FB12[i].replace(/^(Thiếu|Chưa chọn) /,"").replace(/^DN thiếu /,"Doanh nghiệp: ").replace(/^./,c=>c.toUpperCase()))+'</span>'+(fl[i]===1?fbBadge("Thiếu","err"):fl[i]===0?'<span style="color:var(--good)">✓</span>':fbBadge("Chưa kiểm tra",""))+'</div>').join("")+'</div>';
+  { const J=FBJ.filter(t=>t.fb_unit_id===id&&t.status!=="cancel"), JS=typeof JC!=="undefined"?JC:null;
+    h+='<h3 style="margin:12px 0 4px;font-size:14px">Công việc của vùng ('+J.length+')</h3>'+(J.length?'<div style="border:1px solid var(--line);border-radius:8px">'+J.sort((a,b)=>String(a.due_on||"9999").localeCompare(String(b.due_on||"9999"))).map((t,i)=>{ const st=JS?JS.state(t,new Date()):{k:"",label:t.status};
+      return '<a href="viec.html#viec/'+encodeURIComponent(t.id)+'" target="_blank" rel="noopener" style="display:block;padding:6px 10px;text-decoration:none;color:inherit;'+(i?'border-top:1px solid var(--line)':'')+'">'+fbBadge(st.label,st.k==="red"||st.k==="donelate"?"err":st.k==="done"||st.k==="ok"?"ok":"")+' <b>'+esc(t.title)+'</b><div class="sub" style="font-size:12px">'+(t.due_on?'Hạn '+fbDate(t.due_on):'Chưa có hạn')+' · '+esc(pname2(t.assignee_id))+'</div></a>'; }).join("")+'</div>':'<div class="sub">Chưa có công việc gắn vùng này.</div>')
+     +'<a class="btn sm" style="margin-top:6px;display:inline-flex" href="viec.html#tao/vung='+encodeURIComponent(id)+'" target="_blank" rel="noopener">+ Tạo công việc cho vùng này</a>'; }
   if(n.steps?.length) h+='<h3 style="margin:12px 0 4px;font-size:14px">Bước tiếp theo</h3><div style="border:1px solid var(--line);border-radius:8px">'+n.steps.slice().sort((a,b)=>(a.done-b.done)||(a.d||"9999").localeCompare(b.d||"9999")).map((x,i)=>'<div style="padding:6px 10px;'+(i?'border-top:1px solid var(--line)':'')+(x.done?';opacity:.6':'')+'"><div>'+(x.done?fbBadge("Xong","ok"):x.d&&x.d<fbToday()?fbBadge("Trễ","err"):'')+'<b>'+(x.d?fbDate(x.d):'Chưa có ngày')+'</b></div><div style="overflow-wrap:anywhere">'+esc(x.act||"")+'</div>'+(x.res?'<div class="sub" style="overflow-wrap:anywhere">Kết quả: '+esc(x.res)+'</div>':'')+'</div>').join("")+'</div>';
   if(n.harvest||n.seasonEnd||n.note) h+='<h3 style="margin:12px 0 4px;font-size:14px">Ghi chú</h3><div class="sub">Thu hoạch: '+(n.harvest?fbDate(n.harvest):'–')+' · Kết thúc vụ: '+(n.seasonEnd?fbDate(n.seasonEnd):'–')+'</div>'+(n.note?'<div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(n.note)+'</div>':'');
   h+='<div class="sub" style="font-size:12px;margin-top:10px">Không lưu số CCCD, số tờ, số thửa; xem trên FarmBase hoặc báo cáo extension. Đồng bộ '+fbWhen(u.syncedAt)+'.</div><div class="row" style="margin-top:8px"><button class="btn sm" data-fbn2="'+esc(id)+'">Sửa ghi chú, bước tiếp theo</button></div></div>';
@@ -1160,7 +1164,11 @@ function fbTable(L){
 async function loadFbu(){ if(FBUL) return; FBUL=true;
   try{ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"});
     const j=await res.json().catch(()=>null); if(!j||j.error){ FBUERR=String(j?.error||("Lỗi "+res.status)); FBU={units:[]}; } else { FBUERR=""; FBU=j; }
-    FBN=(j&&!j.error&&j.notes)||{}; }
+    FBN=(j&&!j.error&&j.notes)||{};
+    // công việc (trang viec.html) gắn với vùng FarmBase: hiện trong chi tiết vùng và lịch
+    const jr=await SB.from("job_tasks").select("id,title,status,due_on,fb_unit_id,late,assignee_id,confirmed_at,last_report_at").not("fb_unit_id","is",null).is("parent_id",null).limit(2000);
+    FBJ=jr.error?[]:(jr.data||[]);
+    if(FBJ.length){ const jp=await SB.rpc("job_people"); FBJP={}; (jp.data||[]).forEach(x=>FBJP[x.id]=x.name); } }
   catch(e){ FBUERR="Không kết nối được máy chủ"; FBU={units:[]}; }
   FBUL=false; if(ui.view==="vung-fb") render(); }
 const fbDeepOk=u=>u.deep&&!u.deep.error&&!(u.deep.issues>0);
@@ -1175,11 +1183,12 @@ function fbuList(){ const F=FBF, n=norm(F.q||"");
 function fbCal(L){
   const td=fbToday(), mon=FBF.mon||td.slice(0,7), [y,m]=mon.split("-").map(Number);
   const items=[]; L.forEach(u=>(FBN[u.id]?.steps||[]).forEach(x=>items.push({u,x})));
+  const LU={}; L.forEach(u=>LU[u.id]=u); FBJ.forEach(t=>{ const u=LU[t.fb_unit_id]; if(u&&t.status!=="cancel") items.push({u,j:t.id,x:{d:t.due_on||"",act:"Việc: "+t.title,res:"",done:t.status==="done"}}); });
   const nm=u=>(u.name||u.id).replace(/^v[uù]ng\s+tr[oồ]ng\s+(s[aầ]u\s+ri[eê]ng\s+)?/i,"");
   const it=(o,full)=>{ const late=!o.x.done&&o.x.d&&o.x.d<td, k=o.x.done?"ok":late?"err":"";
-    return '<button data-fbn="'+esc(o.u.id)+'" title="'+esc(nm(o.u)+": "+(o.x.act||"")+(o.x.res?" → "+o.x.res:""))+'" style="display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 6px;margin-top:3px;cursor:pointer;font:inherit;font-size:12px;line-height:1.35;'
+    return (o.j?'<a href="viec.html#viec/'+encodeURIComponent(o.j)+'" target="_blank" rel="noopener"':'<button data-fbn="'+esc(o.u.id)+'"')+' title="'+esc(nm(o.u)+": "+(o.x.act||"")+(o.x.res?" → "+o.x.res:""))+'" style="display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 6px;margin-top:3px;cursor:pointer;font:inherit;font-size:12px;line-height:1.35;'
       +(k==="ok"?'background:#dcfce7;color:#15803d;text-decoration:line-through':k==="err"?'background:#fee2e2;color:#b91c1c':'background:var(--chip);color:inherit')+'"><b>'+esc(full?nm(o.u):(nm(o.u).length>22?nm(o.u).slice(0,22)+"…":nm(o.u)))+'</b> '+esc(full?(o.x.act||""):((o.x.act||"").length>40?o.x.act.slice(0,40)+"…":o.x.act||""))
-      +(full&&o.x.res?'<div style="opacity:.8">→ '+esc(o.x.res)+'</div>':'')+'</button>'; };
+      +(full&&o.x.res?'<div style="opacity:.8">→ '+esc(o.x.res)+'</div>':'')+(o.j?'</a>':'</button>'); };
   const late=items.filter(o=>!o.x.done&&o.x.d&&o.x.d<td).sort((a,b)=>a.x.d.localeCompare(b.x.d)), nod=items.filter(o=>!o.x.d&&!o.x.done);
   let h='';
   if(!items.length) return h+'<div class="alert">Chưa có vùng nào có bước tiếp theo. Bấm Sửa ở một vùng để thêm bước (ngày, làm gì, kết quả).</div>';
@@ -1204,7 +1213,7 @@ function vFbUnits(){
   const U=FBU.units||[], L=fbuList(), F=FBF;
   const dk=U.filter(u=>u.deep&&!u.deep.error), cnt=f=>U.filter(f).length, sum=k=>dk.reduce((s,u)=>s+(u.deep[k]||0),0);
   const old=FBU.syncedAt?fbDays(FBU.syncedAt):null;
-  let h='<div class="row between" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div style="min-width:0"><h1>Vùng FarmBase</h1><div class="sub">Danh sách vùng trồng trên FarmBase do owner đồng bộ từ extension (một chiều), độc lập với danh sách Vùng trồng. Chỉ có số đếm đủ/thiếu, không có CCCD, số tờ, số thửa. Chi tiết từng nông hộ, lô xem trên extension.</div></div><div class="row" style="gap:6px"><button class="btn" id="fbuHelp">Hướng dẫn</button><button class="btn" id="fbuRe">Tải lại</button><button class="btn" id="fbuCsv">Tải CSV</button><button class="btn" id="fbuPdf">Xuất PDF</button></div></div>';
+  let h='<div class="row between" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div style="min-width:0"><h1>Vùng FarmBase</h1><div class="sub">Danh sách vùng trồng trên FarmBase do owner đồng bộ từ extension (một chiều), độc lập với danh sách Vùng trồng. Chỉ có số đếm đủ/thiếu, không có CCCD, số tờ, số thửa. Chi tiết từng nông hộ, lô xem trên extension.</div></div><div class="row" style="gap:6px"><button class="btn" id="fbuHelp">Hướng dẫn</button><a class="btn" href="viec.html" target="_blank" rel="noopener">Trang công việc</a><button class="btn" id="fbuRe">Tải lại</button><button class="btn" id="fbuCsv">Tải CSV</button><button class="btn" id="fbuPdf">Xuất PDF</button></div></div>';
   if(FBUERR) h+='<div class="alert bad" style="margin-top:8px">'+esc(FBUERR)+'</div>';
   h+='<div class="sub" style="margin-top:6px">Đồng bộ gần nhất: <b>'+(FBU.syncedAt?fbWhen(FBU.syncedAt):"chưa có")+'</b>'+(old>FBS_OLD?' <span style="color:var(--warn)">(đã '+old+' ngày)</span>':'')+'</div>';
   if(!U.length) return h+'<div class="empty" style="margin-top:12px">Chưa có dữ liệu. Owner mở extension FarmBase, bấm "Đồng bộ lên BVI".</div>';
