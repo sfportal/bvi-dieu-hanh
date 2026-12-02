@@ -621,6 +621,24 @@ async function loadLogs(){ LG.rows=null; LG.err=""; const [a,b]=lgRange();
   const {data,error}=await q; LG.t=Date.now(); if(error){ LG.err=error.message; LG.rows=[]; } else LG.rows=data||[]; if(ui.view==="nhat-ky") render(); }
 function lgFilter(){ const q=LG.q.trim().toLowerCase();
   return (LG.rows||[]).filter(r=>(!LG.who||(r.user_id||"sys")===LG.who)&&(!LG.act||(LG.act==="auth"?["login","open","logout","password"].includes(r.action):LG.act==="data"?LG_DATA.includes(r.action):LG_AREA[LG.act]?LG_AREA[LG.act][1](r):r.action===LG.act))&&(!q||((r.name||"")+" "+(r.title||"")+" "+(r.summary||"")).toLowerCase().includes(q))); }
+// khung giờ vào hệ thống và thao tác của từng người trong 30 ngày (giờ máy người xem, thường là giờ Việt Nam)
+const HM_B=[[0,6,"Trước 6h"],[6,8,"6-8h"],[8,10,"8-10h"],[10,12,"10-12h"],[12,14,"12-14h"],[14,16,"14-16h"],[16,18,"16-18h"],[18,20,"18-20h"],[20,22,"20-22h"],[22,24,"Sau 22h"]];
+async function loadHm(){ LG.hm="loading"; const a=new Date(); a.setHours(0,0,0,0); a.setDate(a.getDate()-29); const all=[];
+  for(let from=0;from<20000;from+=1000){ const {data,error}=await SB.from("activity_log").select("user_id,name,email,action,at").gte("at",a.toISOString()).order("at",{ascending:false}).range(from,from+999); if(error){ LG.hm={err:error.message}; break; } all.push(...(data||[])); if(!data||data.length<1000){ LG.hm={rows:all,t:Date.now()}; break; } }
+  if(ui.view==="nhat-ky") render(); }
+function vHm(){ if(!LG.hmOpen) return '<div class="panel" style="margin-top:12px"><div class="row between"><b>Khung giờ vào hệ thống, thao tác (30 ngày)</b><button class="btn sm" id="hmOpen">Xem</button></div></div>';
+  if(!LG.hm||(LG.hm.t&&Date.now()-LG.hm.t>300000)){ loadHm(); return '<div class="panel" style="margin-top:12px">Đang tính khung giờ 30 ngày…</div>'; }
+  if(LG.hm==="loading") return '<div class="panel" style="margin-top:12px">Đang tính khung giờ 30 ngày…</div>';
+  if(LG.hm.err) return '<div class="alert bad" style="margin-top:12px">Không đọc được: '+esc(LG.hm.err)+'</div>';
+  const P={}; LG.hm.rows.forEach(r=>{ if(!r.user_id) return; const k=r.user_id, o=P[k]||(P[k]={name:r.name||r.email||"",v:HM_B.map(()=>0),a:HM_B.map(()=>0),days:new Set(),n:0}); const d=new Date(r.at), h=d.getHours(), i=HM_B.findIndex(b=>h>=b[0]&&h<b[1]);
+    if(["login","open","logout"].includes(r.action)) o.v[i]++; else { o.a[i]++; o.n++; } o.days.add(d.toDateString()); });
+  const E=Object.values(P).sort((a,b)=>b.n-a.n), mx=Math.max(1,...E.map(o=>Math.max(...o.v.map((x,i)=>x+o.a[i]))));
+  const cell=(v,a)=>{ const t=v+a, al=t?0.15+0.75*t/mx:0; return '<td title="'+v+' lượt vào, '+a+' thao tác" style="text-align:center;padding:6px 4px;background:'+(t?'rgba(47,125,79,'+al.toFixed(2)+')':'transparent')+';color:'+(al>0.55?'#fff':'inherit')+'">'+(t?(a?'<b>'+a+'</b>':'')+(v?'<span style="font-size:11px;opacity:.8">'+(a?' · ':'')+v+'v</span>':''):'')+'</td>'; };
+  const peak=o=>{ const t=o.v.map((x,i)=>x+o.a[i]); const m=Math.max(...t); return m?HM_B[t.indexOf(m)][2]:"–"; };
+  return '<div class="panel" style="margin-top:12px"><div class="row between"><b>Khung giờ vào hệ thống, thao tác (30 ngày)</b><button class="btn sm" id="hmClose">Ẩn</button></div>'
+   +'<div class="sub" style="margin:4px 0 8px">Số đậm là thao tác (thêm, sửa, xóa, báo cáo, việc), số nhỏ có chữ v là lượt vào (mở ứng dụng ghi tối đa 2 giờ một lần). Ô càng đậm càng nhiều. Di chuột vào ô để xem số.</div>'
+   +(E.length?'<div class="tw"><table style="font-size:12.5px"><thead><tr><th>Người</th><th>Số ngày có vào</th><th>Giờ nhiều nhất</th>'+HM_B.map(b=>'<th style="text-align:center;white-space:nowrap">'+b[2]+'</th>').join("")+'</tr></thead><tbody>'
+   +E.map(o=>'<tr><td><b>'+esc(o.name)+'</b></td><td>'+o.days.size+'/30</td><td>'+peak(o)+'</td>'+o.v.map((v,i)=>cell(v,o.a[i])).join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="sub">Chưa có dữ liệu.</div>')+'</div>'; }
 function lgTime(t){ return new Date(t).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}); }
 function lgDay(t){ const d=new Date(t); return d.toLocaleDateString("vi-VN",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}); }
 function vLog(){
@@ -641,6 +659,7 @@ function vLog(){
   const se=Object.entries(sum).sort((a,b)=>b[1].tot-a[1].tot);
   if(se.length) h+='<div class="tw panel" style="margin-top:12px"><table><thead><tr><th>Người</th><th>Vào hệ thống gần nhất</th><th>Lượt vào</th><th>Thêm</th><th>Sửa</th><th>Xóa</th></tr></thead><tbody>'
     +se.map(([k,o])=>'<tr data-lgw="'+esc(k)+'" style="cursor:pointer"><td><b>'+esc(o.name)+'</b></td><td class="sub">'+(o.last?lgTime(o.last)+' · '+new Date(o.last).toLocaleDateString("vi-VN"):'—')+'</td><td>'+o.login+'</td><td>'+o.create+'</td><td>'+o.update+'</td><td>'+(o.del?'<b style="color:var(--bad)">'+o.del+'</b>':0)+'</td></tr>').join("")+'</tbody></table></div>';
+  h+=vHm();
   if(!rows.length) return h+'<div class="empty" style="margin-top:12px">Chưa có hoạt động nào trong khoảng này.</div>';
   h+='<div class="panel" style="margin-top:12px">'; let day="";
   rows.slice(0,LG.n).forEach(r=>{ const d=lgDay(r.at); if(d!==day){ day=d; h+='<h3 style="margin:14px 0 6px;text-transform:capitalize">'+esc(d)+'</h3>'; }
@@ -652,7 +671,8 @@ function vLog(){
   return h; }
 function bindLog(A){
   const re=()=>{ LG.n=200; render(); };
-  $("#lgRe")?.addEventListener("click",()=>{ loadLogs(); render(); });
+  $("#lgRe")?.addEventListener("click",()=>{ loadLogs(); if(LG.hm&&LG.hm!=="loading") LG.hm=null; render(); });
+  $("#hmOpen")?.addEventListener("click",()=>{ LG.hmOpen=true; render(); }); $("#hmClose")?.addEventListener("click",()=>{ LG.hmOpen=false; render(); });
   $("#lgP")?.addEventListener("change",e=>{ LG.p=e.target.value; if(LG.p!=="custom") loadLogs(); render(); });
   $("#lgF")?.addEventListener("change",e=>{ LG.from=e.target.value; loadLogs(); render(); });
   $("#lgT")?.addEventListener("change",e=>{ LG.to=e.target.value; loadLogs(); render(); });
