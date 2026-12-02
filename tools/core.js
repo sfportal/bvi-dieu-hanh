@@ -213,7 +213,7 @@ function openBulk(){
 
 /* ---------- nhật ký hoạt động (owner, quản lý) ---------- */
 const LOG_ACT={login:["Đăng nhập","good"],open:["Mở ứng dụng",""],logout:["Đăng xuất",""],password:["Mật khẩu",""],create:["Thêm","good"],update:["Sửa","warn"],delete:["Xóa","bad"],finance:["Thanh toán","warn"],account:["Tài khoản","bad"],import:["Nhập file","bad"],sales:["Bán hàng","warn"],fb_note:["Vùng FarmBase","warn"],farmbase_sync:["Đồng bộ FarmBase",""],goal_check:["Mục tiêu",""]};
-const LOG_COL={zones:"Vùng",people:"Nhân sự",tasks:"Việc",contracts:"Hợp đồng",daily:"Báo cáo",units:"Đơn vị",events:"Lịch",leaves:"Nghỉ phép",faqs:"FAQ",supports:"Hỗ trợ",contacts:"Liên hệ",accounts:"Tài khoản",api_keys:"Khóa API",shares:"Bản gửi khách",expenses:"Thu chi",goals:"Mục tiêu",job_tasks:"Công việc FarmBase",kq_months:"Kết quả tháng FarmBase"};
+const LOG_COL={zones:"Vùng",people:"Nhân sự",tasks:"Việc",contracts:"Hợp đồng",daily:"Báo cáo",units:"Đơn vị",events:"Lịch",leaves:"Nghỉ phép",faqs:"FAQ",supports:"Hỗ trợ",contacts:"Liên hệ",accounts:"Tài khoản",api_keys:"Khóa API",shares:"Bản gửi khách",expenses:"Thu chi",goals:"Mục tiêu",job_tasks:"Công việc FarmBase",kq_months:"Kết quả tháng FarmBase",away:"Báo vắng",claims:"Khách đang giữ"};
 const LG_DATA=["create","update","delete","finance","import","sales","fb_note","goal_check"];
 const LG_AREA={job:["Công việc FarmBase",r=>r.col==="job_tasks"],kq:["Kết quả tháng FarmBase",r=>r.col==="kq_months"],fb:["Vùng FarmBase",r=>r.action==="fb_note"||r.action==="farmbase_sync"],sales:["Bán hàng",r=>r.action==="sales"]};
 const LG={t:0,p:"7",from:"",to:"",who:"",act:"",q:"",rows:null,n:200,err:""};
@@ -1066,6 +1066,59 @@ const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng FarmBase (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
+// Hôm nay ở công ty: ai không lên công ty (tự báo, nghỉ phép, công tác, báo cáo hôm trước) và lịch hôm nay. Lưu tự báo ở docs col "away", id <ngày>_<người>.
+const AWAY_K=[["thucdia","Đi thực địa"],["sukien","Sự kiện, hội thảo"],["hop","Họp, làm việc bên ngoài"],["nghi","Nghỉ"],["online","Làm online"],["khac","Khác"]];
+window.kqToday=function(){ if(typeof S==="undefined"||!S.people) return ""; const d=todayStr(), A=RAW.away||{};
+  const ps=Object.entries(S.people).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));
+  const evs=Object.entries(S.events||{}).filter(([,e])=>e.date===d&&e.status!=="cancel").sort((a,b)=>(a[1].time||"").localeCompare(b[1].time||""));
+  const out=[], inn=[];
+  ps.forEach(([k,p])=>{ const a=A[d+"_"+k]; let r=null;
+    if(a) r={t:(AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1]+(a.note?": "+a.note:""),src:"tự báo"};
+    else if(onLeave(k,d)) r={t:"Nghỉ phép",src:"đơn nghỉ"};
+    else { const e=evs.find(([,e])=>(e.people||[]).includes(k)); if(e) r={t:(EKIND[e[1].kind]||"Lịch")+": "+(e[1].title||"")+(e[1].place?" ("+e[1].place+")":""),src:"lịch công tác"};
+      else { const w=repWhere(k,d); if(w&&w.c) r={t:w.txt,src:w.src||""}; } }
+    (r?out:inn).push([k,p,r]); });
+  const mine=me&&A[d+"_"+me];
+  return '<div class="card"><div class="row" style="justify-content:space-between"><b>Hôm nay ở công ty · '+dmy(d)+'</b>'+(me?'<button class="kbtn" id="kqAway">'+(mine?'Sửa báo vắng của tôi':'Báo hôm nay không lên công ty')+'</button>':'')+'</div>'
+   +(out.length?out.map(([k,p,r])=>'<div class="bl info"><b>'+esc(p.name)+':</b> '+esc(r.t)+(r.src?' <span class="sub">('+esc(r.src)+')</span>':'')+'</div>').join(""):'<div class="sub" style="margin-top:6px">Hôm nay chưa ai báo vắng, mọi người làm ở công ty.</div>')
+   +(inn.length?'<div class="sub" style="margin-top:6px">Ở công ty hoặc chưa báo: '+inn.map(([,p])=>esc(p.name)).join(", ")+'</div>':'')
+   +(evs.length?'<div style="margin-top:8px"><b style="font-size:13px">Lịch hôm nay</b>'+evs.map(([,e])=>'<div class="sub">'+esc((e.time?e.time+" · ":"")+(EKIND[e.kind]||"")+": "+(e.title||"")+(e.place?" · "+e.place:"")+((e.people||[]).length?" · "+(e.people||[]).map(pname).filter(Boolean).join(", "):""))+'</div>').join("")+'</div>':'')
+   +'<div class="sub" style="margin-top:6px">Không lên công ty (đi thực địa, sự kiện, nghỉ) thì bấm nút báo để cả nhóm nắm.</div></div>'; };
+// Khách hàng, lead, đối tác nhân sự đang giữ: ghi nhận doanh thu bán hàng, thưởng giới thiệu. Bảo lưu 45 ngày. Lưu ở docs col "claims".
+const CL_DAYS=45, CL_T=[["khach","Khách hàng"],["lead","Lead"],["doitac","Đối tác"]], CL_R=[["doanhthu","Doanh thu bán hàng"],["gioithieu","Thưởng giới thiệu"]];
+const clNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g," ").trim();
+const clLeft=c=>Math.ceil((new Date((c.until||"")+"T23:59:59")-new Date())/864e5);
+window.kqClaims=function(){ if(typeof S==="undefined"||!S.people) return ""; const C=Object.entries(RAW.claims||{}).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
+  const act=C.filter(([,c])=>clLeft(c)>0), old=C.filter(([,c])=>clLeft(c)<=0).slice(0,10);
+  const row=([id,c])=>{ const L=clLeft(c), mine=c.person===me; return '<div class="bl '+(L>0?(L<=7?"":"info"):"")+'" style="'+(L>0?'':'opacity:.6')+'"><b>'+esc(c.name)+'</b> <span class="sub">'+esc((CL_T.find(x=>x[0]===c.type)||[,""])[1])+(c.svc?" · "+esc(c.svc):"")+' · '+esc((CL_R.find(x=>x[0]===c.rec)||[,""])[1])+'</span>'
+    +'<div>'+esc(pname(c.person)||c.by||"")+' giữ từ '+dmy(c.from)+' · '+(L>0?'còn '+L+' ngày (đến '+dmy(c.until)+')':'hết bảo lưu '+dmy(c.until))+(c.note?' · '+esc(c.note):'')
+    +((mine||userCan)?' <button class="kbtn" data-cle="'+esc(id)+'" style="padding:2px 8px;font-size:12px">Sửa</button>':'')+'</div></div>'; };
+  return '<div class="card"><div class="row" style="justify-content:space-between"><b>Khách hàng, lead, đối tác đang giữ</b>'+(me?'<button class="kbtn" id="kqClaim">+ Ghi nhận khách đang giữ</button>':'')+'</div>'
+   +'<div class="sub">Ghi tên khách, lead, đối tác bạn đang chăm sóc hoặc giới thiệu để được tính doanh thu bán hàng, thưởng giới thiệu. Bảo lưu '+CL_DAYS+' ngày kể từ ngày ghi, quá hạn chưa chốt thì người khác được nhận. Không ghi số điện thoại, CCCD.</div>'
+   +(act.length?act.map(row).join(""):'<div class="sub" style="margin-top:6px">Chưa có ai ghi nhận.</div>')
+   +(old.length?'<details style="margin-top:6px"><summary class="sub">Đã hết bảo lưu ('+old.length+')</summary>'+old.map(row).join("")+'</details>':'')+'</div>'; };
+function clEdit(id){ const c=id?(RAW.claims||{})[id]:null, t=todayStr(); const nid=id||(t+"_"+(me||"x")+"_"+Math.random().toString(36).slice(2,7));
+  showDrawer('<div class="dh"><div style="min-width:0"><h2>'+(c?'Sửa ghi nhận':'Ghi nhận khách đang giữ')+'</h2><div class="sub">Bảo lưu '+CL_DAYS+' ngày kể từ ngày ghi</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
+   +'<label>Tên khách hàng, lead, đối tác<input id="clN" maxlength="160" value="'+esc(c?.name||"")+'" style="width:100%" placeholder="Ví dụ: HTX Nông nghiệp Ea Kiết"></label><div id="clDup" class="sub" style="color:var(--bad)"></div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label>Loại<select id="clT" style="width:100%">'+CL_T.map(([k,l])=>'<option value="'+k+'"'+(c?.type===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'
+   +'<label>Ghi nhận<select id="clR" style="width:100%">'+CL_R.map(([k,l])=>'<option value="'+k+'"'+(c?.rec===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label></div>'
+   +'<label style="display:block;margin-top:8px">Dịch vụ<input id="clS" maxlength="80" value="'+esc(c?.svc||"")+'" style="width:100%" placeholder="Mã vùng trồng, truy xuất nguồn gốc, cơ sở đóng gói…"></label>'
+   +'<label style="display:block;margin-top:8px">Ghi chú<input id="clO" maxlength="300" value="'+esc(c?.note||"")+'" style="width:100%" placeholder="Đã gặp, đã gửi báo giá, ai giới thiệu…"></label>'
+   +(c&&userCan?'<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="clX" style="width:auto"> Gia hạn thêm '+CL_DAYS+' ngày từ hôm nay</label>':'')
+   +'<div class="row" style="gap:6px;margin-top:10px"><button class="btn pri" id="clSv">Lưu</button>'+(c?'<button class="btn" id="clDel">Xóa</button>':'')+'</div></div>');
+  const dup=()=>{ const n=clNorm($("#clN").value); const h=n&&Object.entries(RAW.claims||{}).find(([k,x])=>k!==id&&clLeft(x)>0&&clNorm(x.name)===n); $("#clDup").textContent=h?"Đang có "+(pname(h[1].person)||"người khác")+" giữ khách này đến "+dmy(h[1].until)+". Trao đổi với quản lý trước khi ghi.":""; return h; };
+  $("#clN").addEventListener("input",dup); dup();
+  $("#clSv").onclick=async()=>{ const name=$("#clN").value.trim(); if(!name){ toast("Nhập tên khách"); return; } if(dup()&&!userCan){ toast("Khách đang có người giữ, báo quản lý"); return; }
+    const from=c&&!($("#clX")||{}).checked?c.from:t; const d={...(c||{}),name,type:$("#clT").value,rec:$("#clR").value,svc:$("#clS").value.trim(),note:$("#clO").value.trim(),person:c?.person||me,by:c?.by||viewerName,from,until:addDays(from,CL_DAYS),at:c?.at||new Date().toISOString(),title:"Giữ khách: "+name};
+    if(await put("claims",nid,d)){ toast("Đã lưu"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } };
+  $("#clDel")?.addEventListener("click",async e=>{ const bt=e.currentTarget; if(!bt.dataset.ok){ bt.dataset.ok="1"; bt.textContent="Bấm lần nữa để xóa"; return; } if(await del("claims",id)){ toast("Đã xóa"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }); }
+window.kqTodayBind=function(root){ root.querySelector("#kqClaim")?.addEventListener("click",()=>clEdit(null)); root.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle)); const b=root.querySelector("#kqAway"); if(!b) return; b.onclick=()=>{ const d=todayStr(), id=d+"_"+me, a=(RAW.away||{})[id]||{};
+  showDrawer('<div class="dh"><div style="min-width:0"><h2>Báo hôm nay không lên công ty</h2><div class="sub">'+dmy(d)+' · cả nhóm thấy ở trang Kết quả tháng FarmBase</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
+   +'<label>Lý do<select id="awK" style="width:100%">'+AWAY_K.map(([k,l])=>'<option value="'+k+'"'+(a.kind===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'
+   +'<label style="display:block;margin-top:8px">Ghi chú (đi đâu, làm gì, mấy giờ về)<input id="awN" maxlength="200" value="'+esc(a.note||"")+'" style="width:100%" placeholder="Ví dụ: Xã Ea Kiết, họp dân ký hồ sơ"></label>'
+   +'<div class="row" style="gap:6px;margin-top:10px"><button class="btn pri" id="awS">Lưu</button>'+(a.kind?'<button class="btn" id="awD">Xóa báo vắng</button>':'')+'</div></div>');
+  $("#awS").onclick=async()=>{ if(await put("away",id,{title:"Không lên công ty "+dmy(d),date:d,person:me,kind:$("#awK").value,note:$("#awN").value.trim().slice(0,200),at:new Date().toISOString(),by:viewerName})){ toast("Đã báo"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } };
+  $("#awD")?.addEventListener("click",async()=>{ if(await del("away",id)){ toast("Đã xóa"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }); }; };
 function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqUI) KqUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)

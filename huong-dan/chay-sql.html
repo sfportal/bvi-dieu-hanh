@@ -69,8 +69,8 @@ details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;over
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/kq_thang.sql">Đang tải…</pre></details>
 </div>
 <div class="box" id="nhat-ky">
-  <h2>5. Nhật ký ghi đủ thao tác <span class="st">cần chạy</span></h2>
-  <div class="sub">Trang Nhật ký trước đây chưa ghi Công việc FarmBase, Kết quả tháng FarmBase, ghi chú Vùng FarmBase và thao tác bán hàng (chia, giao lead). File này thêm phần ghi tự động, không sửa dữ liệu cũ. File <code>supabase/nhat-ky-them.sql</code>.</div>
+  <h2>5. Nhật ký ghi đủ thao tác, báo vắng, giữ khách <span class="st">cần chạy</span></h2>
+  <div class="sub">Trang Nhật ký trước đây chưa ghi Công việc FarmBase, Kết quả tháng FarmBase, ghi chú Vùng FarmBase và thao tác bán hàng (chia, giao lead). File này thêm phần ghi tự động, và mở chỗ lưu cho 2 mục mới ở trang Kết quả tháng FarmBase: báo hôm nay không lên công ty, khách, lead, đối tác đang giữ (bảo lưu 45 ngày). Không sửa dữ liệu cũ. File <code>supabase/nhat-ky-them.sql</code>.</div>
   <div class="row"><button class="btn pri" data-cp="../supabase/nhat-ky-them.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
   <div class="tip">Chạy xong: vào <b>Nhật ký</b>, chọn loại <b>Công việc FarmBase</b> hoặc <b>Kết quả tháng FarmBase</b> để xem ai tạo, đổi trạng thái, đổi hạn, báo cáo tiến độ.</div>
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/nhat-ky-them.sql">Đang tải…</pre></details>

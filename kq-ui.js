@@ -124,6 +124,8 @@ function draw(){
   +bar('Khiếu nại '+T.khieuNai+'/'+P.nguongKhieuNai+' · lỗi nhóm '+loi+'/'+P.nguongLoiNhom,R.nhomDat?'Đạt':'Mất',Math.max(T.khieuNai/P.nguongKhieuNai,loi/P.nguongLoiNhom)*100,R.nhomDat?"warn":"bad")
   +(R.quySK?bar('Sự kiện '+T.skNho+' nhỏ, '+T.skLon+' lớn',vnd(R.quySK),100):'')
   +'</div></div>';
+ h+=(window.kqToday?window.kqToday():'');
+ h+=(window.kqClaims?window.kqClaims():'');
  // cảnh báo, nhắc nhở
  const W=warns(P,T,R,auto,bl,team);
  h+='<div class="card"><b>Cảnh báo, nhắc nhở từ hệ thống</b> <span class="sub">('+W.filter(x=>x.lv==="red").length+' cảnh báo đỏ, '+W.filter(x=>x.lv==="yellow").length+' nhắc nhở)</span>'
@@ -152,7 +154,7 @@ function draw(){
     +'<td>'+(k.toiThieuDat?'<span class="chip c-ok">Đạt</span>':today().slice(0,7)<=MON?(a.taskDo?'<span class="chip c-bad">Vướng '+a.taskDo+' việc đỏ</span>':'<span class="chip c-ok" title="Tạm tính, chốt kết quả cuối tháng">Đạt</span>'):'<span class="chip c-warn" title="'+esc((k.toiThieuThieu||[]).join(", "))+'">Thiếu: '+esc((k.toiThieuThieu||[]).join(", "))+'</span>')+'</td><td>'+(k.duocThuongChung?vnd(k.thuongChung):'<span class="chip c-bad">Không</span>')+'</td><td>'+(see?'<b>'+vnd(k.tong)+'</b>':'<span class="sub">–</span>')+'</td></tr>'; }).join("")+'</tbody></table></div></div>';
  const lines=R.congThucChung.slice(0,canMoney?99:10);
  h+='<details class="card"><summary style="cursor:pointer;font-weight:600">Xem cách tính</summary><ul class="lines">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><div class="sub">Mức thưởng, điều kiện theo <a href="https://sfportal.github.io/web-elearning-noi-bo/chinh-sach-thuong-phat.html" target="_blank" rel="noopener">chính sách thưởng phạt</a>. Chưa tính tăng ca. Số tạm tính, chốt khi owner xác nhận cuối tháng.</div></details>';
- ROOT.innerHTML=h;
+ ROOT.innerHTML=h; if(window.kqTodayBind) window.kqTodayBind(ROOT);
  ROOT.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ MON=addM(MON,+b.dataset.m); refresh(); });
  ROOT.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>openPerson(b.dataset.p));
  if($("#kqEdit")) $("#kqEdit").onclick=openEdit;
@@ -202,5 +204,5 @@ async function refresh(){ ROOT.innerHTML='<div class="sub" style="padding:30px;t
 let CSS_ON=false;
 function mount(el,opt){ if(!CSS_ON){ const s=document.createElement("style"); s.textContent=CSS; document.head.appendChild(s); CSS_ON=true; }
  SB=opt.sb; SBURL=opt.url||""; SBKEY=opt.key||""; ME=opt.me; ROOT=el; ROOT.classList.add("kq"); MON=MON||today().slice(0,7); fbCodes(); refresh(); }
-window.KqUI={mount,reset:()=>{ MON=""; DATA=null; BOARD=[]; FBCODES=null; }};
+window.KqUI={mount,redraw:()=>{ if(ROOT&&document.body.contains(ROOT)&&DATA) draw(); },reset:()=>{ MON=""; DATA=null; BOARD=[]; FBCODES=null; }};
 })();

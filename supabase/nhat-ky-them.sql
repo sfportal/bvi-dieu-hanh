@@ -1,4 +1,5 @@
 -- Nhật ký thao tác: ghi thêm Công việc FarmBase, Kết quả tháng FarmBase, ghi chú Vùng FarmBase, thao tác bán hàng.
+-- Thêm chỗ lưu báo vắng (away) và khách, lead, đối tác đang giữ (claims).
 -- Trước đây các thao tác này không vào trang Nhật ký. Chỉ thêm hàm, trigger; không xóa, không sửa dữ liệu cũ.
 -- Chạy lại nhiều lần vẫn an toàn.
 
@@ -76,3 +77,9 @@ end $$;
 drop trigger if exists kq_months_log on public.kq_months;
 create trigger kq_months_log after insert or update on public.kq_months
   for each row execute function public.kq_months_log();
+
+-- 4. Cho phép lưu 2 loại dữ liệu mới ở bảng docs:
+--    away: báo hôm nay không lên công ty (đi thực địa, sự kiện, nghỉ), hiện ở trang Kết quả tháng FarmBase
+--    claims: khách hàng, lead, đối tác nhân sự đang giữ để ghi nhận doanh thu bán hàng, thưởng giới thiệu (bảo lưu 45 ngày)
+alter table public.docs drop constraint if exists docs_col_check;
+alter table public.docs add constraint docs_col_check check (col = any (array['zones','people','tasks','contracts','daily','units','events','leaves','faqs','supports','contacts','away','claims']));
