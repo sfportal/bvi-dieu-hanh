@@ -1064,6 +1064,7 @@ const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
+window.fbSetNote=(id,n)=>{ FBN[id]=n; }; // trang Công việc FarmBase sửa bước tiếp theo thì cập nhật luôn ở đây
 async function fbPost(body){ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body||{})});
   const j=await res.json().catch(()=>null); return j||{error:"Lỗi "+res.status}; }
 // Bước tiếp theo: [{d: ngày, act: làm gì, res: kết quả cần đạt, done}]
