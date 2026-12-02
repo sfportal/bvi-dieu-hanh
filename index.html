@@ -273,6 +273,8 @@ details[data-hsdet] summary{cursor:pointer}
 <script src="sales-core.js"></script>
 <script src="jobs-core.js"></script>
 <script src="jobs-ui.js"></script>
+<script src="kpi-core.js"></script>
+<script src="kq-ui.js"></script>
 <script>
 "use strict";
 /* ---------- constants from Quy trình v2.0 ---------- */
@@ -498,7 +500,7 @@ async function boot(){
   renderShell(); shellAuth(false);
   if(!window.supabase){ $("#app").innerHTML='<div class="alert bad">Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.</div>'; return; }
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); showLogin(); } });
+  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); showLogin(); } });
   startSession();
 }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
@@ -1455,6 +1457,9 @@ const FB_DP=[["fNoId","Nông hộ thiếu số CCCD","NH: số CCCD"],["fNoImg",
 window.vjOpen=p=>{ if(!window.JobsUI) return; JobsUI.pending=p; if(typeof closeDrawer==="function") closeDrawer(); if(location.hash==="#viec-fb"){ JobsUI.pending=""; JobsUI.go(p); } else location.hash="#viec-fb"; };
 const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
 function vJobs(){ return '<div id="vjRoot"></div>'; }
+// tab Kết quả tháng FarmBase (kq-ui.js)
+function vKq(){ return '<div id="kqRoot"></div>'; }
+function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqUI) KqUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
 window.fbSetNote=(id,n)=>{ FBN[id]=n; }; // trang Công việc FarmBase sửa bước tiếp theo thì cập nhật luôn ở đây
@@ -1852,9 +1857,9 @@ document.addEventListener("toggle",e=>taFitIn(e.target),true);
 window.addEventListener("resize",()=>document.querySelectorAll("textarea").forEach(taFit));
 new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(taFitIn)); }).observe(document.documentElement,{childList:true,subtree:true});
 /* ---------- shell ---------- */
-const NAV=[["g-tq","Tổng quan","Tổng",["tong-quan","muc-tieu","doi-soat","thu-chi"]],["g-viec","Công việc","Việc",["cong-viec","ke-hoach","lich","ho-tro"]],["g-bc","Báo cáo","Báo cáo",["bao-cao","thong-ke"]],["g-vung","Vùng, khách hàng","Vùng",["vung","vung-fb","viec-fb","ho-so","hop-dong","cong-ty","nhu-cau"]],["g-doi","Đội ngũ","Đội ngũ",["nhan-su","lien-he"]],["g-tg","Trợ giúp","Trợ giúp",["huong-dan","faq"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
-const VLAB={"muc-tieu":"Mục tiêu","vung-fb":"Vùng FarmBase","viec-fb":"Công việc FarmBase","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function navOk(v){ if(v==="ke-hoach") return canPlan(); if(v==="thu-chi") return typeof canExpView==="function"&&canExpView(); if(v==="doi-soat") return typeof canRecon==="function"&&canRecon(); if(v==="nhu-cau") return typeof sdOk==="function"&&sdOk(); if(v==="vung-fb") return typeof canManage==="function"&&canManage(); if(v==="viec-fb") return typeof canJobs==="function"&&canJobs(); if(v==="muc-tieu") return typeof canGoals==="function"&&canGoals(); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
+const NAV=[["g-tq","Tổng quan","Tổng",["tong-quan","muc-tieu","doi-soat","thu-chi"]],["g-viec","Công việc","Việc",["cong-viec","ke-hoach","lich","ho-tro"]],["g-bc","Báo cáo","Báo cáo",["bao-cao","thong-ke"]],["g-vung","Vùng, khách hàng","Vùng",["vung","vung-fb","viec-fb","kq-fb","ho-so","hop-dong","cong-ty","nhu-cau"]],["g-doi","Đội ngũ","Đội ngũ",["nhan-su","lien-he"]],["g-tg","Trợ giúp","Trợ giúp",["huong-dan","faq"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
+const VLAB={"muc-tieu":"Mục tiêu","vung-fb":"Vùng FarmBase","viec-fb":"Công việc FarmBase","kq-fb":"Kết quả tháng FarmBase","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
+function navOk(v){ if(v==="ke-hoach") return canPlan(); if(v==="thu-chi") return typeof canExpView==="function"&&canExpView(); if(v==="doi-soat") return typeof canRecon==="function"&&canRecon(); if(v==="nhu-cau") return typeof sdOk==="function"&&sdOk(); if(v==="vung-fb") return typeof canManage==="function"&&canManage(); if(v==="viec-fb"||v==="kq-fb") return typeof canJobs==="function"&&canJobs(); if(v==="muc-tieu") return typeof canGoals==="function"&&canGoals(); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
 function navGroup(v){ v=v==="khach"?"cong-ty":v; return NAV.find(g=>g[3].includes(v))||NAV[0]; }
 function navLabel(v){ return VLAB[v]||(VIEWS.find(x=>x[0]===v)||[,v])[1]; }
 function renderNav(){ ui.navLast=ui.navLast||{}; const cur=ui.view==="khach"?"cong-ty":ui.view, G=navGroup(cur); ui.navLast[G[0]]=cur;
@@ -1869,7 +1874,7 @@ function renderShell(){
 }
 function route(){
   const h=(location.hash||"").replace("#","");
-  ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="muc-tieu"?h:"tong-quan";
+  ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="muc-tieu"?h:"tong-quan";
   renderNav();
   if(ready) render();
 }
@@ -1905,6 +1910,7 @@ function render(){
   else if(v==="nhu-cau") el.innerHTML=vSales();
   else if(v==="vung-fb") el.innerHTML=vFbUnits();
   else if(v==="viec-fb") el.innerHTML=vJobs();
+  else if(v==="kq-fb") el.innerHTML=vKq();
   else if(v==="muc-tieu") el.innerHTML=vGoals();
   bindView(); if(v==="ho-so") bindHs(el);
   if(ui.drawer) ui.drawer();
@@ -4545,6 +4551,7 @@ function bindView(){
   if(ui.view==="api") bindApi(A);
   if(ui.view==="vung-fb") bindFbUnits(A);
   if(ui.view==="viec-fb") bindJobs();
+  if(ui.view==="kq-fb") bindKq();
   if(ui.view==="muc-tieu") bindGoals(A);
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);

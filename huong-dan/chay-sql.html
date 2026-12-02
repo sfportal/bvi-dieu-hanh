@@ -55,11 +55,18 @@ details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;over
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/sales_leads_rep.sql">Đang tải…</pre></details>
 </div>
 <div class="box" id="chuyen-buoc">
-  <h2>3. Chuyển bước tiếp theo Vùng FarmBase thành công việc <span class="st">cần chạy</span></h2>
+  <h2>3. Chuyển bước tiếp theo Vùng FarmBase thành công việc <span class="st">đã chạy</span></h2>
   <div class="sub">Gộp về một form nhập liệu: mọi bước tiếp theo đang có ở Vùng FarmBase thành Công việc FarmBase gắn đúng vùng. Người tạo là Chị Trinh, người thực hiện là Anh Huy. Bước chưa xong ở trạng thái Chờ, bước đã xong giữ là Xong. Có sao lưu trước khi chuyển, chạy lại không tạo trùng. File <code>supabase/jobs_import_steps.sql</code>.</div>
   <div class="row"><button class="btn pri" data-cp="../supabase/jobs_import_steps.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
   <div class="tip">Chạy xong thấy dòng "Đã chuyển N bước thành công việc". Việc ở trạng thái Chờ quá 2 ngày sẽ tự hủy, nên Anh Huy cần chuyển sang Đang làm (nhập hạn) trong 2 ngày.</div>
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/jobs_import_steps.sql">Đang tải…</pre></details>
+</div>
+<div class="box" id="ket-qua-thang">
+  <h2>4. Kết quả tháng FarmBase <span class="st">cần chạy</span></h2>
+  <div class="sub">Tạo bảng lưu số liệu tháng (owner nhập) và cho cả nhóm xem việc trễ vàng, trễ đỏ của nhau ở trang Kết quả tháng. File <code>supabase/kq_thang.sql</code>.</div>
+  <div class="row"><button class="btn pri" data-cp="../supabase/kq_thang.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
+  <div class="tip">Chạy xong: vào <b>Vùng, khách hàng → Kết quả tháng FarmBase</b>, bấm <b>Nhập kết quả</b> để nhập doanh thu, mã, lỗi, sự kiện và phòng của từng người.</div>
+  <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/kq_thang.sql">Đang tải…</pre></details>
 </div>
 <p class="sub" style="text-align:center"><a href="../index.html">Về trang điều hành</a></p>
 </main>

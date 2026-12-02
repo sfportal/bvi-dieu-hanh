@@ -13,6 +13,7 @@ node --check /tmp/bvi_main_check.js && echo "OK: cú pháp JavaScript hợp lệ
 # logic trang sales
 node sales-core.test.js
 node jobs-core.test.js
+node kpi-core.test.js
 # trang báo giá, hợp đồng
 node quote-core.test.js
 node --check ../quote-core.js
@@ -24,3 +25,4 @@ PY
 node --check /tmp/bvi_quote_check.js && echo "OK: bao-gia.html hợp lệ"
 # tab Công việc FarmBase
 node --check ../jobs-ui.js && node --check ../jobs-core.js && echo "OK: jobs-ui.js hợp lệ"
+node --check ../kq-ui.js && node --check ../kpi-core.js && echo "OK: kq-ui.js hợp lệ"
