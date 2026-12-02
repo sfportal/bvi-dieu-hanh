@@ -10,7 +10,8 @@ eq(JC.addDays("2026-12-28", 5), "2027-01-02", "addDays");
 // trạng thái màu
 eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: null, created_at: "2026-12-09T03:00:00Z" }), now).k, "wait", "new = chờ");
 eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: null, created_at: "2026-12-09T03:00:00Z" }), now).why, "Chưa chuyển sang đang làm, tự hủy sau 1 ngày", "wait reason");
-eq(JC.state(T({ status: "new", confirmed_at: null, created_at: "2026-12-07T03:00:00Z" }), now).k, "cancel", "new > 2 days = tự hủy");
+eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: null, created_at: "2026-12-07T03:00:00Z" }), now).k, "cancel", "new > 2 days = tự hủy");
+eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: "2026-12-09T03:00:00Z", created_at: "2026-11-01T03:00:00Z" }), now).k, "wait", "quản lý chuyển về Chờ: 2 ngày tính lại từ lúc chuyển");
 eq(JC.state(T({ status: "cancel", auto_cancel: true }), now).label, "Tự hủy", "auto cancel label");
 eq(JC.state(T({}), now).k, "ok", "doing on track");
 eq(JC.state(T({ last_report_at: "2026-12-06T02:00:00Z" }), now).k, "yellow", "4 days without report = yellow");
@@ -33,7 +34,7 @@ eq(JC.locked(T({}), false, now), false, "normal not locked");
 const S = JC.stats([T({ assignee_id: "a" }), T({ assignee_id: "a", status: "done" }), T({ assignee_id: "a", status: "done", late: true }), T({ assignee_id: "b", due_on: "2026-12-01" }), T({ assignee_id: "b", parent_id: "x" })], now);
 eq(S.a, { open: 1, yellow: 0, red: 0, done: 2, ontime: 1, late: 1, cancel: 0 }, "stats a");
 eq(S.b, { open: 1, yellow: 0, red: 1, done: 0, ontime: 0, late: 1, cancel: 0 }, "stats b (red counts late, subtasks ignored)");
-const S2 = JC.stats([T({ assignee_id: "c", status: "cancel", auto_cancel: true, done_at: "2026-12-08T00:00:00Z" }), T({ assignee_id: "c", status: "new", created_at: "2026-12-01T00:00:00Z" }), T({ assignee_id: "c", status: "cancel", done_at: "2026-10-01T00:00:00Z" })], now);
+const S2 = JC.stats([T({ assignee_id: "c", status: "cancel", auto_cancel: true, done_at: "2026-12-08T00:00:00Z" }), T({ assignee_id: "c", status: "new", last_report_at: null, created_at: "2026-12-01T00:00:00Z" }), T({ assignee_id: "c", status: "cancel", done_at: "2026-10-01T00:00:00Z" })], now);
 eq(S2.c.cancel, 2, "cancel counts last 30 days incl. expired waiting");
 // sửa hạn trong 24 giờ
 eq(JC.canEditDue(T({ assignee_id: "a", confirmed_at: "2026-12-09T12:00:00Z" }), "a", false, now), true, "assignee edits due within 24h");

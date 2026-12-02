@@ -146,6 +146,12 @@ begin
       raise exception 'Chỉ sửa hạn được trong 1 ngày sau khi nhận việc, quá hạn đó cần quản lý duyệt'; end if;
     if old.parent_id is null and chg ? 'status' and new.status = 'doing' and old.status = 'new' and me <> old.assignee_id then
       raise exception 'Chỉ người thực hiện xác nhận nhận việc'; end if;
+    if old.parent_id is null and chg ? 'status' and new.status = 'new' and old.status <> 'new' then
+      raise exception 'Chỉ owner, quản lý chuyển việc về Chờ'; end if;
+  end if;
+  -- chuyển về Chờ: tính lại 2 ngày chờ từ lúc này (lưu ở last_report_at), người làm phải xác nhận lại
+  if old.parent_id is null and new.status = 'new' and old.status <> 'new' then
+    new.confirmed_at := null; new.last_report_at := now();
   end if;
   if chg ? 'assignee_id' and old.parent_id is null then
     new.confirmed_at := null; if new.status = 'doing' then new.status := 'new'; end if;
@@ -264,7 +270,7 @@ begin
   if not job_user() then return 0; end if;
   perform set_config('job.sys', '1', true);
   update job_tasks set status = 'cancel', auto_cancel = true, done_at = now()
-   where status = 'new' and parent_id is null and created_at < now() - interval '2 days';
+   where status = 'new' and parent_id is null and coalesce(last_report_at, created_at) < now() - interval '2 days';
   get diagnostics n = row_count;
   perform set_config('job.sys', '', true);
   return n;

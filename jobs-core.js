@@ -16,7 +16,7 @@
     if (t.status === "done") return { k: t.late ? "donelate" : "done", label: t.late ? "Xong, trễ" : "Hoàn thành", why: "" };
     if (t.status === "cancel") return { k: "cancel", label: t.auto_cancel ? "Tự hủy" : "Đã hủy", why: t.auto_cancel ? "Chờ quá " + WAIT_DAYS + " ngày chưa chuyển sang đang làm" : "" };
     if (t.status === "new") {
-      const left = WAIT_DAYS * 24 - (now - new Date(t.created_at || now)) / 36e5;
+      const left = WAIT_DAYS * 24 - (now - new Date(t.last_report_at || t.created_at || now)) / 36e5; // về Chờ: tính lại từ lúc chuyển
       if (left <= 0) return { k: "cancel", label: "Tự hủy", why: "Chờ quá " + WAIT_DAYS + " ngày chưa chuyển sang đang làm" };
       return { k: "wait", label: "Chờ", why: "Chưa chuyển sang đang làm, tự hủy sau " + (left >= 24 ? Math.ceil(left / 24) + " ngày" : Math.ceil(left) + " giờ") };
     }

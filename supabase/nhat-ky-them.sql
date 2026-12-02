@@ -83,3 +83,104 @@ create trigger kq_months_log after insert or update on public.kq_months
 --    claims: khách hàng, lead, đối tác nhân sự đang giữ để ghi nhận doanh thu bán hàng, thưởng giới thiệu (bảo lưu 45 ngày)
 alter table public.docs drop constraint if exists docs_col_check;
 alter table public.docs add constraint docs_col_check check (col = any (array['zones','people','tasks','contracts','daily','units','events','leaves','faqs','supports','contacts','away','claims']));
+
+-- 5. Công việc FarmBase: owner, quản lý chuyển việc từ Đang làm (hoặc trạng thái khác) về Chờ; 2 ngày chờ tính lại từ lúc chuyển
+create or replace function public.job_tasks_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  mgr boolean := job_mgr();
+  me uuid := auth.uid();
+  chg jsonb;
+  par public.job_tasks;
+begin
+  -- việc hệ thống (tự hủy việc chờ quá 2 ngày)
+  if current_setting('job.sys', true) = '1' then new.updated_at := now(); return new; end if;
+  if tg_op = 'INSERT' then
+    new.creator_id := me; new.late := false; new.auto_cancel := false; new.done_at := null; new.done_by := null;
+    new.confirmed_at := null; new.last_report_at := null;
+    if new.status not in ('new','doing') then new.status := 'new'; end if;
+    if new.parent_id is not null then
+      select * into par from job_tasks where id = new.parent_id;
+      if par.id is null or par.parent_id is not null then raise exception 'Việc lớn không hợp lệ'; end if;
+      if not job_can(par.id, true) then raise exception 'Không có quyền thêm việc con'; end if;
+      if not mgr and new.assignee_id <> me and new.assignee_id <> par.assignee_id then
+        raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác'; end if;
+      new.grp := par.grp; new.fb_unit_id := par.fb_unit_id; new.fb_unit_name := par.fb_unit_name;
+    elsif not mgr and new.assignee_id <> me then
+      raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác';
+    end if;
+    if new.status = 'doing' then
+      if new.assignee_id <> me and new.parent_id is null then new.status := 'new';
+      else new.confirmed_at := now(); new.last_report_at := now(); end if;
+    end if;
+    if new.status = 'doing' and new.parent_id is null and new.due_on is null then
+      raise exception 'Cần hạn hoàn thành khi việc ở trạng thái đang làm'; end if;
+    return new;
+  end if;
+
+  -- UPDATE
+  new.id := old.id; new.creator_id := old.creator_id; new.parent_id := old.parent_id; new.created_at := old.created_at;
+  new.updated_at := now();
+  -- trễ: đã từng đỏ là trễ, kể cả hoàn thành sau đó
+  new.late := old.late or job_is_red(old);
+  new.auto_cancel := old.auto_cancel and new.status = 'cancel';
+  chg := (select coalesce(jsonb_object_agg(n.key, n.value), '{}'::jsonb)
+          from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
+          where n.value is distinct from o.value and n.key not in ('updated_at','late','last_report_at','sort'));
+  if not mgr then
+    if old.late or job_is_red(old) then
+      if chg <> '{}'::jsonb then
+        raise exception 'Việc đã chuyển đỏ (trễ). Chỉ quản lý đổi trạng thái hoặc xác nhận hoàn thành, bạn vẫn báo cáo tiến độ được.';
+      end if;
+    end if;
+    if chg ? 'assignee_id' and new.assignee_id <> me then
+      raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác'; end if;
+    -- người thực hiện được sửa hạn trong 1 ngày sau khi chuyển sang đang làm
+    if old.confirmed_at is not null and old.parent_id is null and (chg ? 'due_on' or chg ? 'start_on')
+       and not (me = old.assignee_id and old.confirmed_at > now() - interval '1 day') then
+      raise exception 'Chỉ sửa hạn được trong 1 ngày sau khi nhận việc, quá hạn đó cần quản lý duyệt'; end if;
+    if old.parent_id is null and chg ? 'status' and new.status = 'doing' and old.status = 'new' and me <> old.assignee_id then
+      raise exception 'Chỉ người thực hiện xác nhận nhận việc'; end if;
+    if old.parent_id is null and chg ? 'status' and new.status = 'new' and old.status <> 'new' then
+      raise exception 'Chỉ owner, quản lý chuyển việc về Chờ'; end if;
+  end if;
+  -- chuyển về Chờ: tính lại 2 ngày chờ từ lúc này (lưu ở last_report_at), người làm phải xác nhận lại
+  if old.parent_id is null and new.status = 'new' and old.status <> 'new' then
+    new.confirmed_at := null; new.last_report_at := now();
+  end if;
+  if chg ? 'assignee_id' and old.parent_id is null then
+    new.confirmed_at := null; if new.status = 'doing' then new.status := 'new'; end if;
+  end if;
+  if new.status = 'doing' and old.status = 'new' then
+    new.confirmed_at := now(); new.last_report_at := now();
+  end if;
+  if new.status = 'doing' and old.parent_id is null and new.due_on is null then
+    raise exception 'Cần hạn hoàn thành khi chuyển sang đang làm'; end if;
+  if new.status in ('done','cancel') and old.status not in ('done','cancel') then
+    new.done_at := now(); new.done_by := me;
+  elsif new.status in ('new','doing') then
+    new.done_at := null; new.done_by := null;
+  else
+    new.done_at := old.done_at; new.done_by := old.done_by;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists job_tasks_guard on public.job_tasks;
+create trigger job_tasks_guard before insert or update on public.job_tasks
+  for each row execute function public.job_tasks_guard();
+
+create or replace function public.job_expire() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if not job_user() then return 0; end if;
+  perform set_config('job.sys', '1', true);
+  update job_tasks set status = 'cancel', auto_cancel = true, done_at = now()
+   where status = 'new' and parent_id is null and coalesce(last_report_at, created_at) < now() - interval '2 days';
+  get diagnostics n = row_count;
+  perform set_config('job.sys', '', true);
+  return n;
+end $$;
+revoke all on function public.job_expire() from public, anon;
+grant execute on function public.job_expire() to authenticated;
