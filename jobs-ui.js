@@ -43,7 +43,7 @@ async function loadFb(){
 
 // ---------- điều hướng ----------
 const NAV=()=>[["tat-ca","Tất cả"],["toi","Việc của tôi"],["giao","Tôi giao"],["nguoi","Theo người"]];
-function navHtml(r){ return '<nav class="vnav">'+NAV().filter(x=>x[0]!=="nguoi"||canSeeAll()).map(([k,t])=>'<a href="#viec-fb" data-go="'+k+'"'+(r===k||(r==="viec"&&k===PREV)?' class="on"':'')+'>'+t+'</a>').join("")+'</nav>'; }
+function navHtml(r){ return '<nav class="vnav">'+NAV().filter(x=>x[0]!=="nguoi"||canSeeAll()).map(([k,t])=>'<a href="#viec-fb" data-go="'+k+'"'+(r===k||(r==="viec"&&k===PREV)?' class="on"':'')+'>'+t+'</a>').join("")+'<a href="huong-dan/cong-viec-farmbase.html" target="_blank" rel="noopener">Hướng dẫn</a></nav>'; }
 function drawNav(r){ const n=ROOT.querySelector(".vnav"); if(n) n.outerHTML=navHtml(r); }
 
 function route(){

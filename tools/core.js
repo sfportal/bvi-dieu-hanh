@@ -1106,7 +1106,21 @@ window.kqToday=function(){ if(typeof S==="undefined"||!S.people) return ""; cons
    +(inn.length?'<div class="sub" style="margin-top:6px">Ở công ty hoặc chưa báo: '+inn.map(([,p])=>esc(p.name)).join(", ")+'</div>':'')
    +(evs.length?'<div style="margin-top:8px"><b style="font-size:13px">Lịch hôm nay</b>'+evs.map(([,e])=>'<div class="sub">'+esc((e.time?e.time+" · ":"")+(EKIND[e.kind]||"")+": "+(e.title||"")+(e.place?" · "+e.place:"")+((e.people||[]).length?" · "+(e.people||[]).map(pname).filter(Boolean).join(", "):""))+'</div>').join("")+'</div>':'')
    +(up.length?'<div style="margin-top:8px"><b style="font-size:13px">Sắp vắng ('+AWAY_MAX+' ngày tới)</b>'+up.map(([id,a])=>'<div class="sub">'+dmy(a.date)+' · <b>'+esc(pname(a.person)||"")+'</b>: '+esc((AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1]+(a.note?": "+a.note:""))+who(a)+((a.person===me||userCan)?' <button class="kbtn" data-awx="'+esc(id)+'" style="padding:1px 8px;font-size:12px">Xóa</button>':'')+'</div>').join("")+'</div>':'')
+   +awayTimeline()
    +'<div class="sub" style="margin-top:6px">Không lên công ty (đi thực địa, sự kiện, nghỉ) thì báo trước ít nhất 1 ngày, đặt trước tối đa '+AWAY_MAX+' ngày. Việc đột xuất trong ngày nhờ owner, quản lý báo giúp.</div></div>'; };
+// Lịch vắng theo timeline: mỗi người một hàng, 3 ngày trước đến 10 ngày tới. Nguồn: báo vắng (docs away), đơn nghỉ, lịch công tác.
+const AW_C={thucdia:"#2f7d4f",sukien:"#7a4fb3",hop:"#2c6aa8",nghi:"#d6483b",online:"#1f7a7a",khac:"#8a8f98",phep:"#c0532d",lich:"#b7791f"};
+function awayTimeline(){ const t=todayStr(), A=RAW.away||{}, days=[]; for(let i=-3;i<=AWAY_MAX;i++) days.push(addDays(t,i));
+  const ps=Object.entries(S.people||{}).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));
+  const cell=(k,d)=>{ const a=A[d+"_"+k]; if(a) return [a.kind in AW_C?a.kind:"khac",awayLab(a)+(a.note?": "+a.note:"")];
+    if(onLeave(k,d)) return ["phep","Nghỉ phép"]; const e=Object.values(S.events||{}).find(e=>e.date===d&&e.status!=="cancel"&&(e.people||[]).includes(k)); if(e) return ["lich",(EKIND[e.kind]||"Lịch")+": "+(e.title||"")]; return null; };
+  const wd=d=>["CN","T2","T3","T4","T5","T6","T7"][new Date(d+"T00:00:00").getDay()];
+  const used=new Set();
+  const rows=ps.map(([k,p])=>'<tr><th class="awn">'+esc(p.name)+'</th>'+days.map(d=>{ const c=cell(k,d); if(c) used.add(c[0]); return '<td class="'+(d===t?"awt":"")+'">'+(c?'<i style="background:'+AW_C[c[0]]+'" title="'+esc(dmy(d)+" · "+c[1])+'"></i>':'')+'</td>'; }).join("")+'</tr>').join("");
+  const lg=[...AWAY_K.map(([k,l])=>[k,l]),["phep","Nghỉ phép (đơn)"],["lich","Lịch công tác"]].filter(([k])=>used.has(k));
+  return '<div style="margin-top:12px"><b style="font-size:13px">Lịch vắng theo người</b> <span class="sub">3 ngày trước đến '+AWAY_MAX+' ngày tới, rê chuột hoặc chạm để xem lý do</span>'
+   +'<div class="awtl"><table><thead><tr><th class="awn"></th>'+days.map(d=>'<th class="'+(d===t?"awt":"")+'">'+wd(d)+'<br>'+d.slice(8)+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'
+   +(lg.length?'<div class="sub" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px">'+lg.map(([k,l])=>'<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+AW_C[k]+';margin-right:4px"></i>'+esc(l)+'</span>').join("")+'</div>':'<div class="sub">Chưa ai có lịch vắng trong thời gian này.</div>')+'</div>'; }
 // Khách hàng, lead, đối tác nhân sự đang giữ: ghi nhận doanh thu bán hàng, thưởng giới thiệu. Bảo lưu 45 ngày. Lưu ở docs col "claims".
 const CL_DAYS=45, CL_T=[["khach","Khách hàng"],["lead","Lead"],["doitac","Đối tác"]], CL_R=[["doanhthu","Doanh thu bán hàng"],["gioithieu","Thưởng giới thiệu"]];
 const clNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g," ").trim();
@@ -1136,7 +1150,7 @@ function clEdit(id){ const c=id?(RAW.claims||{})[id]:null, t=todayStr(); const n
     const from=c&&!($("#clX")||{}).checked?c.from:t; const d={...(c||{}),name,type:$("#clT").value,rec:$("#clR").value,svc:$("#clS").value.trim(),note:$("#clO").value.trim(),person:(userCan&&$("#clP")?$("#clP").value:null)||c?.person||me,by:c?.by||viewerName,byId:c?.byId||me||null,from,until:addDays(from,CL_DAYS),at:c?.at||new Date().toISOString(),title:"Giữ khách: "+name};
     if(await put("claims",nid,d)){ toast("Đã lưu"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } };
   $("#clDel")?.addEventListener("click",async e=>{ const bt=e.currentTarget; if(!bt.dataset.ok){ bt.dataset.ok="1"; bt.textContent="Bấm lần nữa để xóa"; return; } if(await del("claims",id)){ toast("Đã xóa"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }); }
-window.kqTodayBind=function(root){ root.querySelector("#kqClaim")?.addEventListener("click",()=>clEdit(null)); root.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle)); root.querySelectorAll("[data-awx]").forEach(x=>x.onclick=async()=>{ if(!x.dataset.ok){ x.dataset.ok="1"; x.textContent="Bấm lần nữa"; return; } if(await del("away",x.dataset.awx)){ toast("Đã xóa"); x.parentElement.remove(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } });
+window.kqTodayBind=function(root){ root.querySelectorAll(".awtl i[title]").forEach(i=>i.onclick=()=>toast(i.title)); root.querySelector("#kqClaim")?.addEventListener("click",()=>clEdit(null)); root.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle)); root.querySelectorAll("[data-awx]").forEach(x=>x.onclick=async()=>{ if(!x.dataset.ok){ x.dataset.ok="1"; x.textContent="Bấm lần nữa"; return; } if(await del("away",x.dataset.awx)){ toast("Đã xóa"); x.parentElement.remove(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } });
   const b=root.querySelector("#kqAway"); if(!b) return; b.onclick=()=>awayEdit(); };
 function awayEdit(){ const t=todayStr(), mn=userCan?addDays(t,-7):addDays(t,1), mx=addDays(t,AWAY_MAX);
   const ps=Object.entries(S.people||{}).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));

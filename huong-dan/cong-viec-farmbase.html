@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn trang Công việc FarmBase · BVI Điều hành</title>
+<style>
+:root{--brand:#1f5135;--line:#e5e7eb;--muted:#6b7280;--bg:#f6f7f4;--hl:#e11d48}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937;background:var(--bg)}
+header{background:var(--brand);color:#fff;padding:22px 16px}
+header h1{margin:0;font-size:22px;line-height:1.3}
+header p{margin:6px 0 0;opacity:.9;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:16px}
+nav{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+nav b{display:block;margin-bottom:4px}
+nav ol{margin:0;padding-left:20px;columns:2;column-gap:24px}
+nav a{color:var(--brand);text-decoration:none}
+nav a:hover{text-decoration:underline}
+.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.step h2{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:18px;line-height:1.3}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:15px}
+.step p,.step li{margin:4px 0}
+.step ul{padding-left:20px;margin:6px 0}
+figure{margin:12px 0 0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
+figure.phone img{max-width:340px;margin:0 auto}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.tip{background:#f0fdf4;border-left:4px solid var(--brand);padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14px}
+.warn{background:#fff7ed;border-left:4px solid #ea580c;padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14px}
+.box{display:inline-block;border:2px solid var(--hl);border-radius:6px;padding:0 5px;font-size:13px;color:var(--hl);font-weight:600}
+kbd{background:#f3f4f6;border:1px solid var(--line);border-radius:5px;padding:0 6px;font:inherit;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:8px 16px 28px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;z-index:9;cursor:zoom-out}
+#zoom img{max-width:none;width:min(1600px,100%);height:auto;border-radius:8px}
+@media (max-width:640px){nav ol{columns:1}header h1{font-size:19px}.step{padding:12px}}
+@media print{#zoom,nav{display:none}.step{break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hướng dẫn trang Công việc FarmBase</h1>
+  <p>Giao việc, nhận việc, báo cáo tiến độ cho các vùng trồng FarmBase. Dành cho mọi nhân sự. Hình minh họa dùng dữ liệu mẫu HTX Demo.</p>
+</header>
+<main>
+<nav>
+  <b>Các bước</b>
+  <ol><li><a href="#b1">Mở trang Công việc FarmBase</a></li><li><a href="#b2">Chọn tab để lọc việc</a></li><li><a href="#b3">Hiểu màu của việc</a></li><li><a href="#b4">Danh sách theo ngày, tick nhanh</a></li><li><a href="#b5">Tạo việc mới</a></li><li><a href="#b6">Xem chi tiết việc</a></li><li><a href="#b7">Báo cáo tiến độ</a></li><li><a href="#b8">Xem lịch tháng</a></li></ol>
+</nav>
+<section class="step" id="b1">
+  <h2><span class="n">1</span>Mở trang Công việc FarmBase</h2>
+  <p>Vào <a href="https://sfportal.github.io/bvi-dieu-hanh/#viec-fb">BVI Điều hành</a>, mở menu <b>Vùng, khách hàng › Công việc FarmBase</b>. Trang mở sẵn lịch tháng của các việc.</p>
+
+  <figure><img src="cong-viec-farmbase/1a.jpg" alt="Trang Công việc FarmBase" loading="lazy"><figcaption>Trang Công việc FarmBase</figcaption></figure>
+</section>
+<section class="step" id="b2">
+  <h2><span class="n">2</span>Chọn tab để lọc việc</h2>
+  <p>Các tab ở đầu trang:</p>
+  <ul><li><b>Tất cả</b>: mọi việc của nhóm.</li><li><b>Việc của tôi</b>: việc được giao cho bạn.</li><li><b>Tôi giao</b>: việc bạn giao cho người khác.</li><li><b>Theo người</b>: xem từng người đang có bao nhiêu việc.</li></ul>
+
+  <figure><img src="cong-viec-farmbase/2a.jpg" alt="Khung đỏ: các tab lọc việc" loading="lazy"><figcaption>Khung đỏ: các tab lọc việc</figcaption></figure>
+</section>
+<section class="step" id="b3">
+  <h2><span class="n">3</span>Hiểu màu của việc</h2>
+  <ul><li><b>Xanh</b>: đang làm, còn hạn.</li><li><b>Vàng</b>: quá hạn 1 đến 4 ngày, hoặc 4 ngày chưa báo cáo. Đây là nhắc nhở.</li><li><b>Đỏ</b>: quá hạn hơn 4 ngày, hoặc 8 ngày chưa báo cáo. Tính là trễ việc.</li><li><b>Chờ</b>: việc mới giao, người nhận chưa xác nhận. Sau 2 ngày không nhận, việc tự hủy.</li></ul>
+
+  <figure><img src="cong-viec-farmbase/3a.jpg" alt="Chú thích màu ở đầu lịch" loading="lazy"><figcaption>Chú thích màu ở đầu lịch</figcaption></figure>
+</section>
+<section class="step" id="b4">
+  <h2><span class="n">4</span>Danh sách theo ngày, tick nhanh</h2>
+  <p>Bấm <span class="box">Danh sách theo ngày</span> để xem việc xếp theo ngày hạn, kèm việc con. Tick vào ô để đánh dấu xong nhanh.</p>
+
+  <figure><img src="cong-viec-farmbase/4a.jpg" alt="Danh sách theo ngày, việc đỏ và vàng nổi lên trên" loading="lazy"><figcaption>Danh sách theo ngày, việc đỏ và vàng nổi lên trên</figcaption></figure>
+</section>
+<section class="step" id="b5">
+  <h2><span class="n">5</span>Tạo việc mới</h2>
+  <p>Bấm <span class="box">Tạo việc</span>. Một form dùng chung cho mọi loại việc:</p>
+  <ul><li>Tên việc, vùng FarmBase (nếu có), người nhận, ngày bắt đầu, hạn xong.</li><li><b>Kết quả cần đạt</b>: ghi rõ kết quả mong muốn để người nhận biết khi nào là xong.</li><li>Nhân viên chỉ tự tạo việc cho mình. Owner, quản lý giao được cho người khác.</li></ul>
+
+  <figure><img src="cong-viec-farmbase/5a.jpg" alt="Form tạo việc" loading="lazy"><figcaption>Form tạo việc</figcaption></figure>
+</section>
+<section class="step" id="b6">
+  <h2><span class="n">6</span>Xem chi tiết việc</h2>
+  <p>Bấm vào một việc để mở chi tiết: trạng thái, việc con, báo cáo tiến độ và lịch sử thay đổi.</p>
+  <ul><li>Người nhận bấm <b>Xác nhận làm</b> để chuyển từ Chờ sang Đang làm.</li><li>Owner, quản lý chuyển được việc về <b>Chờ</b>. Khi đó 2 ngày chờ nhận tính lại từ lúc chuyển.</li><li>Việc đã đỏ: chỉ quản lý đổi trạng thái hoặc xác nhận xong, người nhận vẫn báo cáo được.</li></ul>
+
+  <figure><img src="cong-viec-farmbase/6a.jpg" alt="Chi tiết một việc" loading="lazy"><figcaption>Chi tiết một việc</figcaption></figure>
+</section>
+<section class="step" id="b7">
+  <h2><span class="n">7</span>Báo cáo tiến độ</h2>
+  <p>Bấm <span class="box">Báo cáo tiến độ</span>, ghi đã làm gì, vướng gì. Báo cáo đều tay để việc không bị vàng vì quá 4 ngày chưa báo.</p>
+
+  <figure><img src="cong-viec-farmbase/7a.jpg" alt="Nút Báo cáo tiến độ trong chi tiết việc" loading="lazy"><figcaption>Nút Báo cáo tiến độ trong chi tiết việc</figcaption></figure>
+</section>
+<section class="step" id="b8">
+  <h2><span class="n">8</span>Xem lịch tháng</h2>
+  <p>Lịch hiện việc cha và việc con theo ngày hạn. Bấm vào ô ngày để xem việc của ngày đó.</p>
+
+  <figure><img src="cong-viec-farmbase/8a.jpg" alt="Lịch tháng" loading="lazy"><figcaption>Lịch tháng</figcaption></figure>
+</section>
+<section class="step"><h2>Nhắc việc tự động</h2><p>11h30, 14h30 và 17h30 hệ thống nhắc: ai chưa có việc, việc sắp tới hạn, việc đã vàng, đã đỏ. Thứ Năm, thứ Sáu nhắc chuẩn bị họp báo cáo tuần.</p></section>
+</main>
+<footer>BVI Điều hành · <a href="https://sfportal.github.io/bvi-dieu-hanh/#viec-fb">Mở trang</a> · <a href="vung-farmbase.html">Vùng FarmBase</a> · <a href="cong-viec-farmbase.html">Công việc FarmBase</a> · <a href="ket-qua-thang-farmbase.html">Kết quả tháng FarmBase</a></footer>
+<div id="zoom"><img alt=""></div>
+<script>const z=document.getElementById("zoom"),zi=z.querySelector("img");document.querySelectorAll("figure img").forEach(i=>i.onclick=()=>{zi.src=i.src;z.style.display="flex";});z.onclick=()=>{z.style.display="none";};</script>
+</body>
+</html>

@@ -34,6 +34,7 @@ const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);
 .kq .tile .tn{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin:2px 0}.kq .tile .tn small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
 .kq .tile .tl{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kq .tile .kbtn{align-self:flex-start;margin-top:6px}.kq .kbtn.sm{padding:5px 10px;font-size:12.5px}
 .kq .tile.t-red{border-top:4px solid #d6483b}.kq .tile.t-ok{border-top:4px solid #3aa45c}.kq .tile.t-warn{border-top:4px solid #e0a920}.kq .tile[data-tile=today]{border-top:4px solid #2f6fa8}.kq .tile[data-tile=claims]{border-top:4px solid #7a4fb3}
+.kq .awtl{overflow-x:auto;margin-top:6px;border:1px solid var(--line);border-radius:10px}.kq .awtl table{border-collapse:collapse;font-size:11.5px;width:100%}.kq .awtl th,.kq .awtl td{padding:3px 2px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;min-width:26px}.kq .awtl th{background:var(--sunk);font-weight:600;line-height:1.2}.kq .awtl .awn{text-align:left;padding-left:8px;position:sticky;left:0;background:var(--surface);min-width:84px;max-width:110px;overflow:hidden;text-overflow:ellipsis}.kq .awtl thead .awn{background:var(--sunk)}.kq .awtl .awt{background:rgba(47,111,168,.12)}.kq .awtl td i{display:block;height:16px;border-radius:4px;margin:0 1px;cursor:help}
 .kq .sech{font-size:15px;font-weight:700;margin:16px 2px 0}.kqfull>.card:first-child{margin-top:0}.kqfull>.card>.row>b,.kqfull>.card>b:first-child{display:none}
 .kq .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:12px}
 .kq .bar{font-size:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}.kq .bar .l{display:flex;justify-content:space-between;gap:8px}.kq .bar .t{height:7px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:4px;overflow:hidden}.kq .bar .t i{display:block;height:100%;border-radius:4px;background:#9be0a8}.kq .bar.bad .t i{background:#f08a7e}.kq .bar.warn .t i{background:#f5c542}
@@ -41,7 +42,7 @@ const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);
 .kq .office{background:#24584a;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;border-radius:18px;padding:14px;overflow:hidden;display:grid;grid-template-columns:minmax(200px,1fr) 3fr;gap:14px;color:#eef6ea}
 @media (max-width:760px){.kq .office{grid-template-columns:1fr}}
 .kq .room{border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.06);min-height:120px}.kq .room b{font-size:13.5px}.kq .room .sub{color:#b9d3c4;font-size:11.5px}
-.kq .rooms{display:grid;gap:12px;align-content:start}.kq .ppl{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.kq .rooms{display:grid;gap:12px;align-content:start}.kq .ppl{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:4px;padding:0 10px}
 .kq .desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 12px;align-content:start}
 .kq .desk{display:block;width:100%;background:none;border:0;color:inherit;cursor:pointer;text-align:center;padding:0;font:inherit;min-width:0}.kq .desk .nm{font-size:13px;font-weight:600;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kq .tbl3d{background:#dcebd8;border-radius:10px;height:62px;box-shadow:0 7px 0 #a9c3a4;position:relative;margin:0 6px}.kq .tbl3d::before{content:"";position:absolute;left:50%;top:12px;width:44px;height:26px;margin-left:-22px;background:#2f4a42;border-radius:5px}
@@ -121,7 +122,7 @@ function draw(){
  const loi=T.loiHoSoLon+T.loiCSKH, st=p=>{ const a=auto.by[p.id]||{}; return (bl[p.id]||[]).some(x=>x.s.k==="red")?"red":(bl[p.id]||[]).length?"yellow":"ok"; };
  const lostWhy=!R.nhomDat?(T.khieuNai>=P.nguongKhieuNai?T.khieuNai+" khiếu nại":"")+(loi>=P.nguongLoiNhom?(T.khieuNai>=P.nguongKhieuNai?", ":"")+loi+" lỗi nhóm":""):"";
  let h='<div class="row" style="justify-content:space-between;align-items:flex-end"><div style="min-width:0"><h1>Kết quả tháng FarmBase</h1><div class="sub">KPI, thưởng tạm tính theo chính sách thưởng phạt. Việc đỏ, vàng lấy trực tiếp từ Công việc FarmBase.'+(UPD?' Số liệu tháng cập nhật '+esc(new Date(UPD.at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})):' Owner chưa nhập số liệu tháng này.')+'</div></div>'
-  +'<div class="row"><button class="kbtn" data-m="-1" aria-label="Tháng trước">‹</button><b style="min-width:110px;text-align:center">'+mLab(MON)+'</b><button class="kbtn" data-m="1" aria-label="Tháng sau">›</button>'+(isOwner()?'<button class="kbtn pri" id="kqEdit">Nhập kết quả</button>':'')+'</div></div>';
+  +'<div class="row"><button class="kbtn" data-m="-1" aria-label="Tháng trước">‹</button><b style="min-width:110px;text-align:center">'+mLab(MON)+'</b><button class="kbtn" data-m="1" aria-label="Tháng sau">›</button>'+'<a class="kbtn" href="huong-dan/ket-qua-thang-farmbase.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Hướng dẫn</a>'+(isOwner()?'<button class="kbtn pri" id="kqEdit">Nhập kết quả</button>':'')+'</div></div>';
  // thưởng chung, KPI nhóm
  const dt=R.doanhThu;
  const dtp=T.mucTieuCongTy?Math.round(dt*100/T.mucTieuCongTy):0;
@@ -144,8 +145,8 @@ function draw(){
  h+='<div class="sech">Văn phòng FarmBase</div>';
  // văn phòng
  const red=team.filter(p=>st(p)==="red"), free=team.filter(p=>st(p)!=="red"&&!(auto.by[p.id]||{}).open), atDesk=team.filter(p=>!red.includes(p)&&!free.includes(p));
- h+='<div class="office" style="margin-top:6px"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red")).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
-  +'<div class="room"><b>Góc chờ việc</b><div class="sub">Chưa có việc đang làm trong tháng</div><div class="ppl">'+(free.map(p=>who(p,st(p))).join("")||'<span class="sub">Ai cũng đang có việc</span>')+'</div></div>'
+ h+='<div class="office" style="margin-top:6px"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red",8)).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
+  +'<div class="room"><b>Góc chờ việc</b><div class="sub">Chưa có việc đang làm trong tháng</div><div class="ppl">'+(free.map(p=>who(p,st(p),8)).join("")||'<span class="sub">Ai cũng đang có việc</span>')+'</div></div>'
   +'<div class="sub" style="color:#b9d3c4;font-size:11.5px">Chấm xanh: đúng hạn. Vàng: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. Đỏ: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ việc.</div></div>'
   +'<div class="desks">'+team.map(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,open:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, s=st(p), c=cfgOf(p);
    return '<div style="min-width:0"><button type="button" class="desk" data-p="'+esc(p.id)+'"><div class="nm">'+esc(p.name)+'</div><div class="tbl3d '+(s==="ok"?"":s)+'"></div></button>'
