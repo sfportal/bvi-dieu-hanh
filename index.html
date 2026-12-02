@@ -274,7 +274,7 @@ details[data-hsdet] summary{cursor:pointer}
 <script src="jobs-core.js?v=fcab7390"></script>
 <script src="jobs-ui.js?v=4a11bda9"></script>
 <script src="kpi-core.js?v=6aa9acc9"></script>
-<script src="kq-ui.js?v=b6629371"></script>
+<script src="kq-ui.js?v=2b098a96"></script>
 <script>
 "use strict";
 /* ---------- constants from Quy trình v2.0 ---------- */
@@ -3887,14 +3887,35 @@ const GUIDE=[
   "Mở menu Vùng, khách hàng › Vùng FarmBase. Chỉ owner và quản lý thấy trang này. Dữ liệu lấy từ FarmBase và tự đồng bộ, dòng \"Đồng bộ gần nhất\" cho biết lần cập nhật cuối. Bấm Tải lại để lấy bản mới nhất.",
   "Các ô số ở đầu trang: tổng số vùng và số vùng thiếu từng mục (hồ sơ 12 mục, CCCD nông hộ, ảnh sổ đỏ, tờ, thửa, số cây, diện tích, trùng thửa, file scan). Bấm một ô để lọc danh sách theo mục đó, bấm lần nữa để bỏ lọc.",
   "Bộ lọc: ô tìm theo tên, mã, tổ chức, xã; chọn trạng thái vùng, tổ chức, hồ sơ 12 mục, nông hộ và lô.",
-  "Ba cách xem: Bảng (đủ cột, hàng tiêu chí luôn ghim trên cùng khi cuộn), Thẻ (gọn, hợp điện thoại), Lịch (bước tiếp theo theo ngày).",
-  "Cột Thiếu: số hộ, số lô, diện tích và các nhãn mục còn thiếu. Bấm vào ô để mở chi tiết: nông hộ nào thiếu số CCCD, ảnh CCCD mặt trước hay mặt sau; lô nào, của hộ nào thiếu ảnh sổ đỏ, số tờ, số thửa, số cây, diện tích; nhóm lô trùng tờ, thửa; và 12 mục hồ sơ vùng.",
-  "Cột Hồ sơ scan: \"Có\" là thư viện vùng trên FarmBase đã có file tên chứa scan_hoso (bản hồ sơ đã có chữ ký dân và doanh nghiệp). \"Chưa có\" thì scan bản đã ký, đặt tên file có chữ scan_hoso rồi tải lên thư viện vùng trên FarmBase.",
-  "Cập nhật chỗ thiếu: vào admin.farmbase.vn, mở đúng vùng, hộ hoặc lô trong bảng chi tiết và bổ sung. Sau lần đồng bộ kế tiếp, nhãn thiếu trên trang này tự mất. Trang này không sửa dữ liệu trên FarmBase.",
+  "Ba cách xem: Bảng (đủ cột, hàng tiêu chí luôn ghim trên cùng khi cuộn), Thẻ (gọn, hợp điện thoại), Lịch (việc của vùng theo ngày).",
+  "Cột Thiếu: số hộ, số lô, diện tích và các nhãn mục còn thiếu. Bấm vào ô để mở chi tiết: nông hộ nào thiếu số CCCD, ảnh CCCD; lô nào thiếu ảnh sổ đỏ, số tờ, số thửa, số cây, diện tích; nhóm lô trùng tờ, thửa; và 12 mục hồ sơ vùng.",
+  "Cột Hồ sơ scan: \"Có\" là thư viện vùng trên FarmBase đã có file tên chứa scan_hoso. \"Chưa có\" thì scan bản đã ký, đặt tên file có chữ scan_hoso rồi tải lên thư viện vùng trên FarmBase.",
+  "Cập nhật chỗ thiếu: vào admin.farmbase.vn, mở đúng vùng, hộ hoặc lô và bổ sung. Sau lần đồng bộ kế tiếp, nhãn thiếu tự mất. Trang này không sửa dữ liệu trên FarmBase.",
   "Ghi chú và ngày vụ: bấm Sửa ở cột Ghi chú để ghi tình trạng hồ sơ, ngày thu hoạch, ngày kết thúc vụ. Không ghi số CCCD, số điện thoại nông hộ.",
-  "Bước tiếp theo: trong form Sửa, bấm \"+ Thêm bước\", điền ngày, làm gì, kết quả cần đạt rồi Lưu. Làm xong thì tick Xong. Bước quá ngày mà chưa xong hiện nhãn đỏ \"Trễ\".",
-  "Lịch: bấm Lịch để xem các bước theo tháng (điện thoại xem theo ngày). Đầu trang gom các bước trễ hạn và bước chưa có ngày. Bấm vào một bước để sửa ngay.",
+  "Bước tiếp theo của vùng nay là Công việc FarmBase: trong form Sửa có danh sách việc của vùng và nút \"+ Thêm việc cho vùng\". Bấm một việc để mở và sửa bên trang Công việc FarmBase. Tick ô vuông ngay trên trang để báo xong (hệ thống hỏi xác nhận trước).",
+  "Lịch: xem việc của các vùng theo tháng (điện thoại xem theo ngày). Đầu trang gom việc trễ hạn và việc chưa có hạn.",
   "Tải CSV: tải danh sách đang lọc để mở bằng Excel.","Hướng dẫn có hình từng bước: bấm nút Hướng dẫn trên trang Vùng FarmBase, hoặc mở huong-dan/vung-farmbase.html."]},
+ {k:"viecfb",t:"Công việc FarmBase: tạo, nhận, báo cáo, hoàn thành",s:[
+  "Mở menu Vùng, khách hàng › Công việc FarmBase. Các tab: Tất cả, Việc của tôi, Tôi giao, Theo người (quản lý). Mỗi tab xem được dạng Danh sách theo ngày hoặc Lịch tháng.",
+  "Tạo việc: bấm Tạo việc, điền tên việc, nhóm (Vùng trồng, Sales, Marketing, Khác), vùng FarmBase nếu có, người làm, ngày bắt đầu, hạn, mô tả. Một form dùng chung cho mọi nơi: tạo từ trang Vùng FarmBase cũng mở đúng form này, đã điền sẵn vùng.",
+  "Trạng thái: Chờ (mới giao) → Đang làm → Hoàn thành, hoặc Hủy. Người làm phải chuyển sang Đang làm và nhập hạn trong 2 ngày, quá 2 ngày còn Chờ thì việc tự hủy và tính vào cột Hủy (30 ngày) của KPI.",
+  "Người làm được đổi hạn trong 1 ngày sau khi chuyển sang Đang làm. Sau đó chỉ quản lý đổi hạn.",
+  "Màu việc: xanh là đúng hạn; vàng (cảnh báo) khi quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo tiến độ; đỏ (trễ việc) khi quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo. Việc đã đỏ thì giữ đỏ dù hoàn thành sau đó.",
+  "Báo cáo tiến độ: mở việc, gõ vào ô Báo cáo tiến độ rồi gửi. Mỗi lần báo cáo reset bộ đếm 4 ngày.",
+  "Việc con: trong chi tiết việc, thêm các việc con để chia nhỏ. Thanh tiến độ hiện số việc con đã xong. Tick nhanh việc cha hoặc việc con ngay trên danh sách, hệ thống hỏi xác nhận trước khi chuyển sang Xong hoặc mở lại.",
+  "Lịch sử: mỗi việc có lịch sử ai tạo, đổi trạng thái, đổi hạn, báo cáo. Owner và quản lý xem thêm ở trang Nhật ký."]},
+ {k:"kqfb",t:"Kết quả tháng FarmBase: thưởng nhóm, ai đang vướng",s:[
+  "Mở menu Vùng, khách hàng › Kết quả tháng FarmBase. Ai dùng Công việc FarmBase đều xem được. Chọn tháng ở đầu trang.",
+  "Thẻ lớn đầu trang: thưởng chung mỗi người tạm tính và nhóm đã đạt điều kiện hay chưa, theo chính sách thưởng phạt.",
+  "Văn phòng: mỗi người là một hình người đi lại. Ai có việc đỏ hoặc vàng ở Phòng gỡ vướng, ai không có việc đang mở ở Góc chờ việc, còn lại ngồi bàn làm việc. Bấm vào người để xem chi tiết.",
+  "Ai đang vướng gì: liệt kê từng người bao nhiêu việc đỏ, vàng, kèm ghi chú vướng mắc. Bấm vào việc để mở bên Công việc FarmBase.",
+  "Cảnh báo, nhắc nhở từ hệ thống: tự tính theo chính sách phạt. Việc vàng là nhắc nhở mức 1, 3 đến 4 việc đỏ là nhắc nhở bằng văn bản mức 2, từ 5 việc đỏ mất thưởng chung. Không phạt tiền, không trừ lương.",
+  "Bảng từng người: số việc đúng hạn, vàng, đỏ, hủy và thưởng tạm tính. Nhân viên chỉ thấy tiền của mình.",
+  "Owner bấm Nhập kết quả: tick Người tham gia (chỉ người được tick mới hiện ở văn phòng và chia thưởng), nhập doanh thu, số mã, lỗi, khiếu nại, số liệu từng người rồi Lưu. Danh sách người tham gia và phòng được giữ cho các tháng sau."]},
+ {k:"nhatky",t:"Nhật ký hoạt động (owner, quản lý)",s:[
+  "Mở menu Quản trị › Nhật ký. Ghi đăng nhập, mở ứng dụng (tối đa 2 giờ một lần), đăng xuất khi bấm nút, và mọi thêm, sửa, xóa dữ liệu kèm người làm và giờ.",
+  "Lọc theo thời gian, người, loại thao tác hoặc khu vực (Công việc FarmBase, Kết quả tháng FarmBase, Vùng FarmBase, Bán hàng). Ô tìm theo tên vùng, việc, nội dung.",
+  "Bảng tổng hợp theo người: lần vào gần nhất, số lượt vào, số lần thêm, sửa, xóa. Bấm vào tên để lọc riêng người đó. Bấm tên việc trong dòng nhật ký để mở việc."]},
  {k:"report",t:"Báo cáo nhanh và trang Báo cáo",s:[
   "Gửi: bấm \"Gửi báo cáo nhanh\" (Tổng quan, Nhân sự hoặc trang Báo cáo). 4 ô: hôm nay hoàn thành gì, đang vướng gì, dự kiến hoàn thiện gì, ngày mai làm ở đâu.",
   "Ô \"ngày mai làm ở đâu\" tự điền từ việc thực địa có hạn hôm sau. Đi công tác thì ghi rõ xã, vùng. Ở văn phòng thì ghi Văn phòng.",
