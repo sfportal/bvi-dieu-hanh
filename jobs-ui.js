@@ -185,7 +185,7 @@ async function drawAll(){
  if(showFb&&!F.who&&(!F.grp||F.grp==="vung")) Object.entries(FBNOTES).forEach(([uid,n])=>(n.steps||[]).forEach((x,i)=>items.push({d:x.d||"",fb:{uid,i,name:((FBUNITS||[]).find(u=>u.id===uid)||{}).name||n.name||uid,x}})));
  const isLate=o=>o.d&&o.d<td&&(o.t?JC.isOpen(o.t):!o.fb.x.done), late=items.filter(isLate).sort((a,b)=>a.d.localeCompare(b.d)), nod=items.filter(o=>!o.d&&(o.t?JC.isOpen(o.t):!o.fb.x.done));
  const cnt=k=>T.filter(t=>JC.isOpen(t)&&JC.state(t,now()).k===k).length;
- let h='<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:6px"><div style="min-width:0"><h1 style="margin:0">Công việc FarmBase</h1><div class="sub">Ngày, làm gì, kết quả gì, ai làm. Việc gắn vùng trồng hiện cùng bước tiếp theo của Vùng FarmBase.</div></div><button class="btn pri" type="button" data-new>+ Thêm việc</button></div>'
+ let h='<div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:6px"><div style="min-width:0"><h1 style="margin:0">Công việc FarmBase</h1><div class="sub">Ngày, làm gì, kết quả gì, ai làm. Việc gắn vùng trồng là bước tiếp theo của vùng đó ở trang Vùng FarmBase.</div></div><button class="btn pri" type="button" data-new>+ Thêm việc</button></div>'
   +'<div class="chips" style="margin:4px 0 2px"><button type="button" class="chip'+(VIEW!=="list"?' on':'')+'" data-view="cal">Lịch</button><button type="button" class="chip'+(VIEW==="list"?' on':'')+'" data-view="list">Danh sách theo ngày</button></div>'
   +'<div class="filt" style="grid-template-columns:1fr 1fr 1fr"><select class="in" id="aWho" aria-label="Người"><option value="">Mọi người</option><option value="me"'+(F.who==="me"?' selected':'')+'>Việc của tôi</option>'+PEOPLE.map(p=>'<option value="'+p.id+'"'+(F.who===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select>'
   +'<select class="in" id="aGrp" aria-label="Nhóm"><option value="">Mọi nhóm</option>'+JC.GROUPS.map(([k,t])=>'<option value="'+k+'"'+(F.grp===k?' selected':'')+'>'+t+'</option>').join("")+'</select>'
@@ -235,20 +235,6 @@ async function fbStepSave(uid,fn){ const n=(FBNOTES||{})[uid]||{}, steps=(n.step
   const j=await r.json().catch(()=>null); if(!j||j.error) return (j&&j.error)||"Lỗi "+r.status;
   FBNOTES=FBNOTES||{}; FBNOTES[uid]=j.note||{...n,steps}; if(typeof window.fbSetNote==="function") window.fbSetNote(uid,FBNOTES[uid]); return "";
  }catch(e){ return "Không kết nối được máy chủ"; } }
-function openStep(uid,i){ const n=(FBNOTES||{})[uid]||{}, x=(n.steps||[])[i]; if(!x) return; const u=(FBUNITS||[]).find(v=>v.id===uid)||{};
- const IN='width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:inherit';
- drawer('<div class="dh"><div style="min-width:0"><h2 style="overflow-wrap:anywhere">'+esc(u.name||n.name||uid)+'</h2><div class="sub">Bước tiếp theo Vùng FarmBase · Vùng trồng</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db vj">'
-  +'<div style="border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><input type="date" id="sD" value="'+esc(x.d||"")+'" style="'+IN+';max-width:170px" aria-label="Ngày"><label class="row" style="gap:4px;white-space:nowrap"><input type="checkbox" id="sX"'+(x.done?' checked':'')+'> Xong</label></div>'
-  +'<input id="sA" maxlength="300" placeholder="Làm gì" value="'+esc(x.act||"")+'" style="'+IN+'"><input id="sK" maxlength="300" placeholder="Kết quả cần đạt" value="'+esc(x.res||"")+'" style="'+IN+'"></div>'
-  +'<div class="sub" style="font-size:12px;margin-top:8px">Bước này cũng hiện ở trang Vùng FarmBase. Cần giao người, đặt hạn tính KPI hoặc thêm việc con thì bấm "Giao người, thêm việc con". Không ghi số CCCD, số điện thoại nông hộ.</div>'
-  +'<div class="row" style="gap:6px;margin-top:8px"><button class="btn pri" type="button" id="sSave">Lưu</button><button class="btn" type="button" id="sJob">Giao người, thêm việc con</button><button class="btn" type="button" id="sDel" style="color:var(--bad)">Xóa bước</button><span class="sub" id="sM"></span></div></div>');
- const msg=t=>{ const m=D$("#sM"); if(m) m.textContent=t; };
- const run=async(fn,txt,b)=>{ b.disabled=true; msg("Đang lưu…"); const e=await fbStepSave(uid,fn); if(e){ b.disabled=false; msg("Chưa lưu được: "+e); return; } toast(txt); closeDr(); route(); };
- D$("#sSave").onclick=()=>{ const act=D$("#sA").value.trim(), res=D$("#sK").value.trim(); if(!act&&!res){ msg("Cần ghi làm gì."); return; }
-  run(S=>{ S[i]={...S[i],d:D$("#sD").value||"",act,res,done:D$("#sX").checked}; },"Đã lưu",D$("#sSave")); };
- D$("#sDel").onclick=()=>{ if(confirm("Xóa bước này của vùng?")) run(S=>{ S.splice(i,1); },"Đã xóa bước",D$("#sDel")); };
- D$("#sJob").onclick=()=>openEd(null,{vung:uid,d:D$("#sD").value,title:D$("#sA").value.trim(),note:D$("#sK").value.trim(),fromStep:{uid,i}});
-}
 function bindItems(root){
  root.querySelectorAll("[data-done]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); const t=task(c.dataset.done); if(!t) return; c.disabled=true;
   if(c.checked){ const open=subsOf(t.id).filter(x=>JC.isOpen(x)).length; if(open&&!confirm("Còn "+open+" việc con chưa xong. Vẫn đánh dấu xong?")){ c.checked=false; c.disabled=false; return; } }
@@ -256,7 +242,8 @@ function bindItems(root){
   if(error){ c.checked=!c.checked; c.disabled=false; toast(errText(error)); return; } toast(c.checked?"Đã xong":"Đã mở lại"); await loadAll(); route(); });
  root.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openEd(null,{}));
  root.querySelectorAll("[data-ed]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openEd(task(b.dataset.ed)); });
- root.querySelectorAll("[data-fbu]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openStep(b.dataset.fbu,+b.dataset.fbi); });
+ root.querySelectorAll("[data-fbu]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const uid=b.dataset.fbu, i=+b.dataset.fbi, x=(((FBNOTES||{})[uid]||{}).steps||[])[i]; if(!x) return;
+  openEd(null,{vung:uid,d:x.d||"",title:x.act||x.res||"",note:x.act?x.res||"":"",fromStep:{uid,i}}); });
  root.querySelectorAll("[data-fbx]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); c.disabled=true; const i=+c.dataset.fbi, v=c.checked;
   const err=await fbStepSave(c.dataset.fbx,S=>{ if(S[i]) S[i].done=v; }); if(err){ c.checked=!v; c.disabled=false; toast("Chưa lưu được: "+err); return; } toast(v?"Đã xong":"Đã mở lại"); route(); });
  root.querySelectorAll("[data-qsub]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); c.disabled=true; const {error}=await SB.from("job_tasks").update({status:c.checked?"done":"new"}).eq("id",c.dataset.qsub);
