@@ -27,7 +27,7 @@ const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);
 .kq .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 18px;margin-top:10px}
 .kq .bar{font-size:13px}.kq .bar .l{display:flex;justify-content:space-between;gap:8px}.kq .bar .t{height:7px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:4px;overflow:hidden}.kq .bar .t i{display:block;height:100%;border-radius:4px;background:#9be0a8}.kq .bar.bad .t i{background:#f08a7e}.kq .bar.warn .t i{background:#f5c542}
 .kq .chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}.kq .c-ok{background:#d9f2df;color:#1d6b38}.kq .c-bad{background:#fde0dc;color:#a8352a}.kq .c-warn{background:#fdf0c8;color:#8a5a00}.kq .c-mute{background:var(--chip);color:var(--muted)}
-.kq .office{background:#24584a;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;border-radius:18px;padding:14px;display:grid;grid-template-columns:minmax(200px,1fr) 3fr;gap:14px;color:#eef6ea}
+.kq .office{background:#24584a;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;border-radius:18px;padding:14px;overflow:hidden;display:grid;grid-template-columns:minmax(200px,1fr) 3fr;gap:14px;color:#eef6ea}
 @media (max-width:760px){.kq .office{grid-template-columns:1fr}}
 .kq .room{border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.06);min-height:120px}.kq .room b{font-size:13.5px}.kq .room .sub{color:#b9d3c4;font-size:11.5px}
 .kq .rooms{display:grid;gap:12px;align-content:start}.kq .ppl{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
@@ -36,12 +36,17 @@ const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);
 .kq .tbl3d{background:#dcebd8;border-radius:10px;height:62px;box-shadow:0 7px 0 #a9c3a4;position:relative;margin:0 6px}.kq .tbl3d::before{content:"";position:absolute;left:50%;top:12px;width:44px;height:26px;margin-left:-22px;background:#2f4a42;border-radius:5px}
 .kq .tbl3d.red{box-shadow:0 7px 0 #e07a6c}.kq .tbl3d.yellow{box-shadow:0 7px 0 #e8c04a}
 .kq .who{display:inline-flex;flex-direction:column;align-items:center;position:relative;margin-top:-6px;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit}.kq .who svg{display:block}
+.kq .who{animation:kqWalk var(--d,7s) ease-in-out var(--dl,0s) infinite alternate}.kq .who .l1,.kq .who .l2{transform-box:fill-box;transform-origin:50% 0;animation:kqLeg .45s ease-in-out infinite alternate}.kq .who .l2{animation-direction:alternate-reverse}
+.kq .who .arm{transform-box:fill-box;transform-origin:50% 0;animation:kqLeg .45s ease-in-out infinite alternate-reverse}
+@keyframes kqWalk{0%{transform:translateX(calc(var(--r,24px) * -1))}45%{transform:translateX(calc(var(--r,24px) * .2))}55%{transform:translateX(calc(var(--r,24px) * .2))}100%{transform:translateX(var(--r,24px))}}
+@keyframes kqLeg{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.kq .who,.kq .who .l1,.kq .who .l2,.kq .who .arm{animation:none}}
 .kq .who .dot{position:absolute;top:0;right:-2px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#5cc47a}.kq .who .dot.red{background:#e2574c}.kq .who .dot.yellow{background:#f2c230}
 .kq .who .tag{background:rgba(0,0,0,.45);color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:600;margin-top:-4px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .kq .cnt{font-size:11.5px;color:#d8eadf;margin-top:4px;line-height:1.35}
 .kq .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;min-width:0}
-.kq .bl{border-left:4px solid #e0a920;border-radius:8px;background:#fdf6e3;padding:6px 9px;margin-top:6px;color:#4a3a10;font-size:13px}.kq .bl.red{border-left-color:#d6483b;background:#fdecea;color:#5e1f18}.kq .bl b{overflow-wrap:anywhere}
-@media (prefers-color-scheme:dark){.kq .bl{background:#3a3220;color:#f2e2b8}.kq .bl.red{background:#3c2422;color:#f6cfc9}}
+.kq .bl{border-left:4px solid #e0a920;border-radius:8px;background:#fdf6e3;padding:6px 9px;margin-top:6px;color:#4a3a10;font-size:13px}.kq .bl.red{border-left-color:#d6483b;background:#fdecea;color:#5e1f18}.kq .bl.info{border-left-color:#2f6fa8;background:#e8f1fa;color:#173a5c}.kq .bl b{overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){.kq .bl{background:#3a3220;color:#f2e2b8}.kq .bl.red{background:#3c2422;color:#f6cfc9}.kq .bl.info{background:#1f2f3e;color:#cfe2f5}}
 .kq .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:8px}.kq table{width:100%;border-collapse:collapse;font-size:13px}.kq th,.kq td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.kq th{background:var(--sunk);font-weight:600}
 .kq tr[data-p]{cursor:pointer}.kq .lines li{margin:3px 0;overflow-wrap:anywhere}
 .kqf .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.kqf label{font-size:12.5px;color:var(--muted);display:block}.kqf input,.kqf select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:var(--fg,inherit)}
@@ -51,8 +56,8 @@ const hcode=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))|0; 
 function avatar(p,st){ const c=COL[hcode(p.id)%COL.length], girl=/^(chị|cô|em gái|bà)\s/i.test(p.name||"");
  return '<svg width="44" height="62" viewBox="0 0 40 56" aria-hidden="true">'+(girl?'<rect x="8" y="10" width="24" height="18" rx="9" fill="#3b2a20"/>':'')
   +'<circle cx="20" cy="14" r="10.5" fill="#f6d7b8"/><path d="M9.5 13a10.5 10.5 0 0 1 21 0c-3-4-7.5-5-10.5-5s-7.5 1-10.5 5z" fill="#3b2a20"/><circle cx="16" cy="15" r="1.3" fill="#222"/><circle cx="24" cy="15" r="1.3" fill="#222"/><circle cx="13.5" cy="18" r="1.6" fill="#f3a7a0" opacity=".7"/><circle cx="26.5" cy="18" r="1.6" fill="#f3a7a0" opacity=".7"/><path d="M16.5 19.5q3.5 2.6 7 0" stroke="#222" fill="none" stroke-width="1.2" stroke-linecap="round"/>'
-  +'<rect x="12" y="25.5" width="16" height="15" rx="4" fill="'+c+'"/><path d="M15.5 40.5v12M24.5 40.5v12" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/></svg>'; }
-function who(p,st){ return '<button type="button" class="who" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'">'+avatar(p)+'<span class="dot '+st+'"></span><span class="tag">'+esc(p.name)+'</span></button>'; }
+  +'<path class="arm" d="M12.5 28v9" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/><path class="arm" d="M27.5 28v9" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/><rect x="12" y="25.5" width="16" height="15" rx="4" fill="'+c+'"/><path class="l1" d="M15.5 40.5v12" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/><path class="l2" d="M24.5 40.5v12" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/></svg>'; }
+function who(p,st,r){ const hc=hcode(p.id); return '<button type="button" class="who" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'" style="--r:'+(r||26)+'px;--d:'+(5+hc%5)+'s;--dl:-'+(hc%7)+'s">'+avatar(p)+'<span class="dot '+st+'"></span><span class="tag">'+esc(p.name)+'</span></button>'; }
 
 // ---------- dữ liệu ----------
 const monFrom=m=>m+"-01";
@@ -76,6 +81,26 @@ function compute(){
  const R=KC.tinhThuNhap(P,T,NS); return {P,T,R,auto,bl,team};
 }
 
+// ---------- cảnh báo, nhắc nhở theo chính sách phạt (thang 6 mức, mức 1-2 là nhắc nhở) ----------
+function warns(P,T,R,auto,bl,team){ const W=[], add=(lv,who,t)=>W.push({lv,who,t}), loi=T.loiHoSoLon+T.loiCSKH, cur=today().slice(0,7)===MON;
+ // nhóm
+ if(!R.nhomDat) add("red","Cả nhóm","Mất thưởng chung: "+(T.khieuNai>=P.nguongKhieuNai?T.khieuNai+" khiếu nại (ngưỡng "+P.nguongKhieuNai+")":loi+" lỗi nhóm (ngưỡng "+P.nguongLoiNhom+")")+".");
+ else { if(T.khieuNai===P.nguongKhieuNai-1) add("yellow","Cả nhóm","Đã có "+T.khieuNai+" khiếu nại, thêm 1 khiếu nại là cả nhóm mất thưởng chung."); if(loi>=P.nguongLoiNhom-2&&loi>0) add("yellow","Cả nhóm","Đã có "+loi+" lỗi nhóm, từ "+P.nguongLoiNhom+" lỗi là cả nhóm mất thưởng chung."); }
+ if(T.treNhom>P.nguongTre) add("red","Cả nhóm","Việc trễ của nhóm "+String(T.treNhom).replace(".",",")+"%, vượt "+P.nguongTre+"%: quản lý mất phần thưởng theo doanh số nhóm.");
+ else if(T.treNhom>P.nguongTre/2) add("yellow","Cả nhóm","Việc trễ của nhóm "+String(T.treNhom).replace(".",",")+"%, gần ngưỡng "+P.nguongTre+"%.");
+ if(R.doanhThu<P.sanThuongBanHang) add(cur?"yellow":"red","Cả nhóm","Doanh thu "+trd(R.doanhThu)+", chưa tới sàn "+trd(P.sanThuongBanHang)+": chưa có quỹ chung 3%/10% và thưởng vượt KPI.");
+ else if(!R.datKPI) add("info","Cả nhóm","Doanh số nhóm "+trd(R.dsNhom)+", còn "+trd(P.kpiNhom-R.dsNhom)+" nữa là đạt KPI "+trd(P.kpiNhom)+" (thêm "+P.thuongVuotKPI+"% doanh thu).");
+ // từng người
+ team.forEach(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,cancel:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, L=bl[p.id]||[];
+  if(a.taskDo>=P.nguongTaskDo) add("red",p.name,a.taskDo+" việc đỏ trong tháng: mất thưởng chung, nhắc nhở bằng văn bản (mức 2) và kế hoạch cải thiện 30 ngày.");
+  else if(a.taskDo>=3) add("red",p.name,a.taskDo+" việc đỏ trong tháng: nhắc nhở bằng văn bản (mức 2). Thêm "+(P.nguongTaskDo-a.taskDo)+" việc đỏ là mất thưởng chung.");
+  else if(a.taskDo>0) add("yellow",p.name,a.taskDo+" việc đỏ trong tháng, từ "+P.nguongTaskDo+" việc đỏ là mất thưởng chung.");
+  const y=L.filter(x=>x.s.k==="yellow"); if(y.length) add("yellow",p.name,y.length+" việc trễ vàng, nhắc nhở (mức 1): cập nhật tiến độ hoặc xong trước khi chuyển đỏ"+(y[0]?" (gần nhất: "+y[0].t.title+")":"")+".");
+  if((a.cancel||0)>=JC.CANCEL_WARN) add("yellow",p.name,a.cancel+" việc tự hủy trong tháng (chờ quá 2 ngày không chuyển sang đang làm), cảnh báo KPI.");
+  if(k.canhBaoDeadline) add("yellow",p.name,"Đổi hạn "+k.doiDeadline+" lần, quá "+P.doiDeadlineToiDa+" lần cho phép: từ lần thứ "+(P.doiDeadlineToiDa+1)+" tính theo hạn cũ.");
+  if(k.toiThieuThieu&&k.toiThieuThieu.length&&!cur) add("info",p.name,"Chưa đạt kết quả tối thiểu: "+k.toiThieuThieu.join(", ")+".");
+ });
+ return W.sort((a,b)=>({red:0,yellow:1,info:2}[a.lv]-{red:0,yellow:1,info:2}[b.lv])); }
 // ---------- vẽ ----------
 const mLab=m=>"Tháng "+(+m.slice(5))+"/"+m.slice(0,4);
 const addM=(m,d)=>{ const [y,mo]=m.split("-").map(Number); return new Date(Date.UTC(y,mo-1+d,1)).toISOString().slice(0,7); };
@@ -100,6 +125,11 @@ function draw(){
   +bar('Khiếu nại '+T.khieuNai+'/'+P.nguongKhieuNai+' · lỗi nhóm '+loi+'/'+P.nguongLoiNhom,R.nhomDat?'Đạt':'Mất',Math.max(T.khieuNai/P.nguongKhieuNai,loi/P.nguongLoiNhom)*100,R.nhomDat?"warn":"bad")
   +(R.quySK?bar('Sự kiện '+T.skNho+' nhỏ, '+T.skLon+' lớn',vnd(R.quySK),100):'')
   +'</div></div>';
+ // cảnh báo, nhắc nhở
+ const W=warns(P,T,R,auto,bl,team);
+ h+='<div class="card"><b>Cảnh báo, nhắc nhở từ hệ thống</b> <span class="sub">('+W.filter(x=>x.lv==="red").length+' cảnh báo đỏ, '+W.filter(x=>x.lv==="yellow").length+' nhắc nhở)</span>'
+  +(W.length?W.map(x=>'<div class="bl '+(x.lv==="red"?"red":x.lv==="info"?"info":"")+'"><b>'+esc(x.who)+':</b> '+esc(x.t)+'</div>').join(""):'<div class="sub" style="margin-top:6px">Không có cảnh báo. Cả nhóm đang đúng tiến độ.</div>')
+  +'<div class="sub" style="margin-top:6px">Theo chính sách phạt: việc vàng nhắc nhở (mức 1), 3 đến 4 việc đỏ nhắc nhở bằng văn bản (mức 2), từ 5 việc đỏ mất thưởng chung. Không phạt tiền, không trừ lương.</div></div>';
  // văn phòng
  const red=team.filter(p=>st(p)==="red"), free=team.filter(p=>st(p)!=="red"&&!(auto.by[p.id]||{}).open), atDesk=team.filter(p=>!red.includes(p)&&!free.includes(p));
  h+='<div class="office"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red")).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
@@ -107,7 +137,7 @@ function draw(){
   +'<div class="sub" style="color:#b9d3c4;font-size:11.5px">Chấm xanh: đúng hạn. Vàng: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. Đỏ: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ việc.</div></div>'
   +'<div class="desks">'+team.map(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,open:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, s=st(p), c=cfgOf(p);
    return '<div style="min-width:0"><button type="button" class="desk" data-p="'+esc(p.id)+'"><div class="nm">'+esc(p.name)+'</div><div class="tbl3d '+(s==="ok"?"":s)+'"></div></button>'
-    +'<div style="text-align:center">'+(atDesk.includes(p)?who(p,s):'<div style="height:14px"></div>')
+    +'<div style="text-align:center">'+(atDesk.includes(p)?who(p,s,16):'<div style="height:14px"></div>')
     +'<div class="cnt">'+esc(c.phong)+' · '+(a.open||0)+' đang mở<br>'+(a.taskDo?'<b style="color:#ffb3a8">'+a.taskDo+' đỏ</b> · ':'')+(a.taskVang?'<b style="color:#ffe08a">'+a.taskVang+' vàng</b> · ':'')+'đúng hạn '+(a.tlDungHan!=null?a.tlDungHan:100)+'%<br>'
     +(k.duocThuongChung?'<span class="chip c-ok">Nhận thưởng chung</span>':'<span class="chip c-bad">Không nhận thưởng chung</span>')+'</div></div></div>'; }).join("")+'</div></div>';
  // vướng mắc
@@ -142,20 +172,23 @@ function openPerson(id){ const {R,auto,bl}=compute(), p=PMAP[id]; if(!p) return;
 const inp=(id,v,money)=>'<input id="'+id+'" inputmode="numeric" value="'+esc(money&&v?fmt(v):(v??""))+'"'+(money?' data-money':'')+'>';
 function openEdit(){ const T={...T0,...(DATA.T||{})};
  let h='<div class="dh"><div style="min-width:0"><h2>Nhập kết quả '+mLab(MON).toLowerCase()+'</h2><div class="sub">Việc đỏ, vàng, đúng hạn, trễ nhóm tự lấy từ Công việc FarmBase, không cần nhập.</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db kqf">';
+ h+='<h3>Người tham gia</h3><div class="sub">Chỉ người được tick mới hiện ở văn phòng, tính KPI và chia thưởng chung. Giữ cho các tháng sau.</div><div class="g" style="margin-top:6px">'
+  +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-in="'+esc(p.id)+'"'+(cfgOf(p).in?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>';
  let open=false; TF.forEach(([k,l,m])=>{ if(k==="sec"){ h+=(open?'</div>':'')+'<h3>'+esc(l)+'</h3><div class="g">'; open=true; return; } h+='<label>'+esc(l)+inp("kT_"+k,T[k],m)+'</label>'; }); h+='</div>';
  if(FBCODES!=null) h+='<div class="sub" style="margin-top:4px">Vùng FarmBase hiện có '+FBCODES+' vùng đã có mã (tổng, để đối chiếu số mã cấp trong tháng).</div>';
- h+='<h3>Từng người</h3><div class="sub">Bỏ tick "Tính vào nhóm" với người không thuộc đội dự án. Phòng, quản lý giữ cho các tháng sau.</div>';
+ h+='<h3>Số liệu từng người</h3><div class="sub">Phòng, quản lý giữ cho các tháng sau.</div>';
  PEOPLE.forEach(p=>{ const c=cfgOf(p);
-  h+='<details data-np="'+esc(p.id)+'"'+(c.in?'':'')+'><summary>'+esc(p.name)+' <span class="sub">· '+esc(c.phong)+(c.in?'':' · không tính')+'</span></summary><div class="g" style="margin-top:6px">'
-   +'<label><input type="checkbox" data-k="in"'+(c.in?' checked':'')+' style="width:auto"> Tính vào nhóm</label><label><input type="checkbox" data-k="quanLy"'+(c.quanLy?' checked':'')+' style="width:auto"> Quản lý</label><label><input type="checkbox" data-k="khongTinhDSNhom"'+(c.khongTinhDSNhom?' checked':'')+' style="width:auto"> Không tính doanh số nhóm</label>'
+  h+='<details data-np="'+esc(p.id)+'"'+(c.in?'':' style="display:none"')+'><summary>'+esc(p.name)+' <span class="sub">· '+esc(c.phong)+'</span></summary><div class="g" style="margin-top:6px">'
+   +'<label><input type="checkbox" data-k="quanLy"'+(c.quanLy?' checked':'')+' style="width:auto"> Quản lý</label><label><input type="checkbox" data-k="khongTinhDSNhom"'+(c.khongTinhDSNhom?' checked':'')+' style="width:auto"> Không tính doanh số nhóm</label>'
    +'<label>Phòng<select data-k="phong">'+PHONG.map(x=>'<option'+(x===c.phong?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'
    +NF.map(([k,l,m])=>'<label>'+esc(l)+'<input data-k="'+k+'" inputmode="numeric" value="'+esc(m&&c[k]?fmt(c[k]):(c[k]??""))+'"'+(m?' data-money':'')+'></label>').join("")+'</div></details>'; });
  h+='<div class="row" style="margin-top:12px"><button class="btn pri" id="kqSave">Lưu</button><span class="sub" id="kqM"></span></div><div class="sub" style="margin-top:6px">Ai cũng xem được trang này. Không ghi số CCCD, số điện thoại nông hộ.</div></div>';
  showDrawer(h);
+ document.querySelectorAll("#layer [data-in]").forEach(c=>c.addEventListener("change",()=>{ const d=document.querySelector('#layer details[data-np="'+c.dataset.in+'"]'); if(d) d.style.display=c.checked?"":"none"; }));
  document.querySelectorAll("#layer [data-money]").forEach(i=>i.addEventListener("blur",()=>{ const v=i.value.replace(/[^\d]/g,""); i.value=v?fmt(+v):""; }));
  const val=(el,m)=>{ const s=el.value.trim(); if(s==="") return ""; const v=m?s.replace(/[^\d]/g,""):s.replace(",","."); return v===""||isNaN(+v)?"":+v; };
  D$("#kqSave").onclick=async()=>{ const nT={}; TF.forEach(([k,,m])=>{ if(k!=="sec"){ const v=val(D$("#kT_"+k),m); nT[k]=v===""?0:v; } });
-  const NS={}; document.querySelectorAll("#layer [data-np]").forEach(d=>{ const o={}; d.querySelectorAll("[data-k]").forEach(e=>{ const k=e.dataset.k; o[k]=e.type==="checkbox"?e.checked:e.tagName==="SELECT"?e.value:val(e,e.hasAttribute("data-money")); }); NS[d.dataset.np]=o; });
+  const NS={}; document.querySelectorAll("#layer [data-np]").forEach(d=>{ const o={}; d.querySelectorAll("[data-k]").forEach(e=>{ const k=e.dataset.k; o[k]=e.type==="checkbox"?e.checked:e.tagName==="SELECT"?e.value:val(e,e.hasAttribute("data-money")); }); o.in=!!(document.querySelector('#layer [data-in="'+d.dataset.np+'"]')||{}).checked; NS[d.dataset.np]=o; });
   const data={...DATA,T:nT,NS}; D$("#kqSave").disabled=true; D$("#kqM").textContent="Đang lưu…";
   const {error}=await SB.from("kq_months").upsert({month:MON,data,updated_by:ME.id,updated_at:new Date().toISOString()});
   if(error){ D$("#kqSave").disabled=false; D$("#kqM").textContent="Chưa lưu được: "+errText(error); return; }
