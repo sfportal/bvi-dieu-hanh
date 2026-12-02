@@ -40,7 +40,6 @@ const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);
 .kq .who .arm{transform-box:fill-box;transform-origin:50% 0;animation:kqLeg .45s ease-in-out infinite alternate-reverse}
 @keyframes kqWalk{0%{transform:translateX(calc(var(--r,24px) * -1))}45%{transform:translateX(calc(var(--r,24px) * .2))}55%{transform:translateX(calc(var(--r,24px) * .2))}100%{transform:translateX(var(--r,24px))}}
 @keyframes kqLeg{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@media (prefers-reduced-motion:reduce){.kq .who,.kq .who .l1,.kq .who .l2,.kq .who .arm{animation:none}}
 .kq .who .dot{position:absolute;top:0;right:-2px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#5cc47a}.kq .who .dot.red{background:#e2574c}.kq .who .dot.yellow{background:#f2c230}
 .kq .who .tag{background:rgba(0,0,0,.45);color:#fff;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:600;margin-top:-4px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .kq .cnt{font-size:11.5px;color:#d8eadf;margin-top:4px;line-height:1.35}
@@ -57,7 +56,7 @@ function avatar(p,st){ const c=COL[hcode(p.id)%COL.length], girl=/^(chị|cô|em
  return '<svg width="44" height="62" viewBox="0 0 40 56" aria-hidden="true">'+(girl?'<rect x="8" y="10" width="24" height="18" rx="9" fill="#3b2a20"/>':'')
   +'<circle cx="20" cy="14" r="10.5" fill="#f6d7b8"/><path d="M9.5 13a10.5 10.5 0 0 1 21 0c-3-4-7.5-5-10.5-5s-7.5 1-10.5 5z" fill="#3b2a20"/><circle cx="16" cy="15" r="1.3" fill="#222"/><circle cx="24" cy="15" r="1.3" fill="#222"/><circle cx="13.5" cy="18" r="1.6" fill="#f3a7a0" opacity=".7"/><circle cx="26.5" cy="18" r="1.6" fill="#f3a7a0" opacity=".7"/><path d="M16.5 19.5q3.5 2.6 7 0" stroke="#222" fill="none" stroke-width="1.2" stroke-linecap="round"/>'
   +'<path class="arm" d="M12.5 28v9" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/><path class="arm" d="M27.5 28v9" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/><rect x="12" y="25.5" width="16" height="15" rx="4" fill="'+c+'"/><path class="l1" d="M15.5 40.5v12" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/><path class="l2" d="M24.5 40.5v12" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/></svg>'; }
-function who(p,st,r){ const hc=hcode(p.id); return '<button type="button" class="who" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'" style="--r:'+(r||26)+'px;--d:'+(5+hc%5)+'s;--dl:-'+(hc%7)+'s">'+avatar(p)+'<span class="dot '+st+'"></span><span class="tag">'+esc(p.name)+'</span></button>'; }
+function who(p,st,r){ const hc=hcode(p.id); return '<button type="button" class="who" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'" style="--r:'+(r||40)+'px;--d:'+(5+hc%5)+'s;--dl:-'+(hc%7)+'s">'+avatar(p)+'<span class="dot '+st+'"></span><span class="tag">'+esc(p.name)+'</span></button>'; }
 
 // ---------- dữ liệu ----------
 const monFrom=m=>m+"-01";
@@ -137,7 +136,7 @@ function draw(){
   +'<div class="sub" style="color:#b9d3c4;font-size:11.5px">Chấm xanh: đúng hạn. Vàng: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. Đỏ: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ việc.</div></div>'
   +'<div class="desks">'+team.map(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,open:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, s=st(p), c=cfgOf(p);
    return '<div style="min-width:0"><button type="button" class="desk" data-p="'+esc(p.id)+'"><div class="nm">'+esc(p.name)+'</div><div class="tbl3d '+(s==="ok"?"":s)+'"></div></button>'
-    +'<div style="text-align:center">'+(atDesk.includes(p)?who(p,s,16):'<div style="height:14px"></div>')
+    +'<div style="text-align:center">'+(atDesk.includes(p)?who(p,s,32):'<div style="height:14px"></div>')
     +'<div class="cnt">'+esc(c.phong)+' · '+(a.open||0)+' đang mở<br>'+(a.taskDo?'<b style="color:#ffb3a8">'+a.taskDo+' đỏ</b> · ':'')+(a.taskVang?'<b style="color:#ffe08a">'+a.taskVang+' vàng</b> · ':'')+'đúng hạn '+(a.tlDungHan!=null?a.tlDungHan:100)+'%<br>'
     +(k.duocThuongChung?'<span class="chip c-ok">Nhận thưởng chung</span>':'<span class="chip c-bad">Không nhận thưởng chung</span>')+'</div></div></div>'; }).join("")+'</div></div>';
  // vướng mắc

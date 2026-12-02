@@ -62,5 +62,11 @@ R('  return t+"\\nCác mốc là dự kiến; mã nội địa do cơ quan nhà 
 R('+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)','+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)+fbsLine(z)')
 import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html')
+# thêm ?v=<mã nội dung> cho các file js riêng để trình duyệt tải bản mới mỗi lần sửa
+import hashlib
+for _f in ("sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js"):
+    _p=os.path.join(os.path.dirname(os.path.abspath(out)),_f)
+    if os.path.exists(_p) and ('src="'+_f+'"') in s:
+        s=s.replace('src="'+_f+'"','src="'+_f+'?v='+hashlib.md5(open(_p,'rb').read()).hexdigest()[:8]+'"')
 open(out,'w').write(s); print('built',len(s),'->',os.path.normpath(out))
 
