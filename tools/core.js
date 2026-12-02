@@ -212,7 +212,7 @@ function openBulk(){
   }; draw(); }
 
 /* ---------- nhật ký hoạt động (owner, quản lý) ---------- */
-const LOG_ACT={login:["Đăng nhập","good"],open:["Mở ứng dụng",""],logout:["Đăng xuất",""],password:["Mật khẩu",""],create:["Thêm","good"],update:["Sửa","warn"],delete:["Xóa","bad"],finance:["Thanh toán","warn"],account:["Tài khoản","bad"],import:["Nhập file","bad"],sales:["Bán hàng","warn"],fb_note:["Vùng FarmBase","warn"],farmbase_sync:["Đồng bộ FarmBase",""],goal_check:["Mục tiêu",""]};
+const LOG_ACT={login:["Đăng nhập","good"],open:["Mở ứng dụng",""],logout:["Đăng xuất",""],password:["Mật khẩu",""],create:["Thêm","good"],update:["Sửa","warn"],delete:["Xóa","bad"],finance:["Thanh toán","warn"],account:["Tài khoản","bad"],import:["Nhập file","bad"],sales:["Bán hàng","warn"],fb_note:["Vùng FarmBase","warn"],farmbase_sync:["Đồng bộ FarmBase",""],goal_check:["Mục tiêu",""],api_read:["Đọc API",""]};
 const LOG_COL={zones:"Vùng",people:"Nhân sự",tasks:"Việc",contracts:"Hợp đồng",daily:"Báo cáo",units:"Đơn vị",events:"Lịch",leaves:"Nghỉ phép",faqs:"FAQ",supports:"Hỗ trợ",contacts:"Liên hệ",accounts:"Tài khoản",api_keys:"Khóa API",shares:"Bản gửi khách",expenses:"Thu chi",goals:"Mục tiêu",job_tasks:"Công việc FarmBase",kq_months:"Kết quả tháng FarmBase",away:"Báo vắng",claims:"Khách đang giữ"};
 const LG_DATA=["create","update","delete","finance","import","sales","fb_note","goal_check"];
 const LG_AREA={job:["Công việc FarmBase",r=>r.col==="job_tasks"],kq:["Kết quả tháng FarmBase",r=>r.col==="kq_months"],fb:["Vùng FarmBase",r=>r.action==="fb_note"||r.action==="farmbase_sync"],sales:["Bán hàng",r=>r.action==="sales"]};
