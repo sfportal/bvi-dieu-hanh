@@ -272,6 +272,7 @@ async function openEd(t,pre){
   +'<label>Người thực hiện<select id="eW" style="'+IN+'"'+(ro||ppl.length<2?' disabled':'')+'>'+ppl.map(p=>'<option value="'+p.id+'"'+(d.assignee_id===p.id?' selected':'')+'>'+esc(p.name)+(p.id===ME.id?' (tôi)':'')+'</option>').join("")+'</select></label>'
   +'<label>Người tạo<input style="'+IN+'" value="'+esc(pname(ed?t.creator_id:ME.id))+'" disabled></label></div>'
   +(!ed?'<label style="display:block;margin-top:8px" id="eSelf">Trạng thái<select id="eS" style="'+IN+'"><option value="new">Chờ (nhập hạn khi chuyển sang đang làm)</option><option value="doing">Đang làm (cần hạn ngay)</option></select></label>':'')
+  +(ed?'<label style="display:block;margin-top:8px">Trạng thái<select id="eSt" style="'+IN+'"'+(ro?' disabled':'')+'>'+[["new","Chờ"],["doing","Đang làm (cần hạn)"],["done","Xong"],["cancel","Hủy"]].filter(([k])=>k!=="new"||t.status==="new").map(([k,x])=>'<option value="'+k+'"'+(t.status===k?' selected':'')+'>'+x+'</option>').join("")+'</select></label>':'')
   +'<h3 style="margin:12px 0 4px;font-size:14px">Việc</h3><div class="sub" style="font-size:12px">Hạn, làm gì, kết quả cần đạt.</div>'
   +'<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px;display:grid;gap:6px">'
   +'<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><input type="date" id="eD" value="'+esc(d.due_on||"")+'" style="'+IN+';max-width:170px"'+(ro||lockDue?' disabled':'')+' aria-label="Hạn">'
@@ -293,6 +294,8 @@ async function openEd(t,pre){
  drawer(h);
  const syncSelf=()=>{ if(D$("#eSelf")) D$("#eSelf").style.display=D$("#eW").value===ME.id?"":"none"; };
  D$("#eW").onchange=syncSelf; syncSelf();
+ if(D$("#eSt")){ D$("#eSt").onchange=()=>{ D$("#eX").checked=D$("#eSt").value==="done"; if(D$("#eSt").value==="doing"&&!D$("#eD").value){ msg("Nhập hạn hoàn thành."); D$("#eD").focus(); } };
+  D$("#eX").addEventListener("change",()=>{ const v=D$("#eSt").value; if(D$("#eX").checked) D$("#eSt").value="done"; else if(v==="done") D$("#eSt").value=t.status==="done"?"doing":t.status; }); }
  D$("#eD").addEventListener("input",()=>{ const m=D$("#eM"); if(m) m.textContent=""; });
  D$("#eV").onchange=()=>{ if(D$("#eV").value) D$("#eG").value="vung"; };
  loadFb().then(U=>{ const s=D$("#eV"); if(!s) return; const cur=d.fb_unit_id||"";
@@ -315,18 +318,20 @@ async function openEd(t,pre){
   const title=D$("#eA").value.trim(), due=D$("#eD").value, vid=D$("#eV").value, vu=(FBUNITS||[]).find(u=>u.id===vid);
   if(!title){ msg("Cần ghi làm gì."); D$("#eA").focus(); return; }
   const xong=D$("#eX").checked, stNew=D$("#eS")?D$("#eS").value:"";
-  const needDue=!lockDue&&((ed&&t.status==="doing")||(!ed&&(stNew==="doing"||xong)&&D$("#eW").value===ME.id));
+  const nst=ed&&D$("#eSt")?D$("#eSt").value:"";
+  const needDue=!lockDue&&((ed&&nst==="doing")||(!ed&&(stNew==="doing"||xong)&&D$("#eW").value===ME.id));
   if(!due&&needDue){ msg("Việc đang làm cần hạn hoàn thành."); D$("#eD").focus(); return; }
   const p={title,note:D$("#eR").value.trim()||null,memo:D$("#eN").value.trim()||null,grp:D$("#eG").value,assignee_id:D$("#eW").value,fb_unit_id:vid||null,fb_unit_name:vid?(vu?vu.name:(d.fb_unit_name||null)):null};
   if(!lockDue) p.due_on=due||null;
   D$("#eSave").disabled=true; msg("Đang lưu…");
-  if(ed){ if(xong&&t.status!=="done") p.status="done"; else if(!xong&&t.status==="done") p.status="doing";
+  if(ed){ if(nst&&nst!==t.status) p.status=nst; else if(xong&&t.status!=="done") p.status="done"; else if(!xong&&t.status==="done") p.status="doing";
+   if(p.status==="cancel"&&!confirm("Hủy việc này?")){ D$("#eSave").disabled=false; msg(""); return; }
    if(p.status==="done"){ const open=subsOf(t.id).filter(x=>JC.isOpen(x)).length; if(open&&!confirm("Còn "+open+" việc con chưa xong. Vẫn đánh dấu xong?")){ D$("#eSave").disabled=false; msg(""); return; } }
    const ch={}; Object.keys(p).forEach(k=>{ if(String(p[k]??"")!==String(t[k]??"")) ch[k]=p[k]; });
    if(!Object.keys(ch).length){ closeDr(); return; }
    const {error}=await SB.from("job_tasks").update(ch).eq("id",t.id);
    if(error){ D$("#eSave").disabled=false; msg("Chưa lưu được: "+errText(error)); return; }
-   return after(ch.status==="done"?"Đã xong":"Đã lưu"); }
+   return after(ch.status==="done"?"Đã xong":ch.status==="doing"&&t.status==="new"?"Đã chuyển sang đang làm":ch.status==="cancel"?"Đã hủy":"Đã lưu"); }
   if(p.assignee_id===ME.id&&(stNew==="doing"||xong)) p.status="doing";
   const {data,error}=await SB.from("job_tasks").insert(p).select().single();
   if(error){ D$("#eSave").disabled=false; msg("Chưa lưu được: "+errText(error)); return; }
