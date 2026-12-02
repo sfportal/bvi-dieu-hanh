@@ -68,10 +68,10 @@ async function load(){
  BOARD=b.data||[]; DATA=(k.data&&k.data.data)||{}; UPD=k.data?{at:k.data.updated_at,by:k.data.updated_by}:null; PREVNS=((pv.data||[])[0]||{}).data?.NS||{};
 }
 function cfgOf(p){ const c=(DATA.NS||{})[p.id]||PREVNS[p.id], d={in:true,phong:p.role==="staff"?"Thực địa":"Quản lý",quanLy:p.role!=="staff",khongTinhDSNhom:p.role==="owner"};
- if(!c) return d; const keep=(DATA.NS||{})[p.id]?c:{in:c.in,phong:c.phong,quanLy:c.quanLy,khongTinhDSNhom:c.khongTinhDSNhom,tySales:c.tySales}; return {...d,...keep}; }
+ if(!c) return d; const keep=(DATA.NS||{})[p.id]?c:{in:c.in,phong:c.phong,quanLy:c.quanLy,khongTinhDSNhom:c.khongTinhDSNhom,tySales:c.tySales,khongCheck:c.khongCheck}; return {...d,...keep}; }
 const num=v=>v===""||v==null||isNaN(+v)?0:+v;
 function compute(){
- const P={...KC.THAM_SO_MAC_DINH,...(DATA.P||{})}, auto=KC.fbAuto(BOARD,MON,now(),JC), bl=KC.blockers(BOARD,now(),JC);
+ const P={...KC.THAM_SO_MAC_DINH,...(DATA.P||{})}, NC=new Set(PEOPLE.filter(p=>cfgOf(p).khongCheck).map(p=>p.id)), B=BOARD.filter(t=>!NC.has(t.assignee_id)), auto=KC.fbAuto(B,MON,now(),JC), bl=KC.blockers(B,now(),JC);
  const team=PEOPLE.filter(p=>cfgOf(p).in);
  const NS=team.map(p=>{ const c=cfgOf(p), a=auto.by[p.id]||{taskDo:0,taskVang:0,tlDungHan:100};
   return KC.nv(p.name,c.phong,!!c.quanLy,{khongTinhDSNhom:!!c.khongTinhDSNhom,taskDo:a.taskDo,taskVang:a.taskVang,doiDeadline:num(c.doiDeadline),banMVT:num(c.banMVT),banTXNG:num(c.banTXNG),dsGioiThieu:num(c.dsGioiThieu),
@@ -90,7 +90,7 @@ function warns(P,T,R,auto,bl,team){ const W=[], add=(lv,who,t)=>W.push({lv,who,t
  if(R.doanhThu<P.sanThuongBanHang) add(cur?"yellow":"red","Cả nhóm","Doanh thu "+trd(R.doanhThu)+", chưa tới sàn "+trd(P.sanThuongBanHang)+": chưa có quỹ chung 3%/10% và thưởng vượt KPI.");
  else if(!R.datKPI) add("info","Cả nhóm","Doanh số nhóm "+trd(R.dsNhom)+", còn "+trd(P.kpiNhom-R.dsNhom)+" nữa là đạt KPI "+trd(P.kpiNhom)+" (thêm "+P.thuongVuotKPI+"% doanh thu).");
  // từng người
- team.forEach(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,cancel:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, L=bl[p.id]||[];
+ team.filter(p=>!cfgOf(p).khongCheck).forEach(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,cancel:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, L=bl[p.id]||[];
   if(a.taskDo>=P.nguongTaskDo) add("red",p.name,a.taskDo+" việc đỏ trong tháng: mất thưởng chung, nhắc nhở bằng văn bản (mức 2) và kế hoạch cải thiện 30 ngày.");
   else if(a.taskDo>=3) add("red",p.name,a.taskDo+" việc đỏ trong tháng: nhắc nhở bằng văn bản (mức 2). Thêm "+(P.nguongTaskDo-a.taskDo)+" việc đỏ là mất thưởng chung.");
   else if(a.taskDo>0) add("yellow",p.name,a.taskDo+" việc đỏ trong tháng, từ "+P.nguongTaskDo+" việc đỏ là mất thưởng chung.");
@@ -172,7 +172,9 @@ const inp=(id,v,money)=>'<input id="'+id+'" inputmode="numeric" value="'+esc(mon
 function openEdit(){ const T={...T0,...(DATA.T||{})};
  let h='<div class="dh"><div style="min-width:0"><h2>Nhập kết quả '+mLab(MON).toLowerCase()+'</h2><div class="sub">Việc đỏ, vàng, đúng hạn, trễ nhóm tự lấy từ Công việc FarmBase, không cần nhập.</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db kqf">';
  h+='<h3>Người tham gia</h3><div class="sub">Chỉ người được tick mới hiện ở văn phòng, tính KPI và chia thưởng chung. Giữ cho các tháng sau.</div><div class="g" style="margin-top:6px">'
-  +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-in="'+esc(p.id)+'"'+(cfgOf(p).in?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>';
+  +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-in="'+esc(p.id)+'"'+(cfgOf(p).in?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>'
+  +'<h3>Không theo dõi việc</h3><div class="sub">Người được tick không bị tính việc đỏ, vàng, không bị nhắc nhở và không hiện ở mục Ai đang vướng gì. Giữ cho các tháng sau.</div><div class="g" style="margin-top:6px">'
+  +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-nc="'+esc(p.id)+'"'+(cfgOf(p).khongCheck?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>';
  let open=false; TF.forEach(([k,l,m])=>{ if(k==="sec"){ h+=(open?'</div>':'')+'<h3>'+esc(l)+'</h3><div class="g">'; open=true; return; } h+='<label>'+esc(l)+inp("kT_"+k,T[k],m)+'</label>'; }); h+='</div>';
  if(FBCODES!=null) h+='<div class="sub" style="margin-top:4px">Vùng FarmBase hiện có '+FBCODES+' vùng đã có mã (tổng, để đối chiếu số mã cấp trong tháng).</div>';
  h+='<h3>Số liệu từng người</h3><div class="sub">Phòng, quản lý giữ cho các tháng sau.</div>';
@@ -187,7 +189,7 @@ function openEdit(){ const T={...T0,...(DATA.T||{})};
  document.querySelectorAll("#layer [data-money]").forEach(i=>i.addEventListener("blur",()=>{ const v=i.value.replace(/[^\d]/g,""); i.value=v?fmt(+v):""; }));
  const val=(el,m)=>{ const s=el.value.trim(); if(s==="") return ""; const v=m?s.replace(/[^\d]/g,""):s.replace(",","."); return v===""||isNaN(+v)?"":+v; };
  D$("#kqSave").onclick=async()=>{ const nT={}; TF.forEach(([k,,m])=>{ if(k!=="sec"){ const v=val(D$("#kT_"+k),m); nT[k]=v===""?0:v; } });
-  const NS={}; document.querySelectorAll("#layer [data-np]").forEach(d=>{ const o={}; d.querySelectorAll("[data-k]").forEach(e=>{ const k=e.dataset.k; o[k]=e.type==="checkbox"?e.checked:e.tagName==="SELECT"?e.value:val(e,e.hasAttribute("data-money")); }); o.in=!!(document.querySelector('#layer [data-in="'+d.dataset.np+'"]')||{}).checked; NS[d.dataset.np]=o; });
+  const NS={}; document.querySelectorAll("#layer [data-np]").forEach(d=>{ const o={}; d.querySelectorAll("[data-k]").forEach(e=>{ const k=e.dataset.k; o[k]=e.type==="checkbox"?e.checked:e.tagName==="SELECT"?e.value:val(e,e.hasAttribute("data-money")); }); o.in=!!(document.querySelector('#layer [data-in="'+d.dataset.np+'"]')||{}).checked; o.khongCheck=!!(document.querySelector('#layer [data-nc="'+d.dataset.np+'"]')||{}).checked; NS[d.dataset.np]=o; });
   const data={...DATA,T:nT,NS}; D$("#kqSave").disabled=true; D$("#kqM").textContent="Đang lưu…";
   const {error}=await SB.from("kq_months").upsert({month:MON,data,updated_by:ME.id,updated_at:new Date().toISOString()});
   if(error){ D$("#kqSave").disabled=false; D$("#kqM").textContent="Chưa lưu được: "+errText(error); return; }
