@@ -2,7 +2,7 @@
 // chính sách thưởng phạt (kpi-core.js), ai đang vướng gì (trễ vàng, trễ đỏ) lấy từ Công việc FarmBase.
 // Dữ liệu: bảng kq_months (owner nhập), hàm job_board, job_people (supabase/kq_thang.sql, supabase/jobs.sql).
 (function(){
-let SB, SBURL="", SBKEY="", ME=null, ROOT=null, MON="", DATA=null, PREVNS={}, BOARD=[], PEOPLE=[], PMAP={}, MGRJ=false, FBCODES=null, UPD=null;
+let WHTML="", SB, SBURL="", SBKEY="", ME=null, ROOT=null, MON="", DATA=null, PREVNS={}, BOARD=[], PEOPLE=[], PMAP={}, MGRJ=false, FBCODES=null, UPD=null;
 const $=s=>ROOT.querySelector(s), D$=s=>document.querySelector("#layer "+s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=v=>Math.round(+v||0).toLocaleString("vi-VN"), vnd=v=>fmt(v)+"đ";
@@ -23,9 +23,20 @@ const NF=[["banMVT","Bán MVT (thực thu)",1],["banTXNG","Bán TXNG (thực thu
 const CSS=`.kq h1{font-size:18px;margin:4px 2px 4px}.kq .sub{color:var(--muted);font-size:12.5px}
 .kq .kbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600;white-space:nowrap;font:inherit;font-weight:600}.kq .kbtn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .kq .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.kq .hero{background:#1e463b;color:#eef6ea;border-radius:16px;padding:14px 16px;margin:10px 0}.kq .hero .big{font-size:34px;font-weight:800;letter-spacing:-.5px;line-height:1.1}.kq .hero .sub{color:#b9d3c4}
-.kq .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 18px;margin-top:10px}
-.kq .bar{font-size:13px}.kq .bar .l{display:flex;justify-content:space-between;gap:8px}.kq .bar .t{height:7px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:4px;overflow:hidden}.kq .bar .t i{display:block;height:100%;border-radius:4px;background:#9be0a8}.kq .bar.bad .t i{background:#f08a7e}.kq .bar.warn .t i{background:#f5c542}
+.kq .hero{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 100% 0%,#3f8a63 0%,rgba(63,138,99,0) 55%),linear-gradient(135deg,#16362d 0%,#1e4a3c 60%,#245a47 100%);color:#eef6ea;border-radius:20px;padding:18px 18px 16px;margin:10px 0;box-shadow:0 10px 30px rgba(22,54,45,.25)}
+.kq .hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:220px;height:220px;border-radius:50%;background:rgba(155,224,168,.08);pointer-events:none}
+.kq .hero .big{font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:-1px;line-height:1.05;background:linear-gradient(90deg,#fff,#c9f2cf);-webkit-background-clip:text;background-clip:text;color:transparent}.kq .hero .sub{color:#b9d3c4}
+.kq .htop{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.kq .ring{--p:0;width:100px;height:100px;border-radius:50%;background:conic-gradient(#9be0a8 calc(var(--p)*1%),rgba(255,255,255,.12) 0);display:grid;place-items:center;flex:none}.kq .ring.bad{background:conic-gradient(#f5c542 calc(var(--p)*1%),rgba(255,255,255,.12) 0)}
+.kq .ring>div{width:84px;height:84px;border-radius:50%;background:#1b4337;display:grid;place-items:center;text-align:center;line-height:1.1}.kq .ring b{font-size:19px}.kq .ring span{font-size:10px;color:#b9d3c4;display:block}
+.kq .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}@media (max-width:860px){.kq .tiles{grid-template-columns:1fr}}@media (max-width:480px){.kq .ring{width:78px;height:78px}.kq .ring>div{width:64px;height:64px}.kq .ring b{font-size:16px}.kq .ring span{font-size:8.5px}.kq .hero{padding:14px}}
+.kq .tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:3px;transition:transform .15s,box-shadow .15s;position:relative}.kq .tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.kq .tile .tt{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px}.kq .tile .more{color:var(--brand);font-size:12px;font-weight:600;white-space:nowrap}
+.kq .tile .tn{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin:2px 0}.kq .tile .tn small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+.kq .tile .tl{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kq .tile .kbtn{align-self:flex-start;margin-top:6px}.kq .kbtn.sm{padding:5px 10px;font-size:12.5px}
+.kq .tile.t-red{border-top:4px solid #d6483b}.kq .tile.t-ok{border-top:4px solid #3aa45c}.kq .tile.t-warn{border-top:4px solid #e0a920}.kq .tile[data-tile=today]{border-top:4px solid #2f6fa8}.kq .tile[data-tile=claims]{border-top:4px solid #7a4fb3}
+.kq .sech{font-size:15px;font-weight:700;margin:16px 2px 0}.kqfull>.card:first-child{margin-top:0}.kqfull>.card>.row>b,.kqfull>.card>b:first-child{display:none}
+.kq .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:12px}
+.kq .bar{font-size:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}.kq .bar .l{display:flex;justify-content:space-between;gap:8px}.kq .bar .t{height:7px;background:rgba(255,255,255,.14);border-radius:4px;margin-top:4px;overflow:hidden}.kq .bar .t i{display:block;height:100%;border-radius:4px;background:#9be0a8}.kq .bar.bad .t i{background:#f08a7e}.kq .bar.warn .t i{background:#f5c542}
 .kq .chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}.kq .c-ok{background:#d9f2df;color:#1d6b38}.kq .c-bad{background:#fde0dc;color:#a8352a}.kq .c-warn{background:#fdf0c8;color:#8a5a00}.kq .c-mute{background:var(--chip);color:var(--muted)}
 .kq .office{background:#24584a;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;border-radius:18px;padding:14px;overflow:hidden;display:grid;grid-template-columns:minmax(200px,1fr) 3fr;gap:14px;color:#eef6ea}
 @media (max-width:760px){.kq .office{grid-template-columns:1fr}}
@@ -113,8 +124,10 @@ function draw(){
   +'<div class="row"><button class="kbtn" data-m="-1" aria-label="Tháng trước">‹</button><b style="min-width:110px;text-align:center">'+mLab(MON)+'</b><button class="kbtn" data-m="1" aria-label="Tháng sau">›</button>'+(isOwner()?'<button class="kbtn pri" id="kqEdit">Nhập kết quả</button>':'')+'</div></div>';
  // thưởng chung, KPI nhóm
  const dt=R.doanhThu;
- h+='<div class="hero"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="sub">Thưởng chung mỗi người, '+mLab(MON).toLowerCase()+' · tạm tính</div><div class="big">'+vnd(per)+'</div></div>'
-  +'<div style="text-align:right">'+(R.nhomDat?'<span class="chip c-ok">Nhóm đạt điều kiện</span>':'<span class="chip c-bad">Cả nhóm mất thưởng chung: '+esc(lostWhy)+'</span>')+'<div class="sub" style="margin-top:4px">Chia đều '+mau+' người, ai từ '+P.nguongTaskDo+' việc đỏ trong tháng thì không nhận</div></div></div>'
+ const dtp=T.mucTieuCongTy?Math.round(dt*100/T.mucTieuCongTy):0;
+ h+='<div class="hero"><div class="htop"><div style="min-width:0;flex:1"><div class="sub">Thưởng chung mỗi người, '+mLab(MON).toLowerCase()+' · tạm tính</div><div class="big">'+vnd(per)+'</div>'
+  +'<div style="margin-top:6px">'+(R.nhomDat?'<span class="chip c-ok">Nhóm đạt điều kiện</span>':'<span class="chip c-bad">Cả nhóm mất thưởng chung: '+esc(lostWhy)+'</span>')+'</div><div class="sub" style="margin-top:4px">Chia đều '+mau+' người, ai từ '+P.nguongTaskDo+' việc đỏ trong tháng thì không nhận</div></div>'
+  +'<div class="ring'+(dt<P.sanThuongBanHang?' bad':'')+'" style="--p:'+Math.min(100,dtp)+'"><div><span>Doanh thu</span><b>'+dtp+'%</b><span>mục tiêu</span></div></div></div>'
   +'<div class="bars">'
   +bar('Mã nội địa: '+T.soMaNoiDia+' mã × '+trd(P.thuongMa),vnd(R.quyMa),T.soMaNoiDia?100:0)
   +bar('Doanh thu '+trd(dt)+' / mục tiêu '+trd(T.mucTieuCongTy),Math.round(T.mucTieuCongTy?dt*100/T.mucTieuCongTy:0)+'%',T.mucTieuCongTy?dt*100/T.mucTieuCongTy:0,dt<P.sanThuongBanHang?"bad":"")
@@ -124,16 +137,14 @@ function draw(){
   +bar('Khiếu nại '+T.khieuNai+'/'+P.nguongKhieuNai+' · lỗi nhóm '+loi+'/'+P.nguongLoiNhom,R.nhomDat?'Đạt':'Mất',Math.max(T.khieuNai/P.nguongKhieuNai,loi/P.nguongLoiNhom)*100,R.nhomDat?"warn":"bad")
   +(R.quySK?bar('Sự kiện '+T.skNho+' nhỏ, '+T.skLon+' lớn',vnd(R.quySK),100):'')
   +'</div></div>';
- h+=(window.kqToday?window.kqToday():'');
- h+=(window.kqClaims?window.kqClaims():'');
- // cảnh báo, nhắc nhở
- const W=warns(P,T,R,auto,bl,team);
- h+='<div class="card"><b>Cảnh báo, nhắc nhở từ hệ thống</b> <span class="sub">('+W.filter(x=>x.lv==="red").length+' cảnh báo đỏ, '+W.filter(x=>x.lv==="yellow").length+' nhắc nhở)</span>'
-  +(W.length?W.map(x=>'<div class="bl '+(x.lv==="red"?"red":x.lv==="info"?"info":"")+'"><b>'+esc(x.who)+':</b> '+esc(x.t)+'</div>').join(""):'<div class="sub" style="margin-top:6px">Không có cảnh báo. Cả nhóm đang đúng tiến độ.</div>')
+ const W=warns(P,T,R,auto,bl,team), nR=W.filter(x=>x.lv==="red").length, nY=W.filter(x=>x.lv==="yellow").length;
+ const WH='<div class="card">'+(W.length?W.map(x=>'<div class="bl '+(x.lv==="red"?"red":x.lv==="info"?"info":"")+'"><b>'+esc(x.who)+':</b> '+esc(x.t)+'</div>').join(""):'<div class="sub">Không có cảnh báo. Cả nhóm đang đúng tiến độ.</div>')
   +'<div class="sub" style="margin-top:6px">Theo chính sách phạt: việc vàng nhắc nhở (mức 1), 3 đến 4 việc đỏ nhắc nhở bằng văn bản (mức 2), từ 5 việc đỏ mất thưởng chung. Không phạt tiền, không trừ lương.</div></div>';
+ WHTML=WH;
+ h+='<div class="sech">Văn phòng FarmBase</div>';
  // văn phòng
  const red=team.filter(p=>st(p)==="red"), free=team.filter(p=>st(p)!=="red"&&!(auto.by[p.id]||{}).open), atDesk=team.filter(p=>!red.includes(p)&&!free.includes(p));
- h+='<div class="office"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red")).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
+ h+='<div class="office" style="margin-top:6px"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red")).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
   +'<div class="room"><b>Góc chờ việc</b><div class="sub">Chưa có việc đang làm trong tháng</div><div class="ppl">'+(free.map(p=>who(p,st(p))).join("")||'<span class="sub">Ai cũng đang có việc</span>')+'</div></div>'
   +'<div class="sub" style="color:#b9d3c4;font-size:11.5px">Chấm xanh: đúng hạn. Vàng: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. Đỏ: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ việc.</div></div>'
   +'<div class="desks">'+team.map(p=>{ const a=auto.by[p.id]||{taskDo:0,taskVang:0,open:0}, k=R.ketQua.find(x=>x.ten===p.name)||{}, s=st(p), c=cfgOf(p);
@@ -141,6 +152,9 @@ function draw(){
     +'<div style="text-align:center">'+(atDesk.includes(p)?who(p,s,32):'<div style="height:14px"></div>')
     +'<div class="cnt">'+esc(c.phong)+' · '+(a.open||0)+' đang mở<br>'+(a.taskDo?'<b style="color:#ffb3a8">'+a.taskDo+' đỏ</b> · ':'')+(a.taskVang?'<b style="color:#ffe08a">'+a.taskVang+' vàng</b> · ':'')+'đúng hạn '+(a.tlDungHan!=null?a.tlDungHan:100)+'%<br>'
     +(k.duocThuongChung?'<span class="chip c-ok">Nhận thưởng chung</span>':'<span class="chip c-bad">Không nhận thưởng chung</span>')+'</div></div></div>'; }).join("")+'</div></div>';
+ h+='<div class="tiles">'+(window.kqTodayMini?window.kqTodayMini():'')+(window.kqClaimsMini?window.kqClaimsMini():'')
+  +'<div class="tile '+(nR?"t-red":nY?"t-warn":"t-ok")+'" data-tile="warn" role="button" tabindex="0"><div class="tt"><span>Cảnh báo, nhắc nhở</span><span class="more">Xem đủ ›</span></div><div class="tn">'+nR+'<small> đỏ · </small>'+nY+'<small> nhắc nhở</small></div>'
+  +(W.length?W.slice(0,3).map(x=>'<div class="tl"><b'+(x.lv==="red"?' style="color:var(--bad)"':'')+'>'+esc(x.who)+':</b> '+esc(x.t)+'</div>').join(""):'<div class="tl sub">Cả nhóm đang đúng tiến độ</div>')+'</div></div>';
  // vướng mắc
  const BL=team.filter(p=>(bl[p.id]||[]).length);
  h+='<div class="card"><b>Ai đang vướng gì</b> <span class="sub">('+BL.reduce((s,p)=>s+bl[p.id].length,0)+' việc trễ)</span>'
@@ -155,6 +169,8 @@ function draw(){
  const lines=R.congThucChung.slice(0,canMoney?99:10);
  h+='<details class="card"><summary style="cursor:pointer;font-weight:600">Xem cách tính</summary><ul class="lines">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><div class="sub">Mức thưởng, điều kiện theo <a href="https://sfportal.github.io/web-elearning-noi-bo/chinh-sach-thuong-phat.html" target="_blank" rel="noopener">chính sách thưởng phạt</a>. Chưa tính tăng ca. Số tạm tính, chốt khi owner xác nhận cuối tháng.</div></details>';
  ROOT.innerHTML=h; if(window.kqTodayBind) window.kqTodayBind(ROOT);
+ ROOT.querySelectorAll("[data-tile]").forEach(t=>{ const go=e=>{ if(e.target.closest("button")) return; const k=t.dataset.tile; if(k==="warn") showDrawer('<div class="dh"><div style="min-width:0"><h2>Cảnh báo, nhắc nhở</h2><div class="sub">'+nR+' cảnh báo đỏ, '+nY+' nhắc nhở</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db kq kqfull">'+WHTML+'</div>'); else if(window.kqTileOpen) window.kqTileOpen(k); };
+   t.addEventListener("click",go); t.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target===t) go(e); }); });
  ROOT.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ MON=addM(MON,+b.dataset.m); refresh(); });
  ROOT.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>openPerson(b.dataset.p));
  if($("#kqEdit")) $("#kqEdit").onclick=openEdit;

@@ -274,7 +274,7 @@ details[data-hsdet] summary{cursor:pointer}
 <script src="jobs-core.js?v=ab62f92d"></script>
 <script src="jobs-ui.js?v=1adc172a"></script>
 <script src="kpi-core.js?v=6aa9acc9"></script>
-<script src="kq-ui.js?v=749063ea"></script>
+<script src="kq-ui.js?v=f1664e33"></script>
 <script>
 "use strict";
 /* ---------- constants from Quy trình v2.0 ---------- */
@@ -1482,23 +1482,26 @@ function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng FarmBase (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
 // Hôm nay ở công ty: ai không lên công ty (tự báo, nghỉ phép, công tác, báo cáo hôm trước) và lịch hôm nay. Lưu tự báo ở docs col "away", id <ngày>_<người>.
+const AWAY_MAX=10; // báo trước ít nhất 1 ngày, đặt trước tối đa 10 ngày; owner, quản lý báo giúp người khác, cả trong ngày
 const AWAY_K=[["thucdia","Đi thực địa"],["sukien","Sự kiện, hội thảo"],["hop","Họp, làm việc bên ngoài"],["nghi","Nghỉ"],["online","Làm online"],["khac","Khác"]];
 window.kqToday=function(){ if(typeof S==="undefined"||!S.people) return ""; const d=todayStr(), A=RAW.away||{};
   const ps=Object.entries(S.people).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));
   const evs=Object.entries(S.events||{}).filter(([,e])=>e.date===d&&e.status!=="cancel").sort((a,b)=>(a[1].time||"").localeCompare(b[1].time||""));
   const out=[], inn=[];
   ps.forEach(([k,p])=>{ const a=A[d+"_"+k]; let r=null;
-    if(a) r={t:(AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1]+(a.note?": "+a.note:""),src:"tự báo"};
+    if(a) r={t:(AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1]+(a.note?": "+a.note:""),src:a.byId&&a.byId!==a.person?(a.by||"quản lý")+" báo giúp":"tự báo"};
     else if(onLeave(k,d)) r={t:"Nghỉ phép",src:"đơn nghỉ"};
     else { const e=evs.find(([,e])=>(e.people||[]).includes(k)); if(e) r={t:(EKIND[e[1].kind]||"Lịch")+": "+(e[1].title||"")+(e[1].place?" ("+e[1].place+")":""),src:"lịch công tác"};
       else { const w=repWhere(k,d); if(w&&w.c) r={t:w.txt,src:w.src||""}; } }
     (r?out:inn).push([k,p,r]); });
-  const mine=me&&A[d+"_"+me];
-  return '<div class="card"><div class="row" style="justify-content:space-between"><b>Hôm nay ở công ty · '+dmy(d)+'</b>'+(me?'<button class="kbtn" id="kqAway">'+(mine?'Sửa báo vắng của tôi':'Báo hôm nay không lên công ty')+'</button>':'')+'</div>'
+  const up=Object.entries(A).filter(([,a])=>a.date>d&&a.date<=addDays(d,AWAY_MAX)).sort((a,b)=>(a[1].date+pname(a[1].person)).localeCompare(b[1].date+pname(b[1].person)));
+  const who=a=>a.byId&&a.byId!==a.person?" · "+esc(a.by||"quản lý")+" báo giúp":"";
+  return '<div class="card"><div class="row" style="justify-content:space-between"><b>Hôm nay ở công ty · '+dmy(d)+'</b>'+(me||userCan?'<button class="kbtn" id="kqAway">Báo vắng, nghỉ</button>':'')+'</div>'
    +(out.length?out.map(([k,p,r])=>'<div class="bl info"><b>'+esc(p.name)+':</b> '+esc(r.t)+(r.src?' <span class="sub">('+esc(r.src)+')</span>':'')+'</div>').join(""):'<div class="sub" style="margin-top:6px">Hôm nay chưa ai báo vắng, mọi người làm ở công ty.</div>')
    +(inn.length?'<div class="sub" style="margin-top:6px">Ở công ty hoặc chưa báo: '+inn.map(([,p])=>esc(p.name)).join(", ")+'</div>':'')
    +(evs.length?'<div style="margin-top:8px"><b style="font-size:13px">Lịch hôm nay</b>'+evs.map(([,e])=>'<div class="sub">'+esc((e.time?e.time+" · ":"")+(EKIND[e.kind]||"")+": "+(e.title||"")+(e.place?" · "+e.place:"")+((e.people||[]).length?" · "+(e.people||[]).map(pname).filter(Boolean).join(", "):""))+'</div>').join("")+'</div>':'')
-   +'<div class="sub" style="margin-top:6px">Không lên công ty (đi thực địa, sự kiện, nghỉ) thì bấm nút báo để cả nhóm nắm.</div></div>'; };
+   +(up.length?'<div style="margin-top:8px"><b style="font-size:13px">Sắp vắng ('+AWAY_MAX+' ngày tới)</b>'+up.map(([id,a])=>'<div class="sub">'+dmy(a.date)+' · <b>'+esc(pname(a.person)||"")+'</b>: '+esc((AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1]+(a.note?": "+a.note:""))+who(a)+((a.person===me||userCan)?' <button class="kbtn" data-awx="'+esc(id)+'" style="padding:1px 8px;font-size:12px">Xóa</button>':'')+'</div>').join("")+'</div>':'')
+   +'<div class="sub" style="margin-top:6px">Không lên công ty (đi thực địa, sự kiện, nghỉ) thì báo trước ít nhất 1 ngày, đặt trước tối đa '+AWAY_MAX+' ngày. Việc đột xuất trong ngày nhờ owner, quản lý báo giúp.</div></div>'; };
 // Khách hàng, lead, đối tác nhân sự đang giữ: ghi nhận doanh thu bán hàng, thưởng giới thiệu. Bảo lưu 45 ngày. Lưu ở docs col "claims".
 const CL_DAYS=45, CL_T=[["khach","Khách hàng"],["lead","Lead"],["doitac","Đối tác"]], CL_R=[["doanhthu","Doanh thu bán hàng"],["gioithieu","Thưởng giới thiệu"]];
 const clNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g," ").trim();
@@ -1506,7 +1509,7 @@ const clLeft=c=>Math.ceil((new Date((c.until||"")+"T23:59:59")-new Date())/864e5
 window.kqClaims=function(){ if(typeof S==="undefined"||!S.people) return ""; const C=Object.entries(RAW.claims||{}).sort((a,b)=>(b[1].at||"").localeCompare(a[1].at||""));
   const act=C.filter(([,c])=>clLeft(c)>0), old=C.filter(([,c])=>clLeft(c)<=0).slice(0,10);
   const row=([id,c])=>{ const L=clLeft(c), mine=c.person===me; return '<div class="bl '+(L>0?(L<=7?"":"info"):"")+'" style="'+(L>0?'':'opacity:.6')+'"><b>'+esc(c.name)+'</b> <span class="sub">'+esc((CL_T.find(x=>x[0]===c.type)||[,""])[1])+(c.svc?" · "+esc(c.svc):"")+' · '+esc((CL_R.find(x=>x[0]===c.rec)||[,""])[1])+'</span>'
-    +'<div>'+esc(pname(c.person)||c.by||"")+' giữ từ '+dmy(c.from)+' · '+(L>0?'còn '+L+' ngày (đến '+dmy(c.until)+')':'hết bảo lưu '+dmy(c.until))+(c.note?' · '+esc(c.note):'')
+    +'<div>'+esc(pname(c.person)||c.by||"")+(c.byId&&c.byId!==c.person&&c.by?' <span class="sub">('+esc(c.by)+' ghi giúp)</span>':'')+' giữ từ '+dmy(c.from)+' · '+(L>0?'còn '+L+' ngày (đến '+dmy(c.until)+')':'hết bảo lưu '+dmy(c.until))+(c.note?' · '+esc(c.note):'')
     +((mine||userCan)?' <button class="kbtn" data-cle="'+esc(id)+'" style="padding:2px 8px;font-size:12px">Sửa</button>':'')+'</div></div>'; };
   return '<div class="card"><div class="row" style="justify-content:space-between"><b>Khách hàng, lead, đối tác đang giữ</b>'+(me?'<button class="kbtn" id="kqClaim">+ Ghi nhận khách đang giữ</button>':'')+'</div>'
    +'<div class="sub">Ghi tên khách, lead, đối tác bạn đang chăm sóc hoặc giới thiệu để được tính doanh thu bán hàng, thưởng giới thiệu. Bảo lưu '+CL_DAYS+' ngày kể từ ngày ghi, quá hạn chưa chốt thì người khác được nhận. Không ghi số điện thoại, CCCD.</div>'
@@ -1514,6 +1517,7 @@ window.kqClaims=function(){ if(typeof S==="undefined"||!S.people) return ""; con
    +(old.length?'<details style="margin-top:6px"><summary class="sub">Đã hết bảo lưu ('+old.length+')</summary>'+old.map(row).join("")+'</details>':'')+'</div>'; };
 function clEdit(id){ const c=id?(RAW.claims||{})[id]:null, t=todayStr(); const nid=id||(t+"_"+(me||"x")+"_"+Math.random().toString(36).slice(2,7));
   showDrawer('<div class="dh"><div style="min-width:0"><h2>'+(c?'Sửa ghi nhận':'Ghi nhận khách đang giữ')+'</h2><div class="sub">Bảo lưu '+CL_DAYS+' ngày kể từ ngày ghi</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
+   +(userCan?'<label style="display:block;margin-bottom:8px">Người giữ khách<select id="clP" style="width:100%">'+Object.entries(S.people||{}).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99)).map(([k,p])=>'<option value="'+esc(k)+'"'+(k===(c?.person||me)?" selected":"")+'>'+esc(p.name)+'</option>').join("")+'</select></label>':'')
    +'<label>Tên khách hàng, lead, đối tác<input id="clN" maxlength="160" value="'+esc(c?.name||"")+'" style="width:100%" placeholder="Ví dụ: HTX Nông nghiệp Ea Kiết"></label><div id="clDup" class="sub" style="color:var(--bad)"></div>'
    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label>Loại<select id="clT" style="width:100%">'+CL_T.map(([k,l])=>'<option value="'+k+'"'+(c?.type===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'
    +'<label>Ghi nhận<select id="clR" style="width:100%">'+CL_R.map(([k,l])=>'<option value="'+k+'"'+(c?.rec===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label></div>'
@@ -1524,16 +1528,45 @@ function clEdit(id){ const c=id?(RAW.claims||{})[id]:null, t=todayStr(); const n
   const dup=()=>{ const n=clNorm($("#clN").value); const h=n&&Object.entries(RAW.claims||{}).find(([k,x])=>k!==id&&clLeft(x)>0&&clNorm(x.name)===n); $("#clDup").textContent=h?"Đang có "+(pname(h[1].person)||"người khác")+" giữ khách này đến "+dmy(h[1].until)+". Trao đổi với quản lý trước khi ghi.":""; return h; };
   $("#clN").addEventListener("input",dup); dup();
   $("#clSv").onclick=async()=>{ const name=$("#clN").value.trim(); if(!name){ toast("Nhập tên khách"); return; } if(dup()&&!userCan){ toast("Khách đang có người giữ, báo quản lý"); return; }
-    const from=c&&!($("#clX")||{}).checked?c.from:t; const d={...(c||{}),name,type:$("#clT").value,rec:$("#clR").value,svc:$("#clS").value.trim(),note:$("#clO").value.trim(),person:c?.person||me,by:c?.by||viewerName,from,until:addDays(from,CL_DAYS),at:c?.at||new Date().toISOString(),title:"Giữ khách: "+name};
+    const from=c&&!($("#clX")||{}).checked?c.from:t; const d={...(c||{}),name,type:$("#clT").value,rec:$("#clR").value,svc:$("#clS").value.trim(),note:$("#clO").value.trim(),person:(userCan&&$("#clP")?$("#clP").value:null)||c?.person||me,by:c?.by||viewerName,byId:c?.byId||me||null,from,until:addDays(from,CL_DAYS),at:c?.at||new Date().toISOString(),title:"Giữ khách: "+name};
     if(await put("claims",nid,d)){ toast("Đã lưu"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } };
   $("#clDel")?.addEventListener("click",async e=>{ const bt=e.currentTarget; if(!bt.dataset.ok){ bt.dataset.ok="1"; bt.textContent="Bấm lần nữa để xóa"; return; } if(await del("claims",id)){ toast("Đã xóa"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }); }
-window.kqTodayBind=function(root){ root.querySelector("#kqClaim")?.addEventListener("click",()=>clEdit(null)); root.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle)); const b=root.querySelector("#kqAway"); if(!b) return; b.onclick=()=>{ const d=todayStr(), id=d+"_"+me, a=(RAW.away||{})[id]||{};
-  showDrawer('<div class="dh"><div style="min-width:0"><h2>Báo hôm nay không lên công ty</h2><div class="sub">'+dmy(d)+' · cả nhóm thấy ở trang Kết quả tháng FarmBase</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
-   +'<label>Lý do<select id="awK" style="width:100%">'+AWAY_K.map(([k,l])=>'<option value="'+k+'"'+(a.kind===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'
-   +'<label style="display:block;margin-top:8px">Ghi chú (đi đâu, làm gì, mấy giờ về)<input id="awN" maxlength="200" value="'+esc(a.note||"")+'" style="width:100%" placeholder="Ví dụ: Xã Ea Kiết, họp dân ký hồ sơ"></label>'
-   +'<div class="row" style="gap:6px;margin-top:10px"><button class="btn pri" id="awS">Lưu</button>'+(a.kind?'<button class="btn" id="awD">Xóa báo vắng</button>':'')+'</div></div>');
-  $("#awS").onclick=async()=>{ if(await put("away",id,{title:"Không lên công ty "+dmy(d),date:d,person:me,kind:$("#awK").value,note:$("#awN").value.trim().slice(0,200),at:new Date().toISOString(),by:viewerName})){ toast("Đã báo"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } };
-  $("#awD")?.addEventListener("click",async()=>{ if(await del("away",id)){ toast("Đã xóa"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }); }; };
+window.kqTodayBind=function(root){ root.querySelector("#kqClaim")?.addEventListener("click",()=>clEdit(null)); root.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle)); root.querySelectorAll("[data-awx]").forEach(x=>x.onclick=async()=>{ if(!x.dataset.ok){ x.dataset.ok="1"; x.textContent="Bấm lần nữa"; return; } if(await del("away",x.dataset.awx)){ toast("Đã xóa"); x.parentElement.remove(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } });
+  const b=root.querySelector("#kqAway"); if(!b) return; b.onclick=()=>awayEdit(); };
+function awayEdit(){ const t=todayStr(), mn=userCan?addDays(t,-7):addDays(t,1), mx=addDays(t,AWAY_MAX);
+  const ps=Object.entries(S.people||{}).filter(([k])=>isReporter(k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));
+  const p0=me||(ps[0]||[])[0]||"", d0=userCan?t:mn;
+  showDrawer('<div class="dh"><div style="min-width:0"><h2>Báo vắng, nghỉ</h2><div class="sub">Báo trước ít nhất 1 ngày, đặt trước tối đa '+AWAY_MAX+' ngày'+(userCan?'. Owner, quản lý báo giúp được cả trong ngày':'')+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
+   +(userCan?'<label>Người vắng<select id="awP" style="width:100%">'+ps.map(([k,p])=>'<option value="'+esc(k)+'"'+(k===p0?" selected":"")+'>'+esc(p.name)+'</option>').join("")+'</select></label>':'')
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label>Từ ngày<input type="date" id="awF" min="'+mn+'" max="'+mx+'" value="'+d0+'" style="width:100%"></label><label>Đến ngày<input type="date" id="awT" min="'+mn+'" max="'+mx+'" value="'+d0+'" style="width:100%"></label></div>'
+   +'<label style="display:block;margin-top:8px">Lý do<select id="awK" style="width:100%">'+AWAY_K.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("")+'</select></label>'
+   +'<label style="display:block;margin-top:8px">Ghi chú (đi đâu, làm gì, mấy giờ về)<input id="awN" maxlength="200" style="width:100%" placeholder="Ví dụ: Xã Ea Kiết, họp dân ký hồ sơ"></label>'
+   +'<div id="awE" class="sub" style="color:var(--bad);margin-top:6px"></div>'
+   +'<div class="row" style="gap:6px;margin-top:10px"><button class="btn pri" id="awS">Lưu</button></div></div>');
+  $("#awF").addEventListener("change",()=>{ if($("#awT").value<$("#awF").value) $("#awT").value=$("#awF").value; });
+  $("#awS").onclick=async()=>{ const f=$("#awF").value, to=$("#awT").value||f, who=userCan?$("#awP").value:me, E=$("#awE");
+    if(!who){ E.textContent="Tài khoản chưa gắn với nhân sự."; return; }
+    if(!f||f<mn||to>mx||to<f){ E.textContent=userCan?"Chọn ngày trong khoảng "+dmy(mn)+" đến "+dmy(mx)+".":"Báo trước ít nhất 1 ngày (từ "+dmy(mn)+") và tối đa "+AWAY_MAX+" ngày (đến "+dmy(mx)+"). Việc đột xuất hôm nay nhờ owner, quản lý báo giúp."; return; }
+    const kind=$("#awK").value, note=$("#awN").value.trim().slice(0,200), at=new Date().toISOString(); let n=0;
+    for(let d=f; d<=to; d=addDays(d,1)){ if(await put("away",d+"_"+who,{title:"Không lên công ty "+dmy(d)+" · "+(pname(who)||""),date:d,person:who,kind,note,at,by:viewerName,byId:me||null})) n++; }
+    if(n){ toast("Đã báo "+n+" ngày"); closeDrawer(); if(window.KqUI&&KqUI.redraw) KqUI.redraw(); } }; }
+// Ô gọn dưới mô phỏng công ty (trang Kết quả tháng FarmBase): bấm để xem đầy đủ trong khung bên phải.
+const awayLab=a=>(AWAY_K.find(x=>x[0]===a.kind)||[,"Khác"])[1];
+window.kqTodayMini=function(){ if(typeof S==="undefined"||!S.people) return ""; const d=todayStr(), A=RAW.away||{};
+  const ps=Object.entries(S.people).filter(([k])=>isReporter(k)); const out=[];
+  ps.forEach(([k,p])=>{ const a=A[d+"_"+k]; let t=null; if(a) t=awayLab(a); else if(onLeave(k,d)) t="Nghỉ phép"; else { const e=Object.values(S.events||{}).find(e=>e.date===d&&e.status!=="cancel"&&(e.people||[]).includes(k)); if(e) t=EKIND[e.kind]||"Lịch"; else { const w=repWhere(k,d); if(w&&w.c) t=w.txt; } } if(t) out.push([p.name,t]); });
+  const up=Object.values(A).filter(a=>a.date>d&&a.date<=addDays(d,AWAY_MAX)).length;
+  return '<div class="tile" data-tile="today" role="button" tabindex="0"><div class="tt"><span>Hôm nay ở công ty</span><span class="more">Xem đủ ›</span></div><div class="tn">'+(ps.length-out.length)+'<small>/'+ps.length+' ở công ty</small></div>'
+   +(out.length?out.slice(0,3).map(([n,t])=>'<div class="tl"><b>'+esc(n)+'</b> · '+esc(String(t).slice(0,40))+'</div>').join("")+(out.length>3?'<div class="tl sub">và '+(out.length-3)+' người khác</div>':''):'<div class="tl sub">Chưa ai báo vắng hôm nay</div>')
+   +(up?'<div class="tl sub">Sắp vắng: '+up+' ngày công trong '+AWAY_MAX+' ngày tới</div>':'')
+   +((me||userCan)?'<button class="kbtn sm" id="kqAway">Báo vắng, nghỉ</button>':'')+'</div>'; };
+window.kqClaimsMini=function(){ if(typeof S==="undefined"||!S.people) return ""; const act=Object.values(RAW.claims||{}).filter(c=>clLeft(c)>0).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+  const soon=act.filter(c=>clLeft(c)<=7).length;
+  return '<div class="tile" data-tile="claims" role="button" tabindex="0"><div class="tt"><span>Khách, lead, đối tác đang giữ</span><span class="more">Xem đủ ›</span></div><div class="tn">'+act.length+'<small> đang giữ</small></div>'
+   +(act.length?act.slice(0,3).map(c=>'<div class="tl"><b>'+esc(c.name)+'</b> · '+esc(pname(c.person)||"")+' · còn '+clLeft(c)+' ngày</div>').join(""):'<div class="tl sub">Chưa ai ghi nhận. Bảo lưu '+CL_DAYS+' ngày.</div>')
+   +(soon?'<div class="tl" style="color:var(--warn)">'+soon+' khách sắp hết bảo lưu (≤ 7 ngày)</div>':'')
+   +(me||userCan?'<button class="kbtn sm" id="kqClaim">+ Ghi nhận khách</button>':'')+'</div>'; };
+window.kqTileOpen=function(kind){ const h=kind==="today"?kqToday():kqClaims(); showDrawer('<div class="dh"><div style="min-width:0"><h2>'+(kind==="today"?"Hôm nay ở công ty":"Khách, lead, đối tác đang giữ")+'</h2></div><button class="btn sm" data-close>Đóng</button></div><div class="db kq kqfull">'+h+'</div>'); kqTodayBind(document.querySelector("#layer .drawer")); };
 function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqUI) KqUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
@@ -3979,12 +4012,13 @@ const GUIDE=[
   "Lịch sử: mỗi việc có lịch sử ai tạo, đổi trạng thái, đổi hạn, báo cáo. Owner và quản lý xem thêm ở trang Nhật ký."]},
  {k:"kqfb",t:"Kết quả tháng FarmBase: thưởng nhóm, ai đang vướng",s:[
   "Mở menu Vùng, khách hàng › Kết quả tháng FarmBase. Ai dùng Công việc FarmBase đều xem được. Chọn tháng ở đầu trang.",
-  "Thẻ lớn đầu trang: thưởng chung mỗi người tạm tính và nhóm đã đạt điều kiện hay chưa, theo chính sách thưởng phạt.",
+  "Thẻ lớn đầu trang: thưởng chung mỗi người tạm tính, vòng tròn % doanh thu so với mục tiêu và nhóm đã đạt điều kiện hay chưa, theo chính sách thưởng phạt.",
   "Văn phòng: mỗi người là một hình người đi lại. Ai có việc đỏ hoặc vàng ở Phòng gỡ vướng, ai không có việc đang mở ở Góc chờ việc, còn lại ngồi bàn làm việc. Bấm vào người để xem chi tiết.",
   "Ai đang vướng gì: liệt kê từng người bao nhiêu việc đỏ, vàng, kèm ghi chú vướng mắc. Bấm vào việc để mở bên Công việc FarmBase.",
+  "Dưới văn phòng có 3 ô gọn: Hôm nay ở công ty, Khách đang giữ, Cảnh báo. Mỗi ô hiện số chính và vài dòng đầu, bấm vào ô (chữ Xem đủ) để mở đầy đủ ở khung bên phải.",
   "Cảnh báo, nhắc nhở từ hệ thống: tự tính theo chính sách phạt. Việc vàng là nhắc nhở mức 1, 3 đến 4 việc đỏ là nhắc nhở bằng văn bản mức 2, từ 5 việc đỏ mất thưởng chung. Không phạt tiền, không trừ lương.",
-  "Hôm nay ở công ty: ai không lên công ty và lý do (tự báo, nghỉ phép, lịch công tác, báo cáo hôm trước), kèm lịch hôm nay. Không lên công ty thì bấm \"Báo hôm nay không lên công ty\", chọn lý do và ghi chú.",
-  "Khách hàng, lead, đối tác đang giữ: bấm \"+ Ghi nhận khách đang giữ\" để ghi khách mình chăm sóc hoặc giới thiệu, tính doanh thu bán hàng hoặc thưởng giới thiệu. Bảo lưu 45 ngày, hệ thống báo nếu khách đã có người giữ. Owner, quản lý gia hạn được.",
+  "Hôm nay ở công ty: ai không lên công ty và lý do (tự báo, nghỉ phép, lịch công tác, báo cáo hôm trước), kèm lịch hôm nay. Bấm \"Báo vắng, nghỉ\", chọn từ ngày, đến ngày, lý do và ghi chú. Phải báo trước ít nhất 1 ngày, đặt trước tối đa 10 ngày. Việc đột xuất trong ngày thì nhờ owner, quản lý báo giúp: owner, quản lý chọn được người vắng và báo cả trong ngày. Mục Sắp vắng hiện các ngày vắng trong 10 ngày tới.",
+  "Khách hàng, lead, đối tác đang giữ: bấm \"+ Ghi nhận khách đang giữ\" để ghi khách mình chăm sóc hoặc giới thiệu, tính doanh thu bán hàng hoặc thưởng giới thiệu. Bảo lưu 45 ngày, hệ thống báo nếu khách đã có người giữ. Owner, quản lý gia hạn được và ghi nhận giúp cho nhân sự khác (chọn Người giữ khách).",
   "Bảng từng người: số việc đúng hạn, vàng, đỏ, hủy và thưởng tạm tính. Nhân viên chỉ thấy tiền của mình.",
   "Owner bấm Nhập kết quả: tick Người tham gia (chỉ người được tick mới hiện ở văn phòng và chia thưởng), nhập doanh thu, số mã, lỗi, khiếu nại, số liệu từng người rồi Lưu. Mục Không theo dõi việc: tick người không cần kiểm tra việc (ví dụ owner), họ không bị tính việc đỏ, vàng và không bị nhắc nhở. Các thiết lập này được giữ cho các tháng sau."]},
  {k:"nhatky",t:"Nhật ký hoạt động (owner, quản lý)",s:[
