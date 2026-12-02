@@ -13,6 +13,7 @@ create table if not exists public.job_tasks (
   parent_id uuid references public.job_tasks(id) on delete cascade,
   title text not null check (length(btrim(title)) between 1 and 300),
   note text check (note is null or length(note) <= 4000),
+  memo text check (memo is null or length(memo) <= 4000),
   grp text not null default 'khac' check (grp in ('vung','marketing','sales','khac')),
   fb_unit_id text check (fb_unit_id is null or length(fb_unit_id) <= 64),
   fb_unit_name text check (fb_unit_name is null or length(fb_unit_name) <= 200),
@@ -26,10 +27,13 @@ create table if not exists public.job_tasks (
   done_at timestamptz,
   done_by uuid references public.profiles(id),
   late boolean not null default false,
+  auto_cancel boolean not null default false,
   sort int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.job_tasks add column if not exists auto_cancel boolean not null default false;
+alter table public.job_tasks add column if not exists memo text check (memo is null or length(memo) <= 4000);
 create index if not exists job_tasks_parent on public.job_tasks(parent_id);
 create index if not exists job_tasks_assignee on public.job_tasks(assignee_id);
 create index if not exists job_tasks_due on public.job_tasks(due_on);
@@ -58,12 +62,12 @@ language sql stable security definer set search_path = public as $$
 $$;
 create or replace function public.job_vn_today() returns date
 language sql stable as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date $$;
--- Đỏ: còn mở và quá hạn hơn 4 ngày, hoặc đang làm mà 8 ngày không báo cáo tiến độ (4 ngày vàng + 4 ngày)
+-- Đỏ: đang làm mà quá hạn hơn 4 ngày, hoặc 8 ngày không báo cáo tiến độ (4 ngày vàng + 4 ngày)
 create or replace function public.job_is_red(t public.job_tasks) returns boolean
 language sql stable as $$
-  select t.status in ('new','doing') and (
+  select t.status = 'doing' and (
     (t.due_on is not null and job_vn_today() > t.due_on + 4)
-    or (t.status = 'doing' and coalesce(t.last_report_at, t.confirmed_at) < now() - interval '8 days'))
+    or coalesce(t.last_report_at, t.confirmed_at) < now() - interval '8 days')
 $$;
 -- Ai thấy, ai sửa một việc: quản lý công việc, owner/quản lý xem, người tạo, người làm (việc con theo việc lớn)
 create or replace function public.job_can(p_id uuid, p_edit boolean) returns boolean
@@ -94,8 +98,10 @@ declare
   chg jsonb;
   par public.job_tasks;
 begin
+  -- việc hệ thống (tự hủy việc chờ quá 2 ngày)
+  if current_setting('job.sys', true) = '1' then new.updated_at := now(); return new; end if;
   if tg_op = 'INSERT' then
-    new.creator_id := me; new.late := false; new.done_at := null; new.done_by := null;
+    new.creator_id := me; new.late := false; new.auto_cancel := false; new.done_at := null; new.done_by := null;
     new.confirmed_at := null; new.last_report_at := null;
     if new.status not in ('new','doing') then new.status := 'new'; end if;
     if new.parent_id is not null then
@@ -109,9 +115,11 @@ begin
       raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác';
     end if;
     if new.status = 'doing' then
-      if new.assignee_id <> me then new.status := 'new';
+      if new.assignee_id <> me and new.parent_id is null then new.status := 'new';
       else new.confirmed_at := now(); new.last_report_at := now(); end if;
     end if;
+    if new.status = 'doing' and new.parent_id is null and new.due_on is null then
+      raise exception 'Cần hạn hoàn thành khi việc ở trạng thái đang làm'; end if;
     return new;
   end if;
 
@@ -120,6 +128,7 @@ begin
   new.updated_at := now();
   -- trễ: đã từng đỏ là trễ, kể cả hoàn thành sau đó
   new.late := old.late or job_is_red(old);
+  new.auto_cancel := old.auto_cancel and new.status = 'cancel';
   chg := (select coalesce(jsonb_object_agg(n.key, n.value), '{}'::jsonb)
           from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
           where n.value is distinct from o.value and n.key not in ('updated_at','late','last_report_at','sort'));
@@ -131,8 +140,10 @@ begin
     end if;
     if chg ? 'assignee_id' and new.assignee_id <> me then
       raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác'; end if;
-    if old.confirmed_at is not null and old.parent_id is null and (chg ? 'due_on' or chg ? 'start_on') then
-      raise exception 'Việc đã xác nhận, đổi hạn cần quản lý duyệt'; end if;
+    -- người thực hiện được sửa hạn trong 1 ngày sau khi chuyển sang đang làm
+    if old.confirmed_at is not null and old.parent_id is null and (chg ? 'due_on' or chg ? 'start_on')
+       and not (me = old.assignee_id and old.confirmed_at > now() - interval '1 day') then
+      raise exception 'Chỉ sửa hạn được trong 1 ngày sau khi nhận việc, quá hạn đó cần quản lý duyệt'; end if;
     if old.parent_id is null and chg ? 'status' and new.status = 'doing' and old.status = 'new' and me <> old.assignee_id then
       raise exception 'Chỉ người thực hiện xác nhận nhận việc'; end if;
   end if;
@@ -140,8 +151,10 @@ begin
     new.confirmed_at := null; if new.status = 'doing' then new.status := 'new'; end if;
   end if;
   if new.status = 'doing' and old.status = 'new' then
-    new.confirmed_at := coalesce(new.confirmed_at, now()); new.last_report_at := now();
+    new.confirmed_at := now(); new.last_report_at := now();
   end if;
+  if new.status = 'doing' and old.parent_id is null and new.due_on is null then
+    raise exception 'Cần hạn hoàn thành khi chuyển sang đang làm'; end if;
   if new.status in ('done','cancel') and old.status not in ('done','cancel') then
     new.done_at := now(); new.done_by := me;
   elsif new.status in ('new','doing') then
@@ -170,9 +183,13 @@ begin
   d := (select coalesce(jsonb_object_agg(n.key, jsonb_build_array(o.value, n.value)), '{}'::jsonb)
         from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
         where n.value is distinct from o.value
-          and n.key in ('title','note','grp','fb_unit_id','fb_unit_name','assignee_id','start_on','due_on','status','late'));
+          and n.key in ('title','note','memo','grp','fb_unit_id','fb_unit_name','assignee_id','start_on','due_on','status','late'));
   if d = '{}'::jsonb then return null; end if;
   k := case when new.parent_id is not null then 'sub' when d ? 'status' then 'status' else 'edit' end;
+  if current_setting('job.sys', true) = '1' then
+    insert into job_logs(task_id, by, kind, note, diff) values (tid, null, 'status', 'Tự hủy: chờ quá 2 ngày chưa chuyển sang đang làm', d);
+    return null;
+  end if;
   lbl := case when new.parent_id is not null then 'Việc con "' || new.title || '": '
               || case when d ? 'status' then case new.status when 'done' then 'xong' when 'cancel' then 'hủy' else 'mở lại' end else 'sửa' end
               else null end;
@@ -237,4 +254,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.job_fb_units() from public, anon;
 grant execute on function public.job_fb_units() to authenticated;
+notify pgrst, 'reload schema';
+
+-- Việc chờ quá 2 ngày chưa chuyển sang đang làm thì tự hủy (tính vào cảnh báo KPI). Trang gọi hàm này mỗi lần mở.
+create or replace function public.job_expire() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if not job_user() then return 0; end if;
+  perform set_config('job.sys', '1', true);
+  update job_tasks set status = 'cancel', auto_cancel = true, done_at = now()
+   where status = 'new' and parent_id is null and created_at < now() - interval '2 days';
+  get diagnostics n = row_count;
+  perform set_config('job.sys', '', true);
+  return n;
+end $$;
+revoke all on function public.job_expire() from public, anon;
+grant execute on function public.job_expire() to authenticated;
 notify pgrst, 'reload schema';
