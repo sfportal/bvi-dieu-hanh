@@ -236,17 +236,19 @@ async function fbStepSave(uid,fn){ const n=(FBNOTES||{})[uid]||{}, steps=(n.step
   FBNOTES=FBNOTES||{}; FBNOTES[uid]=j.note||{...n,steps}; if(typeof window.fbSetNote==="function") window.fbSetNote(uid,FBNOTES[uid]); return "";
  }catch(e){ return "Không kết nối được máy chủ"; } }
 function bindItems(root){
- root.querySelectorAll("[data-done]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); const t=task(c.dataset.done); if(!t) return; c.disabled=true;
-  if(c.checked){ const open=subsOf(t.id).filter(x=>JC.isOpen(x)).length; if(open&&!confirm("Còn "+open+" việc con chưa xong. Vẫn đánh dấu xong?")){ c.checked=false; c.disabled=false; return; } }
+ // hỏi xác nhận trước khi chuyển xong hoặc mở lại
+ const ask=(c,name,extra)=>{ const ok=confirm(c.checked?'Xác nhận đã xong: "'+name+'"?'+(extra||""):'Mở lại "'+name+'" (bỏ đánh dấu xong)?'); if(!ok) c.checked=!c.checked; return ok; };
+ root.querySelectorAll("[data-done]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); const t=task(c.dataset.done); if(!t) return;
+  const open=c.checked?subsOf(t.id).filter(x=>JC.isOpen(x)).length:0; if(!ask(c,t.title,open?"\nCòn "+open+" việc con chưa xong.":"")) return; c.disabled=true;
   const {error}=await SB.from("job_tasks").update({status:c.checked?"done":"doing"}).eq("id",t.id);
   if(error){ c.checked=!c.checked; c.disabled=false; toast(errText(error)); return; } toast(c.checked?"Đã xong":"Đã mở lại"); await loadAll(); route(); });
  root.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openEd(null,{}));
  root.querySelectorAll("[data-ed]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openEd(task(b.dataset.ed)); });
  root.querySelectorAll("[data-fbu]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const uid=b.dataset.fbu, i=+b.dataset.fbi, x=(((FBNOTES||{})[uid]||{}).steps||[])[i]; if(!x) return;
   openEd(null,{vung:uid,d:x.d||"",title:x.act||x.res||"",note:x.act?x.res||"":"",fromStep:{uid,i}}); });
- root.querySelectorAll("[data-fbx]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); c.disabled=true; const i=+c.dataset.fbi, v=c.checked;
+ root.querySelectorAll("[data-fbx]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); const x0=((((FBNOTES||{})[c.dataset.fbx]||{}).steps||[])[+c.dataset.fbi])||{}; if(!ask(c,x0.act||x0.res||"bước này")) return; c.disabled=true; const i=+c.dataset.fbi, v=c.checked;
   const err=await fbStepSave(c.dataset.fbx,S=>{ if(S[i]) S[i].done=v; }); if(err){ c.checked=!v; c.disabled=false; toast("Chưa lưu được: "+err); return; } toast(v?"Đã xong":"Đã mở lại"); route(); });
- root.querySelectorAll("[data-qsub]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); c.disabled=true; const {error}=await SB.from("job_tasks").update({status:c.checked?"done":"new"}).eq("id",c.dataset.qsub);
+ root.querySelectorAll("[data-qsub]").forEach(c=>c.onchange=async e=>{ e.stopPropagation(); if(!ask(c,(task(c.dataset.qsub)||{}).title||"việc con")) return; c.disabled=true; const {error}=await SB.from("job_tasks").update({status:c.checked?"done":"new"}).eq("id",c.dataset.qsub);
   if(error){ c.checked=!c.checked; c.disabled=false; toast("Chưa lưu được: "+errText(error)); return; } const x=task(c.dataset.qsub); if(x) x.status=c.checked?"done":"new"; toast(c.checked?"Đã xong việc con":"Đã mở lại việc con"); route(); });
 }
 
