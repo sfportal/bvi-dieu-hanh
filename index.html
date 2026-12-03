@@ -529,8 +529,35 @@ function vAccounts(){
   let h='<div class="row between"><div><h1>Tài khoản, phân quyền</h1><div class="sub">'+ACC.length+' tài khoản. Owner: toàn quyền, cấp tài khoản. Quản lý: sửa mọi dữ liệu, duyệt phép, FAQ. Nhân viên: ghi việc, vùng, lịch, báo cáo. Chỉ xem: không sửa. Tài chính bật riêng từng người.</div></div><div class="row"><a class="btn" href="#nhat-ky">Nhật ký</a><button class="btn" id="accBulk">Tạo tài khoản cho nhân sự</button><button class="btn pri" id="accAdd">Thêm tài khoản</button></div></div>';
   h+='<div class="tw panel" style="margin-top:12px"><table><thead><tr><th>Tài khoản</th><th>Nhân sự</th><th>Vai trò</th><th>Tài chính</th><th>Kế hoạch</th><th>Duyệt nghỉ</th><th>Trạng thái</th><th>Vào web gần nhất</th><th>Thao tác nghiệp vụ gần nhất</th><th title="Số lần tạo, sửa, xóa dữ liệu trong 7 ngày">Thao tác 7 ngày</th></tr></thead><tbody>'
    +ACC.map(u=>'<tr data-acc="'+u.id+'" style="cursor:pointer"><td><b>'+esc(u.name||"")+'</b><div class="sub">'+esc(u.email)+'</div></td><td>'+esc(pname(u.person_id)||"—")+'</td><td>'+ROLE_L[u.role]+'</td><td>'+(u.role==="owner"||u.can_finance?'<span class="pill good">Được xem</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.role==="owner"||(u.person_id&&S.people[u.person_id]?.canPlan)?'<span class="pill good">Được dùng</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.role==="owner"||(u.person_id&&S.people[u.person_id]?.canLeave)?'<span class="pill good">Được duyệt</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.active?(u.must_change_pw?'<span class="pill warn">Chờ đổi mật khẩu</span>':'<span class="pill good">Hoạt động</span>'):'<span class="pill bad">Đã khóa</span>')+'</td>'+accSeenCell(u)+'</tr>').join("")+'</tbody></table></div>';
+  h+=vTl();
   h+='<div class="panel" style="margin-top:12px"><h2>Chuyển dữ liệu từ bản cũ</h2><div class="sub">Ở bản cũ trên Claude, vào Công ty bấm "Xuất toàn bộ dữ liệu (JSON)", rồi chọn file đó ở đây. Bản ghi trùng mã sẽ được ghi đè bằng bản trong file.</div><label class="btn" style="margin-top:8px;cursor:pointer">Chọn file JSON<input type="file" id="impJson" accept=".json,application/json" hidden></label><span class="sub" id="impJmsg" style="margin-left:8px"></span></div>';
   return h;
+}
+/* ---------- Tài liệu xem bằng mã PIN (tai-lieu.html, hàm tai-lieu): chỉ owner đổi PIN, ẩn hiện tài liệu ---------- */
+let TL=null;
+async function tlPost(body){ try{ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/tai-lieu",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body)}); return await res.json(); }catch(e){ return {error:"Không kết nối được máy chủ"}; } }
+async function tlLoad(){ const r=await tlPost({action:"pin_status"}); TL=r.error?{error:r.error}:r; if(ui.view==="tai-khoan") softRender(); }
+function vTl(){
+  const link=location.href.split("#")[0].replace(/[^/]*$/,"")+"tai-lieu.html";
+  let h='<div class="panel" style="margin-top:12px"><div class="row between" style="flex-wrap:wrap"><div><h2 style="margin:0">Tài liệu có mã PIN</h2><div class="sub">Ai có link và mã PIN thì xem được, không tải về. Chỉ owner đổi PIN. Đổi PIN thì người đang xem phải nhập lại.</div></div><button class="btn sm" data-cp="'+esc(link)+'">Sao chép link</button></div>';
+  if(TL===null){ tlLoad(); return h+'<div class="sub" style="margin-top:8px">Đang tải…</div></div>'; }
+  if(TL.error) return h+'<div class="alert bad" style="margin-top:8px">Chưa tải được: '+esc(TL.error)+'</div></div>';
+  h+='<div class="sub" style="margin-top:8px">Link: <a href="'+esc(link)+'" target="_blank" rel="noopener">'+esc(link)+'</a></div>';
+  h+='<div class="sub">Mã PIN: '+(TL.hasPin?'đã đặt'+(TL.pinAt?', đổi lần cuối '+esc(new Date(TL.pinAt).toLocaleString("vi-VN",{hour12:false})):''):'<b>chưa đặt</b>')+'. Hệ thống chỉ lưu bản băm nên không hiện lại PIN cũ.</div>';
+  h+='<form id="tlPf" class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input id="tlPin" type="text" autocomplete="off" minlength="6" maxlength="64" placeholder="Mã PIN mới (ít nhất 6 ký tự)" style="flex:1;min-width:200px"><button class="btn pri">Đổi mã PIN</button><span class="sub" id="tlM"></span></form>';
+  const docs=TL.docs||[];
+  h+='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Tài liệu</th><th>Trang</th><th>Hiện</th></tr></thead><tbody>'
+   +(docs.length?docs.map(d=>'<tr><td><b>'+esc(d.title)+'</b><div class="sub">'+esc(d.group||"")+'</div></td><td>'+(d.pages||0)+'</td><td><label class="chk"><input type="checkbox" data-tlh="'+esc(d.id)+'"'+(d.hidden?'':' checked')+'><span></span></label></td></tr>').join(""):'<tr><td colspan="3" class="sub">Chưa có tài liệu.</td></tr>')+'</tbody></table></div></div>';
+  return h;
+}
+function bindTl(A){
+  if(!TL||TL.error) return;
+  $("#tlPf")?.addEventListener("submit",async e=>{ e.preventDefault(); const m=$("#tlM"), v=$("#tlPin").value.trim(); if(v.length<6){ m.textContent="PIN cần ít nhất 6 ký tự."; return; }
+    m.textContent="Đang lưu…"; const r=await tlPost({action:"set_pin",pin:v}); if(r.error){ m.textContent=r.error==="pin_length"?"PIN từ 6 đến 64 ký tự.":"Chưa lưu được: "+r.error; return; }
+    $("#tlPin").value=""; TL.hasPin=true; TL.pinAt=r.pinAt; toast("Đã đổi mã PIN"); softRender(); });
+  A.querySelectorAll("[data-tlh]").forEach(c=>c.addEventListener("change",async()=>{ const docs=(TL.docs||[]).map(d=>d.id===c.dataset.tlh?{...d,hidden:!c.checked}:d);
+    const r=await tlPost({action:"docs_save",docs}); if(r.error){ toast("Chưa lưu được: "+r.error); c.checked=!c.checked; return; } TL.docs=r.docs; toast(c.checked?"Đã hiện tài liệu":"Đã ẩn tài liệu"); }));
+  bindCp(A);
 }
 function accForm(u){
   const people=Object.entries(S.people).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","vi"));
@@ -4703,7 +4730,7 @@ function bindView(){
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);
   if(ui.view==="nhu-cau") bindSales(A);
-  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); }
+  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); bindTl(A); }
   if(ui.view==="ho-tro") bindSupport(A);
   if(ui.view==="bao-cao") bindReports(A);
   if(ui.view==="ke-hoach") bindPlan(A);

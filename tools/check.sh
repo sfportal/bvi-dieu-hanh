@@ -26,3 +26,10 @@ node --check /tmp/bvi_quote_check.js && echo "OK: bao-gia.html hợp lệ"
 # tab Công việc FarmBase
 node --check ../jobs-ui.js && node --check ../jobs-core.js && echo "OK: jobs-ui.js hợp lệ"
 node --check ../kq-ui.js && node --check ../kpi-core.js && echo "OK: kq-ui.js hợp lệ"
+# trang tài liệu có mã PIN
+python3 - <<'PY'
+import re
+s=open('../tai-lieu.html').read()
+open('/tmp/bvi_tl_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
+PY
+node --check /tmp/bvi_tl_check.js && echo "OK: tai-lieu.html hợp lệ"

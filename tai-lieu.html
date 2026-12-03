@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tài liệu Nghị định 372</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2420;--sub:#5f6a64;--line:#e3e7e2;--brand:#1f5f3f;--brand2:#e7f1ea;--bad:#a23b2a}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1a1f1c;--ink:#e7ece8;--sub:#9aa69f;--line:#2b332e;--brand:#7cc79d;--brand2:#1e2e25;--bad:#ef8b7a}}
+*{box-sizing:border-box}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:980px;margin:0 auto;padding:20px 14px 56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand);font-size:14px}
+.logo{display:grid;grid-template-columns:repeat(3,6px);gap:2px}.logo i{width:6px;height:6px;background:var(--brand);border-radius:1px}.logo i:nth-child(5){background:#d9a441}
+h1{font-size:23px;line-height:1.25;margin:10px 0 4px}
+h2{font-size:17px;margin:24px 0 8px}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pin{max-width:360px;margin:48px auto}
+input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:9px;cursor:pointer}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){button.pri{color:#0d1a13}}
+button:disabled{opacity:.5;cursor:default}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.list{display:grid;gap:8px}
+.doc{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 14px;border-radius:12px}
+.doc b{display:block;font-size:15px}
+.doc .n{flex:none;font-size:12px;color:var(--brand);background:var(--brand2);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center}
+.bar .t{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pages{display:grid;gap:12px;margin-top:12px}
+.pg{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pg canvas{display:block;width:100%;height:auto;pointer-events:none}
+.pg .no{position:absolute;right:8px;bottom:6px;font-size:11px;color:#888;background:rgba(255,255,255,.75);border-radius:6px;padding:0 6px}
+.foot{margin-top:22px;font-size:12px;color:var(--sub)}
+#shield{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center;padding:20px}
+body.hide #shield{display:flex}
+body.hide #root{filter:blur(24px)}
+@media print{body *{display:none!important}body:after{content:"Tài liệu này không cho phép in.";display:block;padding:40px;font:16px sans-serif}}
+</style>
+</head>
+<body>
+<div id="root" class="wrap"></div>
+<div id="shield"><div><b>Nội dung đang ẩn</b><div class="sub">Bấm vào trang để xem tiếp.</div></div></div>
+<script>
+(()=>{
+const FN="https://pkckduidwfcncipwzdxa.supabase.co/functions/v1/tai-lieu", KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF";
+const SKEY="tl_session";
+const $=s=>document.querySelector(s), root=$("#root");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S=null; try{ S=JSON.parse(sessionStorage.getItem(SKEY)||"null"); }catch(_){}
+if(S&&!(S.exp>Date.now())) S=null;
+const head='<div class="brand"><span class="logo">'+"<i></i>".repeat(9)+'</span>FarmBase · BVI</div>';
+
+/* ---- Hạn chế sao chép, tải về, in, chụp màn hình (không chặn được tuyệt đối) ---- */
+["contextmenu","dragstart","selectstart","copy","cut"].forEach(ev=>document.addEventListener(ev,e=>{ if(!(e.target&&e.target.tagName==="INPUT")) e.preventDefault(); }));
+const hide=()=>document.body.classList.add("hide"), show=()=>document.body.classList.remove("hide");
+document.addEventListener("keydown",e=>{
+  const k=(e.key||"").toLowerCase(), mod=e.ctrlKey||e.metaKey;
+  if(k==="printscreen"||k==="f12"||(mod&&["s","p","u","c","a"].includes(k)&&!(e.target.tagName==="INPUT"&&["c","a"].includes(k)))||(mod&&e.shiftKey&&["i","j","c","s","3","4","5"].includes(k))){
+    e.preventDefault(); if(k==="printscreen"||e.shiftKey){ hide(); try{ navigator.clipboard.writeText(""); }catch(_){} } }
+});
+document.addEventListener("keyup",e=>{ if((e.key||"").toLowerCase()==="printscreen"){ hide(); try{ navigator.clipboard.writeText(""); }catch(_){} } });
+window.addEventListener("blur",()=>{ if(S) hide(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden&&S) hide(); });
+document.addEventListener("pointerdown",()=>show(),true);
+window.addEventListener("focus",()=>setTimeout(show,250));
+window.addEventListener("beforeprint",hide);
+
+async function post(body){
+  const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,...(S?{"X-TL-Session":S.session}:{})},body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(_){} return {status:r.status,...j};
+}
+function pinView(msg){
+  root.innerHTML='<div class="pin">'+head+'<div class="card" style="margin-top:12px"><h1 style="margin-top:0">Nhập mã PIN</h1><div class="sub" style="margin-bottom:12px">Tài liệu Nghị định 37, Nghị định 372 dành cho HTX, doanh nghiệp. Xin mã PIN từ người gửi link.</div>'
+   +'<form id="pf"><input id="pi" type="password" autocomplete="off" placeholder="Mã PIN" required><button class="pri" style="width:100%;margin-top:10px">Xem tài liệu</button><div class="err" id="pe">'+esc(msg||"")+'</div></form></div></div>';
+  $("#pi").focus();
+  $("#pf").addEventListener("submit",async e=>{ e.preventDefault(); const b=e.target.querySelector("button"), pe=$("#pe"); b.disabled=true; pe.textContent="";
+    try{ const r=await post({action:"open",pin:$("#pi").value});
+      if(r.session){ S={session:r.session,exp:r.exp,sid:r.sid,docs:r.docs}; sessionStorage.setItem(SKEY,JSON.stringify(S)); route(); return; }
+      pe.textContent=r.error==="locked"?"Nhập sai nhiều lần. Thử lại sau "+r.wait+" phút.":r.error==="wrong_pin"?"Mã PIN không đúng"+(r.left?" (còn "+r.left+" lần thử)":"")+".":r.error==="no_pin"?"Tài liệu chưa mở. Liên hệ người gửi link.":"Chưa vào được, thử lại sau.";
+    }catch(_){ pe.textContent="Không kết nối được máy chủ."; }
+    b.disabled=false; });
+}
+function listView(){
+  const groups={}; (S.docs||[]).forEach(d=>(groups[d.group||"Tài liệu"]=groups[d.group||"Tài liệu"]||[]).push(d));
+  root.innerHTML=head+'<h1>Tài liệu Nghị định 372</h1><div class="sub">Chỉ xem trên trang này. Không tải về, không in. Phiên xem hết hạn sau 4 giờ.</div>'
+   +(Object.keys(groups).length?Object.entries(groups).map(([g,ds])=>'<h2>'+esc(g)+'</h2><div class="list">'+ds.map(d=>'<button class="doc" data-d="'+esc(d.id)+'"><span><b>'+esc(d.title)+'</b>'+(d.note?'<span class="sub">'+esc(d.note)+'</span>':'')+'</span><span class="n">'+d.pages+' trang</span></button>').join("")+'</div>').join(""):'<div class="card" style="margin-top:16px">Chưa có tài liệu.</div>')
+   +'<div class="foot"><button id="out" style="padding:4px 10px;font-size:12px">Thoát</button></div>';
+  root.querySelectorAll("[data-d]").forEach(b=>b.addEventListener("click",()=>{ location.hash="d="+b.dataset.d; }));
+  $("#out").addEventListener("click",()=>{ sessionStorage.removeItem(SKEY); S=null; location.hash=""; route(); });
+}
+function stamp(ctx,w,h){ // dấu chìm trên màn hình: mã phiên + thời điểm xem
+  const t="FarmBase · "+S.sid+" · "+new Date().toLocaleString("vi-VN",{hour12:false});
+  ctx.save(); ctx.translate(w/2,h/2); ctx.rotate(-Math.PI/7); ctx.font=Math.round(w/38)+"px system-ui,sans-serif"; ctx.fillStyle="rgba(31,95,63,.11)"; ctx.textAlign="center";
+  const step=w*0.8, gap=w/5, rows=Math.ceil(h/gap)+1;
+  for(let y=-rows;y<=rows;y++) for(let x=-2;x<=2;x++) ctx.fillText(t,x*step+(y%2?step/2:0),y*gap);
+  ctx.restore();
+}
+let gen=0;
+function docView(id){
+  const d=(S.docs||[]).find(x=>x.id===id); if(!d){ location.hash=""; return; }
+  const my=++gen;
+  root.innerHTML='<div class="bar"><button id="back">‹ Danh sách</button><span class="t">'+esc(d.title)+'</span><span class="sub" id="cnt"></span></div><div class="pages" id="pgs">'
+   +Array.from({length:d.pages},(_,i)=>'<div class="pg" data-p="'+(i+1)+'" style="aspect-ratio:'+(d.w||16)+'/'+(d.h||9)+'"><span class="no">'+(i+1)+'/'+d.pages+'</span></div>').join("")+'</div>';
+  $("#back").addEventListener("click",()=>{ location.hash=""; });
+  window.scrollTo(0,0);
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); load(e.target); }),{rootMargin:"600px 0px"});
+  root.querySelectorAll(".pg").forEach(el=>io.observe(el));
+  const cntIo=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&$("#cnt")) $("#cnt").textContent="Trang "+e.target.dataset.p+"/"+d.pages; }),{threshold:.5});
+  root.querySelectorAll(".pg").forEach(el=>cntIo.observe(el));
+  async function load(el,tries=0){
+    if(my!==gen) return;
+    try{
+      const r=await fetch(FN+"?d="+encodeURIComponent(id)+"&p="+el.dataset.p,{headers:{apikey:KEY,"X-TL-Session":S.session},cache:"no-store"});
+      if(r.status===401){ sessionStorage.removeItem(SKEY); S=null; pinView("Phiên xem đã hết hạn hoặc mã PIN đã đổi. Nhập lại mã PIN."); return; }
+      if(!r.ok) throw 0;
+      const bmp=await createImageBitmap(await r.blob());
+      if(my!==gen) return;
+      const c=document.createElement("canvas"); c.width=bmp.width; c.height=bmp.height; const ctx=c.getContext("2d");
+      ctx.drawImage(bmp,0,0); bmp.close&&bmp.close(); stamp(ctx,c.width,c.height);
+      el.prepend(c);
+    }catch(_){ if(tries<2) setTimeout(()=>load(el,tries+1),1500); else el.insertAdjacentHTML("afterbegin",'<div class="sub" style="padding:20px">Chưa tải được trang này.</div>'); }
+  }
+}
+function route(){
+  if(!S){ pinView(); return; }
+  const m=/^#d=([a-z0-9-]+)$/.exec(location.hash);
+  if(m) docView(m[1]); else { gen++; listView(); }
+}
+window.addEventListener("hashchange",route);
+route();
+// Nếu có phiên cũ thì làm mới danh sách (owner có thể đã ẩn, thêm tài liệu).
+if(S) post({action:"list"}).then(r=>{ if(r.status===401){ sessionStorage.removeItem(SKEY); S=null; pinView("Mã PIN đã đổi. Nhập lại mã PIN."); } else if(r.docs){ S.docs=r.docs; sessionStorage.setItem(SKEY,JSON.stringify(S)); if(!location.hash) listView(); } }).catch(()=>{});
+})();
+</script>
+</body>
+</html>
