@@ -162,7 +162,7 @@ async function drawLog(t){
 // ---------- Tất cả: lịch như Vùng FarmBase (trễ hạn, chưa có ngày, tháng) ----------
 const shortV=n=>String(n||"").replace(/^v[uù]ng\s+tr[oồ]ng\s+(s[aầ]u\s+ri[eê]ng\s+)?/i,"").trim();
 const ITEM='display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:3px 6px;margin-top:3px;cursor:pointer;font:inherit;font-size:12px;line-height:1.35;';
-const ITEM_BG={red:'background:#fee2e2;color:#b91c1c',yellow:'background:#fef3c7;color:#92400e',wait:'background:#e0ecf7;color:#1e4b73',ok:'background:var(--chip);color:inherit',done:'background:#dcfce7;color:#15803d;text-decoration:line-through',donelate:'background:#f3e1df;color:#7a2a22;text-decoration:line-through',fb:'background:#efe7d8;color:#5a4316',fbdone:'background:#efe7d8;color:#5a4316;opacity:.65;text-decoration:line-through'};
+const ITEM_BG={red:'background:#fee2e2;color:#b91c1c',yellow:'background:#fef3c7;color:#92400e',wait:'background:#e0ecf7;color:#1e4b73',ok:'background:var(--chip);color:inherit',done:'background:#dcfce7;color:#15803d;text-decoration:line-through',donelate:'background:#f3e1df;color:#7a2a22;text-decoration:line-through',fb:'background:#efe7d8;color:#5a4316',fbdone:'background:#efe7d8;color:#5a4316;opacity:.65;text-decoration:line-through',cancel:'background:#eceff1;color:#6b7280;text-decoration:line-through'};
 function tickBox(t){ if(!JC.isOpen(t)&&t.status!=="done") return ""; const can=(MGR||t.assignee_id===ME.id||t.creator_id===ME.id||t.support_id===ME.id)&&!JC.locked(t,MGR,now())&&!(t.late&&!MGR);
  return '<input type="checkbox" data-done="'+esc(t.id)+'" title="Tích khi xong" aria-label="Xong: '+esc(t.title)+'"'+(t.status==="done"?' checked':'')+(can?'':' disabled')+' style="width:18px;height:18px;margin:6px 0 0;flex:none">'; }
 function fbTick(f){ return '<input type="checkbox" data-fbx="'+esc(f.uid)+'" data-fbi="'+f.i+'" title="Tích khi xong" aria-label="Xong: '+esc(f.x.act||"")+'"'+(f.x.done?' checked':'')+' style="width:18px;height:18px;margin:6px 0 0;flex:none">'; }
@@ -171,7 +171,7 @@ function calItem(o,full){
  if(full==="x") full=true;
  if(o.t){ const t=o.t, s=JC.state(t,now()), v=shortV(t.fb_unit_name), who=pname(t.assignee_id);
   const head=v||JC.lab(JC.GROUPS,t.grp), cut=(x,n)=>full||x.length<=n?x:x.slice(0,n)+"…";
-  return '<button type="button" data-ed="'+esc(t.id)+'" title="'+esc(head+": "+t.title+(t.note?" → "+t.note:"")+" · Làm: "+who+" · "+s.label+(s.why?" ("+s.why+")":""))+'" style="'+ITEM+ITEM_BG[s.k==="cancel"?"ok":s.k]+'"><b>'+esc(cut(head,full?99:22))+'</b> '+esc(cut(t.title,full?999:40))
+  return '<button type="button" data-ed="'+esc(t.id)+'" title="'+esc(head+": "+t.title+(t.note?" → "+t.note:"")+" · Làm: "+who+" · "+s.label+(s.why?" ("+s.why+")":""))+'" style="'+ITEM+ITEM_BG[t.status==="cancel"?"cancel":s.k==="cancel"?"ok":s.k]+'">'+(t.status==="cancel"?'<span style="text-decoration:none;display:inline-block;font-size:11px;font-weight:700;background:#cfd8dc;color:#37474f;border-radius:6px;padding:0 6px;margin-right:4px">'+(t.auto_cancel?'Tự hủy':'Đã hủy')+'</span>':'')+'<b>'+esc(cut(head,full?99:22))+'</b> '+esc(cut(t.title,full?999:40))
    +(full?'<div style="opacity:.85">'+(t.note?'→ '+esc(t.note)+' · ':'')+(t.memo?'Ghi chú: '+esc(t.memo.length>80?t.memo.slice(0,80)+"…":t.memo)+' · ':'')+'Làm: '+esc(who)+(t.creator_id!==t.assignee_id?' · Giao: '+esc(pname(t.creator_id)):'')+(t.support_id&&t.support_id!==t.assignee_id?' · Hỗ trợ: '+esc(pname(t.support_id)):'')+(s.why&&s.k!=="ok"?' · '+esc(s.why):'')+'</div>':' <span style="opacity:.75">· '+esc(who.split(" ").pop())+'</span>')+'</button>'; }
  const x=o.fb.x; return '<button type="button" data-fbu="'+esc(o.fb.uid)+'" data-fbi="'+o.fb.i+'" title="'+esc("Bước tiếp theo Vùng FarmBase · "+o.fb.name+": "+(x.act||"")+(x.res?" → "+x.res:""))+'" style="'+ITEM+ITEM_BG[x.done?"fbdone":"fb"]+'"><b>'+esc(full?shortV(o.fb.name):shortV(o.fb.name).slice(0,22))+'</b> '+esc(full?(x.act||""):(x.act||"").slice(0,40))+(full&&x.res?'<div style="opacity:.8">→ '+esc(x.res)+'</div>':'')+'</button>';
 }
@@ -182,6 +182,10 @@ async function drawAll(){
  const showFb=fbOk&&F.fb!==false&&!!FBNOTES;
  const T=TASKS.filter(t=>!t.parent_id&&t.status!=="cancel").filter(t=>!F.who||(F.who==="me"?t.assignee_id===ME.id||t.creator_id===ME.id:t.assignee_id===F.who)).filter(t=>!F.grp||t.grp===F.grp);
  const items=T.map(t=>({d:t.due_on||"",t}));
+ const cut30=JC.addDays(td,-30), CX=TASKS.filter(t=>!t.parent_id&&t.status==="cancel"&&String(t.done_at||t.updated_at||t.created_at||"").slice(0,10)>=cut30)
+  .filter(t=>!F.who||(F.who==="me"?t.assignee_id===ME.id||t.creator_id===ME.id:t.assignee_id===F.who)).filter(t=>!F.grp||t.grp===F.grp)
+  .sort((a,b)=>String(b.done_at||"").localeCompare(String(a.done_at||"")));
+ const cxHtml=CX.length?'<details class="card" style="padding:8px 10px;margin-top:8px"><summary style="cursor:pointer;font-weight:600;color:var(--muted)">Đã hủy 30 ngày qua ('+CX.length+')</summary><div class="sub" style="font-size:12px;margin:2px 0 4px">Đã hủy: người làm, người giao hoặc quản lý hủy. Tự hủy: chờ quá 2 ngày không chuyển sang đang làm, tính vào cột Hủy.</div>'+CX.map(t=>'<div style="display:flex;gap:6px;align-items:flex-start"><span class="sub" style="font-size:12px;min-width:44px;padding-top:5px">'+(t.done_at?dm(JC.vnToday(new Date(t.done_at))):'')+'</span><div style="flex:1;min-width:0">'+calItem({d:t.due_on||"",t},"x")+'</div></div>').join("")+'</details>':'';
  if(showFb&&!F.who&&(!F.grp||F.grp==="vung")) Object.entries(FBNOTES).forEach(([uid,n])=>(n.steps||[]).forEach((x,i)=>items.push({d:x.d||"",fb:{uid,i,name:((FBUNITS||[]).find(u=>u.id===uid)||{}).name||n.name||uid,x}})));
  const isLate=o=>o.d&&o.d<td&&(o.t?JC.isOpen(o.t):!o.fb.x.done), late=items.filter(isLate).sort((a,b)=>a.d.localeCompare(b.d)), nod=items.filter(o=>!o.d&&(o.t?JC.isOpen(o.t):!o.fb.x.done));
  const cnt=k=>T.filter(t=>JC.isOpen(t)&&JC.state(t,now()).k===k).length;
@@ -191,7 +195,7 @@ async function drawAll(){
   +'<select class="in" id="aGrp" aria-label="Nhóm"><option value="">Mọi nhóm</option>'+JC.GROUPS.map(([k,t])=>'<option value="'+k+'"'+(F.grp===k?' selected':'')+'>'+t+'</option>').join("")+'</select>'
   +(fbOk?'<label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="aFb"'+(F.fb!==false?' checked':'')+'> Hiện bước tiếp theo Vùng FarmBase</label>':'<span></span>')+'</div>';
  if(cnt("red")||cnt("yellow")||cnt("wait")) h+='<div class="sub" style="margin:2px 2px 6px">'+[cnt("red")?'<b style="color:var(--bad)">'+cnt("red")+' đỏ</b>':'',cnt("yellow")?'<b style="color:var(--warn)">'+cnt("yellow")+' cảnh báo</b>':'',cnt("wait")?cnt("wait")+' chờ':''].filter(Boolean).join(" · ")+'</div>';
- if(VIEW==="list") h+=timeline(items,late,nod,td);
+ if(VIEW==="list") h+=timeline(items,late,nod,td)+cxHtml;
  else {
  if(late.length) h+='<details class="card" style="padding:8px 10px;margin-bottom:8px" open><summary style="cursor:pointer;color:var(--bad);font-weight:600">Trễ hạn, chưa xong ('+late.length+')</summary>'+late.map(o=>'<div style="display:flex;gap:6px;align-items:flex-start"><span class="sub" style="font-size:12px;min-width:44px;padding-top:5px">'+dm(o.d)+'</span><div style="flex:1;min-width:0">'+calItem(o,true)+'</div></div>').join("")+'</details>';
  if(nod.length) h+='<details class="card" style="padding:8px 10px;margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">Chưa có ngày ('+nod.length+')</summary>'+nod.map(o=>calItem(o,true)).join("")+'</details>';
@@ -204,6 +208,7 @@ async function drawAll(){
   h+='<div class="cal">'+["T2","T3","T4","T5","T6","T7","CN"].map(w=>'<div class="sub" style="text-align:center">'+w+'</div>').join("")+'<div></div>'.repeat(first)
    +Array.from({length:days},(_,i)=>{ const k=CALM+"-"+String(i+1).padStart(2,"0"), L=by[k]||[]; return '<div class="d'+(k===td?' td':'')+'" data-day="'+k+'"><div class="sub" style="font-weight:600">'+(i+1)+'</div>'+L.map(o=>calItem(o,false)).join("")+'</div>'; }).join("")+'</div>'
    +'<div class="sub" style="margin-top:6px">Bấm vào một ngày trống để thêm việc cho ngày đó.</div>'; }
+ h+=cxHtml;
  }
  MAIN.innerHTML=h;
  $$("[data-view]").forEach(b=>b.onclick=()=>{ VIEW=b.dataset.view; try{ localStorage.setItem("vjView",VIEW); }catch(e){} drawAll(); });
