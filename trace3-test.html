@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Test quy trình Trace3</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2420;--sub:#5f6a64;--line:#e3e7e2;--brand:#1f5f3f;--brand2:#e7f1ea;--bad:#a23b2a;--warn:#9a6a00;--code:#0f2418;--codeink:#dff0e4}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1a1f1c;--ink:#e7ece8;--sub:#9aa69f;--line:#2b332e;--brand:#7cc79d;--brand2:#1e2e25;--bad:#ef8b7a;--warn:#e7b84f;--code:#0b130e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:900px;margin:0 auto;padding:16px 12px 60px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand);font-size:14px}
+.logo{display:grid;grid-template-columns:repeat(3,6px);gap:2px}.logo i{width:6px;height:6px;background:var(--brand);border-radius:1px}.logo i:nth-child(5){background:#d9a441}
+h1{font-size:21px;line-height:1.25;margin:8px 0 4px}
+h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+h2 .no{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;display:grid;place-items:center}
+@media (prefers-color-scheme:dark){h2 .no{color:#0d1a13}}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.mode{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:8px 12px}
+.seg button.on{background:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.seg button.on{color:#0d1a13}}
+input,select,textarea{width:100%;font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:110px}
+label{display:block;font-size:12px;color:var(--sub);margin:8px 0 3px}
+button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){button.pri{color:#0d1a13}}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 140px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--brand2);color:var(--brand);white-space:nowrap}
+.pill.bad{background:#fbe9e5;color:var(--bad)}.pill.warn{background:#fff3d6;color:var(--warn)}
+@media (prefers-color-scheme:dark){.pill.bad{background:#3a1f1a}.pill.warn{background:#3a3016}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;margin-top:8px}
+.kv b{font-weight:600;color:var(--sub)}
+.kv span{min-width:0;overflow-wrap:anywhere}
+.out{margin-top:10px}
+.res{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
+.res summary{cursor:pointer;padding:7px 10px;font-size:13px;display:flex;gap:8px;align-items:center;list-style:none}
+.res summary::-webkit-details-marker{display:none}
+.res summary code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+pre{margin:0;background:var(--code);color:var(--codeink);padding:9px 10px;font:11.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow-y:auto}
+.note{font-size:12.5px;color:var(--sub);margin-top:6px}
+.warnbox{background:#fff8e6;border-left:4px solid #f59e0b;padding:8px 10px;border-radius:0 8px 8px 0;font-size:13px;margin-top:10px;color:#5b4300}
+@media (prefers-color-scheme:dark){.warnbox{background:#2d2614;color:#f1d79a}}
+.flow{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.flow span{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--sub)}
+.flow span.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.flow span.done{background:var(--brand2);color:var(--brand);border-color:var(--brand2)}
+.flow span.err{background:#fbe9e5;color:var(--bad)}
+.lock{opacity:.5;pointer-events:none}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:8px}
+.stat div{border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.stat b{display:block;font-size:17px}.stat small{color:var(--sub);font-size:11px}
+.foot{margin-top:22px;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>BVI · FarmBase</div>
+  <h1>Test quy trình kết nối Trace3</h1>
+  <div class="sub">Chạy thử 4 bước tích hợp VNChain Trace3 (/api/v1): doanh nghiệp, dữ liệu chủ, UID, VC.</div>
+
+  <div class="card">
+    <div class="mode">
+      <div class="seg" role="tablist">
+        <button id="mSim" class="on" onclick="setMode('sim')">Mô phỏng</button>
+        <button id="mLive" onclick="setMode('live')">Kết nối thật</button>
+      </div>
+      <span id="modeInfo" class="pill">Dữ liệu mẫu, không gọi Trace3</span>
+    </div>
+    <div id="simTools" class="btns">
+      <button onclick="resetSim()">Làm lại từ đầu</button>
+      <label style="display:flex;gap:6px;align-items:center;margin:0;font-size:13px;color:var(--ink)"><input type="checkbox" id="optLost" style="width:auto"> Giả lập VNUID mất phản hồi khi gửi VC</label>
+    </div>
+    <div id="liveInfo" class="note" hidden></div>
+  </div>
+
+  <!-- B0 -->
+  <div class="card" id="s0">
+    <h2><span class="no">0</span>Kết nối</h2>
+    <div class="sub">Kiểm tra khóa API và quyền <code>tenant:read</code>.</div>
+    <div class="btns"><button class="pri" onclick="step0()">GET /tenant</button></div>
+    <div id="o0" class="out"></div>
+  </div>
+
+  <!-- B1 -->
+  <div class="card" id="s1">
+    <h2><span class="no">1</span>Doanh nghiệp</h2>
+    <div class="sub">Thêm HTX/doanh nghiệp bằng DID đã đăng ký VNUID và mã số thuế, rồi chờ xác minh.</div>
+    <div class="row">
+      <div><label>DID doanh nghiệp</label><input id="did" value="did:nda:testnet:0x2222222222222222222222222222222222222222"></div>
+      <div><label>Mã số thuế</label><input id="mst" value="0312345678" inputmode="numeric"></div>
+    </div>
+    <div class="note">Mô phỏng: MST kết thúc bằng 999 sẽ bị từ chối khi đối chiếu.</div>
+    <div class="btns">
+      <button class="pri w" onclick="step1Add()">Thêm doanh nghiệp</button>
+      <button onclick="step1List()">Danh sách</button>
+    </div>
+    <div id="f1" class="flow"></div>
+    <div id="o1" class="out"></div>
+  </div>
+
+  <!-- B2 -->
+  <div class="card" id="s2">
+    <h2><span class="no">2</span>Dữ liệu chủ</h2>
+    <div class="sub">Đồng bộ GCP, khóa công khai ký, rồi thêm GTIN vào phạm vi quản lý.</div>
+    <div class="row"><div><label>Doanh nghiệp (companyId)</label><select id="cmp"></select></div></div>
+    <div class="btns">
+      <button class="w" onclick="sync('gcps')">Sync GCP</button>
+      <button class="w" onclick="sync('signing-key')">Sync khóa ký</button>
+      <button onclick="step2Cand()">Tìm GTIN</button>
+    </div>
+    <div class="row"><div><label>GTIN</label><input id="gtin" value="0893123000001" inputmode="numeric"></div></div>
+    <div class="btns"><button class="pri w" onclick="step2Import()">Thêm GTIN</button><button onclick="step2List()">GTIN đang quản lý</button></div>
+    <div id="o2" class="out"></div>
+  </div>
+
+  <!-- B3 -->
+  <div class="card" id="s3">
+    <h2><span class="no">3</span>UID</h2>
+    <div class="sub">Bổ sung kho SGTIN từ VNUID, cấp phát UID cho một lô để in tem QR.</div>
+    <div class="row">
+      <div><label>Số UID bổ sung</label><input id="qRun" type="number" value="2500" min="1"></div>
+      <div><label>Số UID cấp phát</label><input id="qAlloc" type="number" value="20" min="1"></div>
+    </div>
+    <div class="btns">
+      <button class="w" onclick="step3Run()">Bổ sung kho</button>
+      <button onclick="step3Sum()">Xem tồn kho</button>
+      <button class="pri w" onclick="step3Alloc()">Cấp phát</button>
+    </div>
+    <div id="st3" class="stat"></div>
+    <div id="o3" class="out"></div>
+  </div>
+
+  <!-- B4 -->
+  <div class="card" id="s4">
+    <h2><span class="no">4</span>Ký và gửi VC</h2>
+    <div class="sub">Ký ngoài Trace3, gửi <code>{ "vc": … }</code>, theo dõi đến khi VNUID xác nhận.</div>
+    <div class="row"><div><label>SGTIN (số sê-ri đã cấp)</label><select id="sg"></select></div>
+      <div><label>Số lô (batchCode)</label><input id="lot" value="SR-DL-2026-12-A"></div></div>
+    <div class="btns"><button class="w" onclick="step4Sign()">Ký giả lập</button></div>
+    <label>JSON VC đã ký</label>
+    <textarea id="vcjson" placeholder='{ "vc": { … } }'></textarea>
+    <div class="btns">
+      <button class="pri w" onclick="step4Send()">Gửi VC</button>
+      <button onclick="step4Get()">Xem trạng thái</button>
+      <button class="w" onclick="step4Rec()">Đối soát</button>
+    </div>
+    <div id="f4" class="flow"></div>
+    <div id="o4" class="out"></div>
+  </div>
+
+  <div class="card">
+    <h2>Nhật ký yêu cầu</h2>
+    <div class="sub">Mỗi lần gọi API: phương thức, đường dẫn, header, nội dung và phản hồi. Khóa API luôn được che.</div>
+    <div class="btns"><button onclick="LOG=[];renderLog()">Xóa nhật ký</button></div>
+    <div id="log"></div>
+  </div>
+
+  <div class="foot">Mô phỏng dựng theo hợp đồng OpenAPI và ví dụ công khai của Trace3 Beta (bản 3.0.11, đọc ngày 04/12/2026). Chữ ký trong chế độ mô phỏng là giả, không gửi lên Trace3. Hỗ trợ: Hotline 0944 374 068 · info@bvi.vn</div>
+</div>
+
+<script>
+"use strict";
+const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF";
+const PROXY=SB_URL+"/functions/v1/trace3-proxy";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const now=()=>new Date().toISOString().replace(/\.\d+Z$/,"Z");
+const rid=p=>p+"-"+Math.random().toString(36).slice(2,8);
+let MODE="sim", LOG=[], LAST={company:null,vc:null,op1:null};
+
+/* ===================== MÔ PHỎNG TRACE3 ===================== */
+const SK="trace3sim.v1";
+function freshSim(){return{tenant:{id:"tnt-farmbase-demo",name:"FarmBase (mô phỏng)",maxCompanies:10,maxStock:100000,suspended:false,suspensionReason:"",version:1,createdAt:now()},
+  companies:{},ops:{},products:{},inv:{},allocs:{},vcs:{},idem:{},seq:1}}
+let S=load(); function load(){try{return JSON.parse(localStorage.getItem(SK))||freshSim()}catch(_){return freshSim()}}
+function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(_){}}
+function resetSim(){S=freshSim();save();LOG=[];LAST={company:null,vc:null,op1:null};["o0","o1","o2","o3","o4","f1","f4","st3"].forEach(i=>$(i).innerHTML="");$("vcjson").value="";refreshSelects();renderLog();gate();}
+
+const err=(status,code)=>({status,body:{error:{code,requestId:rid("sim-req")}}});
+const ok=(status,data,extra)=>({status,body:Object.assign({data},extra||{})});
+function newOp(kind,resource,effect,dur){const id="op-"+kind.replace(/[^a-z]/g,"").slice(0,10)+"-"+(S.seq++);
+  S.ops[id]={operationId:id,tenantId:S.tenant.id,kind,resource,sourceRecordId:rid("src"),sourceRevision:"1",parentOperationId:null,status:"queued",outcome:"unknown",phase:"ready",reasonCode:"",createdAt:now(),updatedAt:now(),terminalAt:null,attemptCount:0,attempts:[],observedAt:now(),_t:Date.now(),_dur:dur||5000,_eff:effect};return S.ops[id];}
+const opView=o=>{const v={...o};delete v._t;delete v._dur;delete v._eff;return v;};
+const receipt=o=>({operationId:o.operationId,status:o.status,outcome:o.outcome,createdAt:o.createdAt});
+function tick(){const t=Date.now();
+  for(const o of Object.values(S.ops)){if(o.status==="completed"||o.status==="failed")continue;const e=t-o._t;
+    if(e>o._dur){o.status="completed";o.phase="terminal";o.terminalAt=now();o.attemptCount=1;o.attempts=[{attempt:1,startedAt:o.createdAt,endedAt:now(),result:"ok"}];
+      const r=applyEff(o);o.outcome=r.outcome;o.reasonCode=r.reason||"SUCCEEDED";}
+    else if(e>o._dur*0.35){o.status="running";o.phase="dispatched";}
+    o.updatedAt=now();o.observedAt=now();}
+  for(const v of Object.values(S.vcs)){if(["confirmed","needs_reconciliation","action_required"].includes(v.delivery.status))continue;const e=t-v._t;
+    let st=e<2000?"queued":e<4500?"dispatching":e<8000?"readback_pending":(v._lost?"needs_reconciliation":"confirmed");
+    if(st!==v.delivery.status){v.delivery.status=st;if(st==="dispatching")v.delivery.batchId=rid("vnuid-batch");if(st==="confirmed")confirmVC(v);}}
+  save();}
+function confirmVC(v){v.reference.credentialStatus={state:"active",observedAt:now()};v.reference.publicId=rid("vnuid-vc");v.delivery.confirmedAt=now();
+  if(v.reference.type==="ProductCredential"){const inv=S.inv[v.reference.companyId+"|"+v.reference.gtin];if(inv&&!inv.activated.includes(v.reference.sgtin)){inv.activated.push(v.reference.sgtin);}}}
+function applyEff(o){const f=o._eff||{};const c=S.companies[f.company];
+  switch(f.type){
+    case"verify": if(/999$/.test(c.taxCode)){c.verificationState="unverified";c.checks.identity="failed";return{outcome:"failed",reason:"FAILED"};}
+      c.verificationState="verified";c.checks.identity="passed";c.lastVerifiedAt=now();c.version++;return{outcome:"passed"};
+    case"gcps": c._gcps=[{gcp:c.taxCode.slice(0,3)==="031"?"0893123":"893"+c.taxCode.slice(-4),issuer:c.merchantDid,syncedAt:now()}];return{outcome:"passed"};
+    case"signing-key": c._key={confirmed:true,keyFingerprint:"sha256:"+(c.merchantDid.slice(-16)),verificationMethod:c.merchantDid+"#key-1",confirmedAt:now()};return{outcome:"passed"};
+    case"profile": c._profile={name:"HTX mô phỏng "+c.taxCode,taxCode:c.taxCode,observedAt:now()};return{outcome:"passed"};
+    case"replenish": {const inv=S.inv[f.company+"|"+f.gtin];inv.received+=f.qty;inv.reserved-=f.qty;const r=inv.runs.find(x=>x.id===f.run);if(r){r.stage="completed";r.publishedQuantity=f.qty;r.reservedQuantity=0;r.completedAt=now();}return{outcome:"passed"};}
+    case"reconcile": {const v=S.vcs[f.vc];if(v&&v.delivery.status!=="confirmed"){v.delivery.status="confirmed";confirmVC(v);}return{outcome:"passed"};}
+  }return{outcome:"passed"};}
+const serial=i=>"FB"+String(i+1).padStart(8,"0");
+function invOf(c,g){const k=c+"|"+g;return S.inv[k]||(S.inv[k]={received:0,assignedCount:0,reserved:0,activated:[],runs:[]});}
+function summary(inv){const act=inv.activated.length;return{received:inv.received,stockCharged:inv.received-act,available:inv.received-inv.assignedCount,assigned:inv.assignedCount,reservedQuantity:inv.reserved,confirmedActivated:act,activationEvidence:"exact_product_credential",observedAt:now(),writeAvailability:{state:"available",reasons:[],observedAt:now()}};}
+function needCompany(id,verified){const c=S.companies[id];if(!c)return[null,err(404,"NOT_FOUND")];if(verified&&c.verificationState!=="verified")return[null,err(409,"COMPANY_NOT_VERIFIED")];return[c,null];}
+function idem(key,method,path,body,fn){if(method==="GET")return fn();if(!key)return err(400,"IDEMPOTENCY_KEY_REQUIRED");
+  const fp=method+" "+path+" "+JSON.stringify(body||{});const h=S.idem[key];
+  if(h){if(h.fp!==fp)return err(409,"IDEMPOTENCY_CONFLICT");const r=JSON.parse(JSON.stringify(h.res));if(r.body.data&&"replayed" in r.body.data)r.body.data.replayed=true;if(r.status===201)r.status=200;return r;}
+  const r=fn();if(r.status<300)S.idem[key]={fp,res:JSON.parse(JSON.stringify(r))};return r;}
+
+function simHandle(method,path,body,key){tick();const p=path.split("?")[0],q=new URLSearchParams(path.split("?")[1]||"");let m;
+  const r=idem(key,method,p,body,()=>{
+  if(method==="GET"&&p==="/api/v1/tenant")return ok(200,S.tenant);
+  if(method==="GET"&&p==="/api/v1/companies"){const l=Object.values(S.companies).map(c=>({id:c.id,merchantDid:c.merchantDid,taxCode:c.taxCode,verificationState:c.verificationState,version:c.version,restrictions:c.restrictions,createdAt:c.createdAt,lastVerifiedAt:c.lastVerifiedAt,name:null}));
+    return ok(200,l,{page:{nextCursor:null,snapshotAt:now()},counts:{total:l.length,verified:l.filter(x=>x.verificationState==="verified").length,unverified:l.filter(x=>x.verificationState!=="verified").length,restricted:0}});}
+  if(method==="POST"&&p==="/api/v1/companies"){const b=body||{};
+    if(!/^did:[a-z0-9]+:[A-Za-z0-9:._-]+$/.test(b.merchantDid||"")||!/^\d{10}(-?\d{3})?$/.test(b.taxCode||"")||b.authorized!==true)return err(400,"INVALID_REQUEST");
+    if(Object.values(S.companies).some(c=>c.taxCode===b.taxCode))return err(409,"COMPANY_TAX_CODE_EXISTS");
+    if(Object.keys(S.companies).length>=S.tenant.maxCompanies)return err(409,"COMPANY_LIMIT_REACHED");
+    const id="cmp-"+b.taxCode;const c=S.companies[id]={id,merchantDid:b.merchantDid,taxCode:b.taxCode,verificationState:"unverified",version:1,checks:{identity:"pending"},initialGcpSync:{state:"pending",operationId:null,status:null,outcome:null,createdAt:null},restrictions:{tenant:false,owner:false,admin:false},createdAt:now(),lastVerifiedAt:null};
+    const o=newOp("company-verification",{kind:"company",id},{type:"verify",company:id},4500);
+    return ok(201,{company:{...strip(c)},attempt:{id:rid("attempt"),state:"pending",revision:1,expiresAt:new Date(Date.now()+60e3).toISOString(),code:"",operationId:o.operationId},replayed:false});}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/operations\/([\w-]+)$/))){const o=S.ops[m[1]];return o?ok(200,opView(o)):err(404,"NOT_FOUND");}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)$/))){const[c,e]=needCompany(m[1]);return e||ok(200,strip(c));}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/(gcps|signing-key|profile)\/refresh$/))){const[c,e]=needCompany(m[1],true);if(e)return e;
+    const o=newOp("company-"+m[2]+"-sync",{kind:"company",id:c.id},{type:m[2],company:c.id},3500);return ok(202,receipt(o));}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/gcps$/))){const[c,e]=needCompany(m[1]);return e||ok(200,c._gcps||[],{observedAt:now()});}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/signing-key$/))){const[c,e]=needCompany(m[1]);if(e)return e;return c._key?ok(200,c._key):err(404,"SIGNING_KEY_NOT_SYNCED");}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/gtin-candidates$/))){const[c,e]=needCompany(m[1],true);if(e)return e;if(!c._gcps)return err(409,"GCP_SYNC_REQUIRED");
+    const g=c._gcps[0].gcp;const mk=(n,name)=>({gtin:fixGtin(g+String(n).padStart(12-g.length,"0")),productName:name,gcp:g,issuer:c.merchantDid});
+    return ok(200,[mk(1,"Sầu riêng Ri6 tươi"),mk(2,"Sầu riêng Monthong tươi"),mk(3,"Cà phê nhân Robusta")],{page:{nextCursor:null}});}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/gtins$/))){const[c,e]=needCompany(m[1],true);if(e)return e;const g=String((body||{}).gtin||"");
+    if(!/^\d{8}$|^\d{12,14}$/.test(g))return err(400,"INVALID_REQUEST");if(!c._gcps)return err(409,"GCP_SYNC_REQUIRED");
+    if(!c._gcps.some(x=>g.replace(/^0+/,"").startsWith(x.gcp.replace(/^0+/,""))))return err(409,"GTIN_OWNERSHIP_MISMATCH");
+    const k=c.id+"|"+g;if(S.products[k])return ok(200,S.products[k]);
+    S.products[k]={companyId:c.id,gtin:g,product:{id:rid("catalog"),gtin:g,gcp:c._gcps[0].gcp,issuer:c.merchantDid,taxCode:c.taxCode,productName:"Sản phẩm "+g,brand:"FarmBase demo",origin:"Việt Nam",status:927,createdAt:now(),updatedAt:null},ownershipBlocked:false,version:1,createdAt:now(),lastSuccessAt:now(),updateAvailable:false,previousIdentity:false};
+    return ok(201,S.products[k]);}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/gtins$/))){return ok(200,Object.values(S.products).filter(x=>x.companyId===m[1]),{page:{nextCursor:null}});}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/gtins\/(\d+)\/replenishment-runs$/))){const[c,e]=needCompany(m[1],true);if(e)return e;
+    if(!S.products[c.id+"|"+m[2]])return err(404,"GTIN_NOT_MANAGED");const qty=+((body||{}).quantity);if(!(qty>=1&&qty<=2147483647))return err(400,"INVALID_REQUEST");
+    const inv=invOf(c.id,m[2]);const tot=Object.values(S.inv).reduce((a,x)=>a+x.received-x.activated.length+x.reserved,0);
+    if(tot+qty>S.tenant.maxStock)return err(409,"UID_STOCK_LIMIT_REACHED");
+    const runId="run-"+(S.seq++);const o=newOp("uid-create",{kind:"replenishment-run",id:runId},{type:"replenish",company:c.id,gtin:m[2],qty,run:runId},Math.min(9000,3000+qty));
+    const run={id:runId,companyId:c.id,gtin:m[2],settingsVersion:1,target:0,batchSize:1000,plannedQuantity:qty,publishedQuantity:0,reservedQuantity:qty,stage:"queued",latestOperationId:o.operationId,operationCount:Math.ceil(qty/1000),createdAt:now(),updatedAt:now(),completedAt:null,reasonCode:null,trigger:"manual",scheduledOccurrence:null};
+    inv.reserved+=qty;inv.runs.push(run);return ok(202,run);}
+  if(method==="GET"&&p==="/api/v1/sgtins/summary"){const c=q.get("companyId"),g=q.get("gtin");const inv=S.inv[c+"|"+g];return ok(200,summary(inv||{received:0,assignedCount:0,reserved:0,activated:[]}));}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/uid-allocations$/))){const[c,e]=needCompany(m[1],true);if(e)return e;const b=body||{};const g=String(b.gtin||""),qty=+b.quantity;
+    if(!(qty>=1))return err(400,"INVALID_REQUEST");if(!S.products[c.id+"|"+g])return err(404,"GTIN_NOT_MANAGED");const inv=invOf(c.id,g);
+    if(inv.received-inv.assignedCount<qty)return err(409,"UID_INSUFFICIENT_AVAILABLE");
+    const id="alloc-"+(S.seq++);S.allocs[id]={id,companyId:c.id,gtin:g,quantity:qty,resourceFiltered:false,createdAt:now(),_from:inv.assignedCount};inv.assignedCount+=qty;
+    const v={...S.allocs[id]};delete v._from;return ok(201,v);}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/uid-allocations\/([\w-]+)\/sgtins$/))){const a=S.allocs[m[2]];if(!a||a.companyId!==m[1])return err(404,"NOT_FOUND");
+    const inv=S.inv[a.companyId+"|"+a.gtin];const n=Math.min(a.quantity,+(q.get("limit")||50));
+    return ok(200,Array.from({length:n},(_,i)=>{const s=serial(a._from+i);return{id:"uid-"+s,companyId:a.companyId,gtin:a.gtin,sgtin:s,endpoint:"https://trace3.vnchain.com.vn/01/"+a.gtin+"/21/"+s,assignmentState:"assigned",allocationId:a.id,assignedAt:a.createdAt,activationState:inv.activated.includes(s)?"confirmed":"unconfirmed",issuerState:"current"};}),{page:{nextCursor:a.quantity>n?"cursor-sim":null,snapshotAt:now()}});}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/companies\/([\w-]+)\/vcs$/))){const[c,e]=needCompany(m[1],true);if(e)return e;const vc=(body||{}).vc;
+    if(!vc||typeof vc!=="object")return err(400,"INVALID_REQUEST");
+    if(!vc.proof||vc.proof.type!=="JwtProof2020"||!vc.proof.jwt||vc.proof.jwt!==vc.proof.proofValue)return err(422,"SIGNED_PROOF_INVALID");
+    if(vc.issuer!==c.merchantDid||vc.proof.verificationMethod!==c.merchantDid+"#key-1")return err(422,"ISSUER_MISMATCH");
+    if(!c._key)return err(409,"SIGNING_KEY_NOT_SYNCED");
+    const s=vc.credentialSubject||{};const g=s.gtin,sg=s.sgtin;if(!S.products[c.id+"|"+g])return err(422,"GTIN_NOT_MANAGED");
+    const inv=S.inv[c.id+"|"+g];const idx=sg&&/^FB\d{8}$/.test(sg)?+sg.slice(2)-1:-1;if(!inv||idx<0||idx>=inv.assignedCount)return err(422,"SGTIN_NOT_ALLOCATED");
+    if(s.id!=="https://trace3.vnchain.com.vn/01/"+g+"/21/"+sg&&!String(s.id||"").endsWith("/01/"+g+"/21/"+sg))return err(422,"SUBJECT_LINK_MISMATCH");
+    if(new Date(vc.validUntil)<new Date())return err(422,"CREDENTIAL_EXPIRED");
+    const ex=Object.values(S.vcs).find(v=>v.reference.signedId===vc.id);
+    const o=ex?S.ops[ex.delivery.operationId]:newOp("vc-delivery",{kind:"vc",id:vc.id},{type:"none"},8000);
+    let v=ex;if(!v){const id="vc-"+(S.seq++);v=S.vcs[id]={_t:Date.now(),_lost:$("optLost").checked,reference:{id,companyId:c.id,signedId:vc.id,issuer:vc.issuer,type:vc.type,gtin:g,sgtin:sg,proofFingerprint:"sha256:"+vc.proof.jwt.slice(-20),keyFingerprint:c._key.keyFingerprint,validFrom:vc.validFrom,validUntil:vc.validUntil,publicId:null,credentialStatus:{state:"not_observed",observedAt:null},subjectId:s.id,linkedDid:null},delivery:{status:"queued",operationId:o.operationId,createdAt:now(),batchId:null,revocationDetails:null}};}
+    return ok(202,{id:rid("sub"),companyId:c.id,requestedCount:1,newlyQueuedCount:ex?0:1,members:[{id:v.reference.id,signedId:vc.id,type:vc.type,gtin:g,sgtin:sg,operationId:o.operationId,existing:!!ex}],createdAt:now(),replayed:false});}
+  if(method==="GET"&&p==="/api/v1/vcs"){return ok(200,Object.values(S.vcs).map(vcView),{page:{nextCursor:null}});}
+  if(method==="GET"&&(m=p.match(/^\/api\/v1\/vcs\/([\w-]+)$/))){const v=S.vcs[m[1]];return v?ok(200,vcView(v)):err(404,"NOT_FOUND");}
+  if(method==="POST"&&(m=p.match(/^\/api\/v1\/vcs\/([\w-]+)\/reconcile$/))){const v=S.vcs[m[1]];if(!v)return err(404,"NOT_FOUND");
+    if(!["needs_reconciliation","confirmed"].includes(v.delivery.status))return err(409,"RECONCILIATION_NOT_ELIGIBLE");
+    const o=newOp("vc-reconciliation",{kind:"vc",id:v.reference.id},{type:"reconcile",vc:v.reference.id},3000);return ok(202,{operation:receipt(o),vcId:v.reference.id});}
+  return err(404,"NOT_FOUND");});
+  save();return r;}
+function fixGtin(g){g=g.replace(/\D/g,"").padStart(12,"0").slice(-12);let s=0;for(let i=0;i<12;i++)s+=(+g[11-i])*(i%2?1:3);return g+((10-s%10)%10);}
+const strip=c=>{const v={...c};for(const k in v)if(k[0]==="_")delete v[k];return v;};
+const vcView=v=>({reference:v.reference,delivery:v.delivery});
+
+/* ===================== GỌI API ===================== */
+function token(){try{const t=JSON.parse(localStorage.getItem("sb-pkckduidwfcncipwzdxa-auth-token")||"null");return t&&(t.access_token||t.currentSession?.access_token)||"";}catch(_){return"";}}
+async function api(method,path,body,key,raw){const t0=performance.now();let res;
+  if(MODE==="sim"){await new Promise(r=>setTimeout(r,250+Math.random()*250));res=simHandle(method,path,body,key);}
+  else{try{const r=await fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+token()},body:JSON.stringify({method,path,body:body??null,rawBody:raw||null,idempotencyKey:key||null})});
+      const j=await r.json().catch(()=>({error:"bad_json"}));
+      if(j&&"upstreamStatus" in j)res={status:j.upstreamStatus,body:j.body};else res={status:r.status,body:j,proxy:true};}
+    catch(e){res={status:0,body:{error:"Không kết nối được máy chủ"},proxy:true};}}
+  const ms=Math.round(performance.now()-t0);
+  LOG.unshift({t:new Date().toLocaleTimeString("vi-VN"),method,path,body,key,res,ms,mode:MODE});if(LOG.length>60)LOG.pop();renderLog();return res;}
+function curl(e){const h=["--header 'Accept: application/json'","--header 'x-api-key: ••••••'"];if(e.body!=null)h.push("--header 'Content-Type: application/json'");if(e.key)h.push("--header 'Idempotency-Key: "+e.key+"'");
+  return "curl --request "+e.method+" 'https://trace3-beta-api.vnchain.com.vn"+e.path+"' \\\n  "+h.join(" \\\n  ")+(e.body!=null?" \\\n  --data-raw '"+JSON.stringify(e.body,null,2)+"'":"");}
+function cls(s){return s>=200&&s<300?"":s===0||s>=500||s===401||s===403?"bad":"warn";}
+function resBox(e,open){return `<details class="res"${open?" open":""}><summary><span class="pill ${cls(e.res.status)}">${e.res.status||"lỗi"}</span><code>${esc(e.method+" "+e.path)}</code><small class="sub">${e.ms}ms</small></summary><pre>${esc(curl(e))}</pre><pre>${esc(JSON.stringify(e.res.body,null,2))}</pre></details>`;}
+function renderLog(){$("log").innerHTML=LOG.length?LOG.map(e=>`<div class="sub" style="margin-top:6px">${e.t} · ${e.mode==="sim"?"mô phỏng":"thật"}</div>`+resBox(e)).join(""):'<div class="note">Chưa có yêu cầu nào.</div>';}
+function show(out,res,extra){$(out).innerHTML=(extra||"")+resBox(LOG[0],res.status>=400||res.status===0);}
+const ikey=(...p)=>p.join("-").replace(/[^A-Za-z0-9_:/.-]/g,"").slice(0,128);
+
+/* ===================== CÁC BƯỚC ===================== */
+async function step0(){const r=await api("GET","/api/v1/tenant");let x="";
+  if(r.status===200){const d=r.body.data;x=`<div class="kv"><b>Đối tác</b><span>${esc(d.name)} (${esc(d.id)})</span><b>Hạn mức DN</b><span>${d.maxCompanies||"Không giới hạn"}</span><b>Trần kho UID</b><span>${d.maxStock?d.maxStock.toLocaleString("vi-VN"):"Không giới hạn"}</span><b>Tạm ngừng</b><span>${d.suspended?"Có":"Không"}</span></div>`;}
+  show("o0",r,x);}
+async function step1Add(){const b={merchantDid:$("did").value.trim(),taxCode:$("mst").value.trim(),authorized:true};
+  const r=await api("POST","/api/v1/companies",b,ikey("onboard",b.taxCode));show("o1",r);
+  if(r.status<300){const d=r.body.data;LAST.company=d.company.id;LAST.op1=d.attempt.operationId||d.company.initialGcpSync?.operationId;refreshSelects();if(LAST.op1)pollOp(LAST.op1,"f1","o1",()=>{step1Get();});}}
+async function step1Get(){if(!LAST.company)return;const r=await api("GET","/api/v1/companies/"+LAST.company);const d=r.body&&r.body.data;
+  if(d)$("o1").insertAdjacentHTML("afterbegin",`<div class="kv"><b>companyId</b><span>${esc(d.id)}</span><b>Xác minh</b><span><span class="pill ${d.verificationState==="verified"?"":"bad"}">${d.verificationState==="verified"?"Đã xác minh":"Chưa xác minh"}</span></span></div>`);refreshSelects();gate();}
+async function step1List(){const r=await api("GET","/api/v1/companies");show("o1",r);refreshSelects();}
+async function pollOp(id,flowEl,out,done){const steps=["queued","running","completed"];
+  for(let i=0;i<40;i++){const r=await api("GET","/api/v1/operations/"+id);const d=r.body&&r.body.data;if(!d){$(flowEl).innerHTML='<span class="err">Không đọc được tác vụ</span>';return;}
+    const k=steps.indexOf(d.status);$(flowEl).innerHTML=steps.map((s,j)=>`<span class="${j<k?"done":j===k?(d.status==="completed"&&!["passed","accepted"].includes(d.outcome)?"err":"on"):""}">${s}</span>`).join("")+(d.status==="completed"?`<span class="${["passed","accepted"].includes(d.outcome)?"done":"err"}">outcome: ${d.outcome}</span>`:"");
+    if(d.status==="completed"||d.status==="failed"){done&&done(d);return d;}
+    await new Promise(r=>setTimeout(r,MODE==="sim"?1200:Math.min(15000,2000*(i+1))));}}
+function cmp(){return $("cmp").value;}
+async function sync(kind){if(!cmp())return alert("Chọn doanh nghiệp trước");const r=await api("POST",`/api/v1/companies/${cmp()}/${kind}/refresh`,{},ikey(kind,cmp(),Date.now()));show("o2",r);
+  if(r.status<300){$("o2").insertAdjacentHTML("afterbegin",'<div class="flow" id="f2"></div>');await pollOp(r.body.data.operationId,"f2","o2");
+    await api("GET",`/api/v1/companies/${cmp()}/${kind}`);$("o2").insertAdjacentHTML("beforeend",resBox(LOG[0]));gate();}}
+async function step2Cand(){if(!cmp())return;const r=await api("GET",`/api/v1/companies/${cmp()}/gtin-candidates`);show("o2",r);
+  if(r.status===200&&r.body.data[0])$("gtin").value=r.body.data[0].gtin;}
+async function step2Import(){if(!cmp())return;const g=$("gtin").value.trim();const r=await api("POST",`/api/v1/companies/${cmp()}/gtins`,{gtin:g},ikey("gtin",cmp(),g));show("o2",r);gate();}
+async function step2List(){if(!cmp())return;const r=await api("GET",`/api/v1/companies/${cmp()}/gtins`);show("o2",r);}
+async function step3Run(){const g=$("gtin").value.trim(),qty=+$("qRun").value;const r=await api("POST",`/api/v1/companies/${cmp()}/gtins/${g}/replenishment-runs`,{quantity:qty},ikey("run",cmp(),g,Date.now()));show("o3",r);
+  if(r.status<300){$("o3").insertAdjacentHTML("afterbegin",'<div class="flow" id="f3"></div>');await pollOp(r.body.data.latestOperationId,"f3","o3");step3Sum(true);}}
+async function step3Sum(quiet){const g=$("gtin").value.trim();const r=await api("GET",`/api/v1/sgtins/summary?companyId=${encodeURIComponent(cmp())}&gtin=${g}`);if(!quiet)show("o3",r);
+  const d=r.body&&r.body.data;if(d)$("st3").innerHTML=[["Đã nhận",d.received],["Chưa cấp",d.available],["Đã cấp",d.assigned],["Đã kích hoạt",d.confirmedActivated],["Đang giữ chỗ",d.reservedQuantity]].map(([a,b])=>`<div><b>${(+b||0).toLocaleString("vi-VN")}</b><small>${a}</small></div>`).join("");gate();}
+async function step3Alloc(){const g=$("gtin").value.trim(),qty=+$("qAlloc").value;const r=await api("POST",`/api/v1/companies/${cmp()}/uid-allocations`,{gtin:g,quantity:qty},ikey("alloc",cmp(),g,Date.now()));show("o3",r);
+  if(r.status<300){const a=r.body.data;const l=await api("GET",`/api/v1/companies/${cmp()}/uid-allocations/${a.id}/sgtins?limit=50`);$("o3").insertAdjacentHTML("beforeend",resBox(LOG[0]));
+    if(l.body&&l.body.data){$("sg").innerHTML=l.body.data.map(x=>`<option value="${esc(x.sgtin)}">${esc(x.sgtin)} · ${x.activationState==="confirmed"?"đã kích hoạt":"chưa kích hoạt"}</option>`).join("");}
+    step3Sum(true);}}
+function b64u(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function step4Sign(){const c=S.companies[cmp()];if(MODE!=="sim")return alert("Chế độ thật: dán JSON đã ký từ dịch vụ ký FarmBase. Trang này không giữ khóa bí mật.");
+  if(!c)return alert("Chọn doanh nghiệp");const g=$("gtin").value.trim(),sg=$("sg").value;if(!sg)return alert("Cấp phát UID ở bước 3 trước");
+  const t=new Date();t.setMilliseconds(0);const from=t.toISOString().replace(".000Z","Z");const u=new Date(t);u.setFullYear(u.getFullYear()+1);const until=u.toISOString().replace(".000Z","Z");
+  const id="urn:uuid:"+crypto.randomUUID();
+  const vc={"@context":["https://www.w3.org/ns/credentials/v2"],id,issuer:c.merchantDid,type:"ProductCredential",
+    credentialSubject:{id:"https://trace3.vnchain.com.vn/01/"+g+"/21/"+sg,gtin:g,sgtin:sg,name:(S.products[c.id+"|"+g]||{}).product?.productName||"Sản phẩm",batchCode:$("lot").value.trim(),origin:"Việt Nam",certificates:[]},validFrom:from,validUntil:until};
+  const jwt=b64u(JSON.stringify({alg:"ES256K",typ:"JWT"}))+"."+b64u(JSON.stringify({iss:c.merchantDid,jti:id,iat:t/1000,nbf:t/1000,exp:u/1000,vc}))+".MO_PHONG_KHONG_PHAI_CHU_KY_THAT";
+  vc.proof={type:"JwtProof2020",verificationMethod:c.merchantDid+"#key-1",jwt,proofValue:jwt};
+  $("vcjson").value=JSON.stringify({vc},null,2);}
+async function step4Send(){let b;try{b=JSON.parse($("vcjson").value);}catch(_){return alert("JSON không hợp lệ");}
+  if(!b||!b.vc)return alert("Cần dạng { \"vc\": { … } }");const key=ikey("vc",(b.vc.credentialSubject||{}).gtin||"",(b.vc.credentialSubject||{}).sgtin||"",(b.vc.id||"").slice(-12));
+  const r=await api("POST",`/api/v1/companies/${cmp()}/vcs`,b,key,$("vcjson").value);show("o4",r);if(r.status<300){LAST.vc=r.body.data.members[0].id;pollVC();}}
+async function pollVC(){const st=["queued","dispatching","readback_pending","confirmed"];
+  for(let i=0;i<40;i++){const d=await step4Get(true);if(!d)return;const s=d.delivery.status;const k=st.indexOf(s);
+    $("f4").innerHTML=st.map((x,j)=>`<span class="${j<k?"done":j===k?"on":""}">${x}</span>`).join("")+(k<0?`<span class="err">${s}</span>`:"");
+    if(s==="confirmed"){$("o4").insertAdjacentHTML("afterbegin",`<div class="kv"><b>Kết quả</b><span><span class="pill">VNUID đã xác nhận</span> ${d.reference.type==="ProductCredential"?"UID "+esc(d.reference.sgtin)+" đã kích hoạt":""}</span><b>Trang truy xuất</b><span>trace3.vnchain.com.vn/01/${esc(d.reference.gtin)}/21/${esc(d.reference.sgtin)}</span></div>`);step3Sum(true);return;}
+    if(s==="needs_reconciliation"||s==="action_required"){$("o4").insertAdjacentHTML("afterbegin",'<div class="warnbox">Chưa rõ kết quả từ VNUID. Không gửi lại VC mới: bấm <b>Đối soát</b> để kiểm tra (chỉ đọc).</div>');return;}
+    await new Promise(r=>setTimeout(r,MODE==="sim"?1300:Math.min(15000,3000*(i+1))));}}
+async function step4Get(quiet){if(!LAST.vc)return alert("Chưa gửi VC nào");const r=await api("GET","/api/v1/vcs/"+LAST.vc);if(!quiet)show("o4",r);return r.body&&r.body.data;}
+async function step4Rec(){if(!LAST.vc)return alert("Chưa gửi VC nào");const r=await api("POST",`/api/v1/vcs/${LAST.vc}/reconcile`,{},ikey("rec",LAST.vc,Date.now()));show("o4",r);
+  if(r.status<300){$("o4").insertAdjacentHTML("afterbegin",'<div class="flow" id="f4r"></div>');await pollOp(r.body.data.operation.operationId,"f4r","o4");pollVC();}}
+
+/* ===================== GIAO DIỆN ===================== */
+function refreshSelects(){const cur=$("cmp").value||LAST.company;const l=MODE==="sim"?Object.values(S.companies):(window.__liveCompanies||[]);
+  $("cmp").innerHTML=l.length?l.map(c=>`<option value="${esc(c.id)}">${esc(c.id)} · ${c.verificationState==="verified"?"đã xác minh":"chưa xác minh"}</option>`).join(""):'<option value="">Chưa có doanh nghiệp</option>';
+  if(cur&&l.some(c=>c.id===cur))$("cmp").value=cur;}
+function gate(){const c=MODE==="sim"?S.companies[cmp()]:null;const live=MODE==="live";
+  document.querySelectorAll(".w").forEach(b=>{b.disabled=live;b.title=live?"Bản đầu chỉ bật thao tác đọc với Trace3 thật":"";});
+  if(MODE==="sim"){$("s2").classList.toggle("lock",!(c&&c.verificationState==="verified"));const hasG=c&&Object.keys(S.products).some(k=>k.startsWith(c.id+"|"));$("s3").classList.toggle("lock",!hasG);
+    const hasA=c&&Object.values(S.allocs).some(a=>a.companyId===c.id);$("s4").classList.toggle("lock",!(hasA&&c._key));}
+  else["s2","s3","s4"].forEach(i=>$(i).classList.remove("lock"));}
+async function setMode(m){MODE=m;$("mSim").classList.toggle("on",m==="sim");$("mLive").classList.toggle("on",m==="live");$("simTools").hidden=m!=="sim";$("liveInfo").hidden=m!=="live";
+  $("modeInfo").textContent=m==="sim"?"Dữ liệu mẫu, không gọi Trace3":"Trace3 Beta qua máy chủ BVI";$("modeInfo").className="pill"+(m==="sim"?"":" warn");
+  if(m==="live"){$("liveInfo").innerHTML=token()?"Đang kiểm tra kết nối…":'Cần đăng nhập <a href="./">ứng dụng BVI Điều hành</a> bằng tài khoản owner trên trình duyệt này, rồi quay lại.';
+    if(token()){const r=await api("GET","/api/v1/tenant");const e=r.body&&r.body.error;
+      $("liveInfo").innerHTML=r.status===200?"Đã kết nối Trace3 Beta. Bản đầu chỉ bật thao tác đọc; các nút thêm, cấp phát, gửi VC bị khóa."
+        :e==="no_key"?"Máy chủ chưa có khóa API Trace3. Owner lưu khóa vào secret <code>TRACE3_API_KEY</code> của Supabase để bật."
+        :e==="owner_only"||e==="not_signed_in"?"Chỉ tài khoản owner đã đăng nhập mới dùng được chế độ thật."
+        :r.proxy&&r.status===404?"Máy chủ chưa triển khai hàm trace3-proxy.":"Trace3 trả về "+esc(r.status)+" "+esc(JSON.stringify(e||r.body));
+      const lc=await api("GET","/api/v1/companies");window.__liveCompanies=lc.status===200?lc.body.data:[];}}
+  refreshSelects();gate();}
+$("cmp").addEventListener("change",()=>{LAST.company=cmp();gate();});
+refreshSelects();renderLog();gate();
+</script>
+</body>
+</html>

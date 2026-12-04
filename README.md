@@ -48,6 +48,7 @@
 index.html              Ứng dụng (file DỰNG RA, không sửa tay)
 bao-cao.html            Trang báo cáo công khai cho khách (sửa trực tiếp)
 api.html                Trang hướng dẫn API, MCP cho đối tác (sửa trực tiếp)
+trace3-test.html        Trang test quy trình kết nối VNChain Trace3: mô phỏng 4 bước, chế độ thật qua hàm trace3-proxy (sửa trực tiếp)
 huong-dan/              Tài liệu hướng dẫn sử dụng (PDF); vung-farmbase.html: hướng dẫn có hình trang Vùng FarmBase (ảnh trong vung-farmbase/, chụp từ dữ liệu mẫu)
 tools/
   source.html           Bản gốc giao diện: toàn bộ màn hình, CSS, logic chính
@@ -114,6 +115,7 @@ Tất cả đặt `verify_jwt = false` vì mỗi hàm tự kiểm tra đăng nh�
 | `share` | Bản nháp, phát hành, thu hồi link báo cáo khách; trang công khai đọc bằng `GET ?t=` | không |
 | `expense` | Thu chi: tải ảnh, tự đọc chứng từ, lưu, duyệt | `ANTHROPIC_API_KEY` (đọc ảnh tự động), `OCR_MODEL` (tùy chọn) |
 | `tai-lieu` | Trang `tai-lieu.html`: xem tài liệu bằng mã PIN (ảnh từng trang, không có link file). PIN băm PBKDF2 ở `app_secrets` khóa `tailieu:pin`, danh sách tài liệu `tailieu:docs`, ảnh ở bucket riêng tư `tai-lieu`. Owner đổi PIN, ẩn hiện tài liệu trong trang Tài khoản. Sai PIN 8 lần trong 15 phút thì khóa IP 15 phút. Nạp tài liệu mới: chuyển PDF thành ảnh WebP, gọi `upload` và `docs_save` bằng JWT owner hoặc khóa tạm `tailieu:upkey` (băm sha256, có hạn) | không |
+| `trace3-proxy` | Cầu nối cho trang `trace3-test.html` tới API VNChain Trace3 (`/api/v1`). Chỉ owner đã đăng nhập. Mặc định chỉ cho GET trong danh sách đường dẫn đọc; thao tác ghi chỉ mở khi đặt `TRACE3_ALLOW_WRITE=1` | `TRACE3_API_KEY`, `TRACE3_ORIGIN` (tùy chọn, mặc định Beta), `TRACE3_ALLOW_WRITE` (tùy chọn) |
 | `drive` | Tải tệp lên Google Drive, đếm tệp hồ sơ qua Apps Script | `DRIVE_GAS_URL`, `DRIVE_GAS_TOKEN` |
 
 Secret đặt ở Supabase Dashboard › Edge Functions › Secrets. **Không bao giờ ghi secret vào repo hay vào chat.**

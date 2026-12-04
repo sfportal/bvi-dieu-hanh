@@ -33,3 +33,10 @@ s=open('../tai-lieu.html').read()
 open('/tmp/bvi_tl_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
 PY
 node --check /tmp/bvi_tl_check.js && echo "OK: tai-lieu.html hợp lệ"
+# trang test Trace3
+python3 - <<'PY'
+import re
+s=open('../trace3-test.html').read()
+open('/tmp/bvi_t3_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
+PY
+node --check /tmp/bvi_t3_check.js && echo "OK: trace3-test.html hợp lệ"
