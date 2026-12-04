@@ -108,6 +108,7 @@ function warns(P,T,R,auto,bl,team){ const W=[], add=(lv,who,t)=>W.push({lv,who,t
   else if(a.taskDo>0) add("yellow",p.name,a.taskDo+" việc đỏ trong tháng, từ "+P.nguongTaskDo+" việc đỏ là mất thưởng chung.");
   const y=L.filter(x=>x.s.k==="yellow"); if(y.length) add("yellow",p.name,y.length+" việc trễ vàng, nhắc nhở (mức 1): cập nhật tiến độ hoặc xong trước khi chuyển đỏ"+(y[0]?" (gần nhất: "+y[0].t.title+")":"")+".");
   if((a.cancel||0)>=JC.CANCEL_WARN) add("yellow",p.name,a.cancel+" việc tự hủy trong tháng (chờ quá 2 ngày không chuyển sang đang làm), cảnh báo KPI.");
+  if(cur){ const g=JC.gapDays(BOARD,p.id,today()); if(g.length) add("info",p.name,(g.length>=6?"Chưa có việc nào trong 7 ngày tới":g.length+" ngày chưa có việc trong 7 ngày tới ("+g.map(JC.dm).join(", ")+")")+": bổ sung việc để không ảnh hưởng KPI."); }
   if(k.canhBaoDeadline) add("yellow",p.name,"Đổi hạn "+k.doiDeadline+" lần, quá "+P.doiDeadlineToiDa+" lần cho phép: từ lần thứ "+(P.doiDeadlineToiDa+1)+" tính theo hạn cũ.");
   if(k.toiThieuThieu&&k.toiThieuThieu.length&&!cur) add("info",p.name,"Chưa đạt kết quả tối thiểu: "+k.toiThieuThieu.join(", ")+".");
  });

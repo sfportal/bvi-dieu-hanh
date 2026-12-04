@@ -34,6 +34,8 @@ create table if not exists public.job_tasks (
 );
 alter table public.job_tasks add column if not exists auto_cancel boolean not null default false;
 alter table public.job_tasks add column if not exists memo text check (memo is null or length(memo) <= 4000);
+-- người hỗ trợ: người cần nắm việc này xong hay chưa (mặc định chị Trinh, chọn ở trang)
+alter table public.job_tasks add column if not exists support_id uuid references public.profiles(id);
 create index if not exists job_tasks_parent on public.job_tasks(parent_id);
 create index if not exists job_tasks_assignee on public.job_tasks(assignee_id);
 create index if not exists job_tasks_due on public.job_tasks(due_on);
@@ -69,15 +71,20 @@ language sql stable as $$
     (t.due_on is not null and job_vn_today() > t.due_on + 4)
     or coalesce(t.last_report_at, t.confirmed_at) < now() - interval '8 days')
 $$;
--- Ai thấy, ai sửa một việc: quản lý công việc, owner/quản lý xem, người tạo, người làm (việc con theo việc lớn)
+-- Ai thấy, ai sửa một việc: quản lý công việc, owner/quản lý xem, người tạo, người làm, người hỗ trợ (việc con theo việc lớn)
 create or replace function public.job_can(p_id uuid, p_edit boolean) returns boolean
 language sql stable security definer set search_path = public as $$
   select job_user() and (job_mgr() or (not p_edit and my_role() in ('owner','manager')) or exists(
     select 1 from job_tasks t left join job_tasks p on p.id = t.parent_id
-    where t.id = p_id and auth.uid() in (t.creator_id, t.assignee_id, p.creator_id, p.assignee_id)))
+    where t.id = p_id and auth.uid() in (t.creator_id, t.assignee_id, t.support_id, p.creator_id, p.assignee_id, p.support_id)))
 $$;
-revoke all on function public.job_mgr(), public.job_user(), public.job_can(uuid, boolean) from public, anon;
-grant execute on function public.job_mgr(), public.job_user(), public.job_can(uuid, boolean) to authenticated;
+-- nhân sự nhận việc được: đang hoạt động, vai trò owner, quản lý, nhân viên
+create or replace function public.job_person(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = p and active and role in ('owner','manager','staff'))
+$$;
+revoke all on function public.job_mgr(), public.job_user(), public.job_can(uuid, boolean), public.job_person(uuid) from public, anon;
+grant execute on function public.job_mgr(), public.job_user(), public.job_can(uuid, boolean), public.job_person(uuid) to authenticated;
 
 -- Danh sách người cho trang công việc
 create or replace function public.job_people() returns table(id uuid, name text, role text, mgr boolean)
@@ -108,12 +115,11 @@ begin
       select * into par from job_tasks where id = new.parent_id;
       if par.id is null or par.parent_id is not null then raise exception 'Việc lớn không hợp lệ'; end if;
       if not job_can(par.id, true) then raise exception 'Không có quyền thêm việc con'; end if;
-      if not mgr and new.assignee_id <> me and new.assignee_id <> par.assignee_id then
-        raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác'; end if;
-      new.grp := par.grp; new.fb_unit_id := par.fb_unit_id; new.fb_unit_name := par.fb_unit_name;
-    elsif not mgr and new.assignee_id <> me then
-      raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác';
+      new.grp := par.grp; new.fb_unit_id := par.fb_unit_id; new.fb_unit_name := par.fb_unit_name; new.support_id := par.support_id;
     end if;
+    -- ai cũng giao việc được, người thực hiện và người hỗ trợ phải là nhân sự đang dùng Công việc
+    if not job_person(new.assignee_id) or (new.support_id is not null and not job_person(new.support_id)) then
+      raise exception 'Người thực hiện, người hỗ trợ không hợp lệ'; end if;
     if new.status = 'doing' then
       if new.assignee_id <> me and new.parent_id is null then new.status := 'new';
       else new.confirmed_at := now(); new.last_report_at := now(); end if;
@@ -128,6 +134,9 @@ begin
   new.updated_at := now();
   -- trễ: đã từng đỏ là trễ, kể cả hoàn thành sau đó
   new.late := old.late or job_is_red(old);
+  if (new.assignee_id is distinct from old.assignee_id and not job_person(new.assignee_id))
+     or (new.support_id is distinct from old.support_id and new.support_id is not null and not job_person(new.support_id)) then
+    raise exception 'Người thực hiện, người hỗ trợ không hợp lệ'; end if;
   new.auto_cancel := old.auto_cancel and new.status = 'cancel';
   chg := (select coalesce(jsonb_object_agg(n.key, n.value), '{}'::jsonb)
           from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
@@ -138,8 +147,6 @@ begin
         raise exception 'Việc đã chuyển đỏ (trễ). Chỉ quản lý đổi trạng thái hoặc xác nhận hoàn thành, bạn vẫn báo cáo tiến độ được.';
       end if;
     end if;
-    if chg ? 'assignee_id' and new.assignee_id <> me then
-      raise exception 'Chỉ người được cấp quyền mới giao việc cho người khác'; end if;
     -- người thực hiện được sửa hạn trong 1 ngày sau khi chuyển sang đang làm
     if old.confirmed_at is not null and old.parent_id is null and (chg ? 'due_on' or chg ? 'start_on')
        and not (me = old.assignee_id and old.confirmed_at > now() - interval '1 day') then
@@ -189,7 +196,7 @@ begin
   d := (select coalesce(jsonb_object_agg(n.key, jsonb_build_array(o.value, n.value)), '{}'::jsonb)
         from jsonb_each(to_jsonb(new)) n join jsonb_each(to_jsonb(old)) o using (key)
         where n.value is distinct from o.value
-          and n.key in ('title','note','memo','grp','fb_unit_id','fb_unit_name','assignee_id','start_on','due_on','status','late'));
+          and n.key in ('title','note','memo','grp','fb_unit_id','fb_unit_name','assignee_id','support_id','start_on','due_on','status','late'));
   if d = '{}'::jsonb then return null; end if;
   k := case when new.parent_id is not null then 'sub' when d ? 'status' then 'status' else 'edit' end;
   if current_setting('job.sys', true) = '1' then

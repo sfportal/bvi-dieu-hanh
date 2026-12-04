@@ -46,4 +46,12 @@ eq(JC.canEditDue(T({ status: "new", confirmed_at: null }), "b", false, now), tru
 eq(JC.lab(JC.GROUPS, "vung"), "Vùng trồng", "group label");
 eq(JC.diffText({ due_on: ["2026-12-01", "2026-12-05"], status: ["new", "doing"] }, id => id), ["Hạn: 01/12 → 05/12", "Trạng thái: Chờ → Đang làm"], "diff text");
 eq(JC.diffText({ late: [false, true] }), ["Chuyển đỏ, tính là trễ việc"], "late text");
+// ngày trống: 7 ngày tới (bỏ Chủ nhật) không có việc nào phủ ngày đó
+{ const G = (o) => ({ parent_id: null, assignee_id: "a", status: "doing", start_on: null, ...o });
+  eq(JC.gapDays([G({ due_on: "2026-12-12" })], "a", "2026-12-10"), ["2026-12-14", "2026-12-15", "2026-12-16"], "hết việc sau hạn 12/12, bỏ Chủ nhật 13/12");
+  eq(JC.gapDays([G({ due_on: "2026-12-20" })], "a", "2026-12-10"), [], "đủ việc cả tuần");
+  eq(JC.gapDays([G({ due_on: "2026-12-11" }), G({ start_on: "2026-12-15", due_on: "2026-12-20" })], "a", "2026-12-10"), ["2026-12-12", "2026-12-14"], "khoảng trống giữa 2 việc");
+  eq(JC.gapDays([G({ status: "new", due_on: null })], "a", "2026-12-10"), [], "việc chờ chưa hạn tính là có việc");
+  eq(JC.gapDays([G({ due_on: "2026-12-20", status: "done" })], "a", "2026-12-10").length, 6, "việc xong không tính");
+  eq(JC.gapDays([G({ due_on: "2026-12-20", assignee_id: "b" })], "a", "2026-12-10").length, 6, "việc người khác không tính"); }
 if (fail) { console.log(fail + " FAILED"); process.exit(1); } else console.log("OK: logic trang công việc");

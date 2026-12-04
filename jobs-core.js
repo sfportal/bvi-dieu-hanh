@@ -42,18 +42,29 @@
     });
     return S;
   }
-  const FIELD = { title: "Làm gì", note: "Kết quả cần đạt", memo: "Ghi chú", grp: "Nhóm", fb_unit_id: "Vùng", fb_unit_name: "Tên vùng", assignee_id: "Người thực hiện", start_on: "Ngày bắt đầu", due_on: "Hạn", status: "Trạng thái" };
+  const FIELD = { title: "Làm gì", note: "Kết quả cần đạt", memo: "Ghi chú", grp: "Nhóm", fb_unit_id: "Vùng", fb_unit_name: "Tên vùng", assignee_id: "Người thực hiện", support_id: "Người hỗ trợ", start_on: "Ngày bắt đầu", due_on: "Hạn", status: "Trạng thái" };
   function diffText(d, pname) {
     const out = [];
     Object.keys(d || {}).forEach(k => {
       if (k === "fb_unit_id") return;
       const [a, b] = d[k];
       if (k === "late") { if (b) out.push("Chuyển đỏ, tính là trễ việc"); return; }
-      const f = v => v == null || v === "" ? "trống" : k === "status" ? lab(STATUS, v) : k === "grp" ? lab(GROUPS, v) : /_on$/.test(k) ? dm(v) : k === "assignee_id" ? (pname ? pname(v) : v) : String(v).length > 60 ? String(v).slice(0, 60) + "…" : String(v);
+      const f = v => v == null || v === "" ? "trống" : k === "status" ? lab(STATUS, v) : k === "grp" ? lab(GROUPS, v) : /_on$/.test(k) ? dm(v) : (k === "assignee_id" || k === "support_id") ? (pname ? pname(v) : v) : String(v).length > 60 ? String(v).slice(0, 60) + "…" : String(v);
       out.push((FIELD[k] || k) + ": " + f(a) + " → " + f(b));
     });
     return out;
   }
-  const JC = { GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText };
+  // Ngày trống trong 7 ngày tới (bỏ Chủ nhật): không có việc mở nào của người đó phủ ngày.
+  // Việc phủ ngày d khi (chưa có ngày bắt đầu hoặc bắt đầu <= d) và hạn >= d; việc Chờ chưa có hạn tính là có việc.
+  const GAP_DAYS = 7;
+  function gapDays(tasks, pid, today, n) {
+    const L = (tasks || []).filter(t => !t.parent_id && t.assignee_id === pid && isOpen(t)), out = [];
+    for (let i = 0; i < (n || GAP_DAYS); i++) {
+      const d = addDays(today, i); if (new Date(d + "T00:00:00Z").getUTCDay() === 0) continue;
+      if (!L.some(t => (!t.start_on || t.start_on <= d) && (t.due_on ? t.due_on >= d : t.status === "new"))) out.push(d);
+    }
+    return out;
+  }
+  const JC = { GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText, gapDays, GAP_DAYS };
   if (typeof module !== "undefined" && module.exports) module.exports = JC; else root.JC = JC;
 })(typeof window !== "undefined" ? window : globalThis);

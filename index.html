@@ -271,10 +271,10 @@ details[data-hsdet] summary{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="sales-core.js?v=89950b8d"></script>
-<script src="jobs-core.js?v=ab62f92d"></script>
-<script src="jobs-ui.js?v=00f35a50"></script>
+<script src="jobs-core.js?v=cc858b1a"></script>
+<script src="jobs-ui.js?v=46c99650"></script>
 <script src="kpi-core.js?v=6aa9acc9"></script>
-<script src="kq-ui.js?v=6a8f4b09"></script>
+<script src="kq-ui.js?v=9a296575"></script>
 <script>
 "use strict";
 /* ---------- constants from Quy trình v2.0 ---------- */
@@ -4043,10 +4043,12 @@ const GUIDE=[
   "Lịch: xem việc của các vùng theo tháng (điện thoại xem theo ngày). Đầu trang gom việc trễ hạn và việc chưa có hạn.",
   "Tải CSV: tải danh sách đang lọc để mở bằng Excel.","Hướng dẫn có hình từng bước: bấm nút Hướng dẫn trên trang Vùng FarmBase, hoặc mở huong-dan/vung-farmbase.html."]},
  {k:"viecfb",t:"Công việc FarmBase: tạo, nhận, báo cáo, hoàn thành",s:[
-  "Mở menu Vùng, khách hàng › Công việc FarmBase. Các tab: Tất cả, Việc của tôi, Tôi giao, Theo người (quản lý). Mỗi tab xem được dạng Danh sách theo ngày hoặc Lịch tháng.",
+  "Mở menu Vùng, khách hàng › Công việc FarmBase. Các tab: Tất cả, Việc của tôi, Tôi giao, Tôi hỗ trợ, Theo người (quản lý). Mỗi tab xem được dạng Danh sách theo ngày hoặc Lịch tháng.",
   "Tạo việc: bấm Tạo việc, điền tên việc, nhóm (Vùng trồng, Sales, Marketing, Khác), vùng FarmBase nếu có, người làm, ngày bắt đầu, hạn, mô tả. Một form dùng chung cho mọi nơi: tạo từ trang Vùng FarmBase cũng mở đúng form này, đã điền sẵn vùng.",
   "Trạng thái: Chờ (mới giao) → Đang làm → Hoàn thành, hoặc Hủy. Người làm phải chuyển sang Đang làm và nhập hạn trong 2 ngày, quá 2 ngày còn Chờ thì việc tự hủy và tính vào cột Hủy (30 ngày) của KPI.",
+  "Ai cũng tạo việc và chọn, sửa người thực hiện được. Người tạo ghi theo tài khoản tạo việc, không đổi được. Người hỗ trợ là người cần nắm việc xong chưa, mặc định chị Trinh, sửa được; người hỗ trợ xem và cập nhật được việc, thấy ở tab Tôi hỗ trợ.",
   "Người làm được đổi hạn trong 1 ngày sau khi chuyển sang Đang làm. Sau đó chỉ quản lý đổi hạn.",
+  "Nhắc bổ sung việc: trong 7 ngày tới (bỏ Chủ nhật) ngày nào chưa có việc nào phủ tới thì trang Kết quả tháng và tin nhắc 11h30, 14h30, 17h30 nhắc người đó lên thêm việc để không ảnh hưởng KPI.",
   "Màu việc: xanh là đúng hạn; vàng (cảnh báo) khi quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo tiến độ; đỏ (trễ việc) khi quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo. Việc đã đỏ thì giữ đỏ dù hoàn thành sau đó.",
   "Báo cáo tiến độ: mở việc, gõ vào ô Báo cáo tiến độ rồi gửi. Mỗi lần báo cáo reset bộ đếm 4 ngày.",
   "Việc con: trong chi tiết việc, thêm các việc con để chia nhỏ. Thanh tiến độ hiện số việc con đã xong. Tick nhanh việc cha hoặc việc con ngay trên danh sách, hệ thống hỏi xác nhận trước khi chuyển sang Xong hoặc mở lại.",

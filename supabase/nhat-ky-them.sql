@@ -22,7 +22,7 @@ end $$;
 create or replace function public.job_logs_activity() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare t record; s text := ''; k text; st text[] := array['new','Chờ','doing','Đang làm','done','Hoàn thành','cancel','Đã hủy']; act text;
-  lab text := 'title:tên việc,note:mô tả,memo:ghi chú,grp:nhóm,fb_unit_name:vùng,assignee_id:người làm,start_on:ngày bắt đầu,due_on:hạn,late:trễ';
+  lab text := 'title:tên việc,note:mô tả,memo:ghi chú,grp:nhóm,fb_unit_name:vùng,assignee_id:người làm,support_id:người hỗ trợ,start_on:ngày bắt đầu,due_on:hạn,late:trễ';
 begin
   select title into t from job_tasks where id = new.task_id;
   if new.kind = 'create' then act := 'create'; s := coalesce(new.note, 'tạo việc');
