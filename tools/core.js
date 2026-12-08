@@ -1366,7 +1366,7 @@ function fbCal(L){
     g+='<div style="min-height:92px;border:1px solid '+(k===td?'var(--brand)':'var(--line)')+';border-radius:8px;padding:4px;background:var(--surface);min-width:0"><div style="font-size:12px;'+(k===td?'color:var(--brand);font-weight:700':'color:var(--muted)')+'">'+d+'</div>'+L2.slice(0,4).map(o=>it(o,false)).join("")+(L2.length>4?'<div class="sub" style="font-size:11px;margin-top:2px">+'+(L2.length-4)+' bước</div>':'')+'</div>'; }
   return h+g+'</div>'; }
 function vFbUnits(){
-  if(!canManage()) return '<div class="alert bad">Chỉ owner, quản lý xem trang này.</div>';
+  if(!canJobs()) return '<div class="alert bad">Chỉ owner, quản lý và nhân viên xem trang này.</div>';
   if(FBU===null){ loadFbu(); return '<div class="empty">Đang tải vùng FarmBase…</div>'; }
   const U=FBU.units||[], L=fbuList(), F=FBF;
   const dk=U.filter(u=>u.deep&&!u.deep.error), cnt=f=>U.filter(f).length, sum=k=>dk.reduce((s,u)=>s+(u.deep[k]||0),0);

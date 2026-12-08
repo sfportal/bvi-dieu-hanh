@@ -168,14 +168,14 @@ async function handleAdmin(req: Request) {
 }
 
 
-// ---- trang "Vùng FarmBase" trong app: owner, quản lý xem danh sách vùng FarmBase đã đồng bộ ----
+// ---- trang "Vùng FarmBase" trong app: owner, quản lý, nhân viên xem danh sách vùng FarmBase đã đồng bộ ----
 async function handleFbView(req: Request) {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who } = await db.auth.getUser(token);
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
   const { data: me } = await db.from("profiles").select("role,active").eq("id", who.user.id).single();
-  if (!me || !me.active || !["owner", "manager"].includes(me.role)) return json({ error: "Chỉ owner, quản lý xem được" }, 403);
+  if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "Chỉ owner, quản lý, nhân viên xem được" }, 403);
   const body = await req.json().catch(() => ({}));
   if (body && body.action === "note") {
     // ghi chú, ngày vụ, bước tiếp theo của một vùng FarmBase (lưu ở app_secrets fbsync:notes), giữ nguyên tiến độ hồ sơ giấy (prog)
