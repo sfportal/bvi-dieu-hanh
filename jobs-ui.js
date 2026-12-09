@@ -263,6 +263,7 @@ function drawer(h){ if(typeof window.showDrawer==="function") window.showDrawer(
 const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
 function defSupport(){ const p=PEOPLE.find(p=>/\btrinh\b/.test(norm(p.name))); return p?p.id:""; }
 function supOk(){ return !TASKS.length||TASKS.some(t=>"support_id" in t); }
+function uuid(){ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID(); const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=b[6]&15|64; b[8]=b[8]&63|128; const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join(""); return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20); }
 function closeDr(){ if(typeof window.closeDrawer==="function") window.closeDrawer(); }
 async function openEd(t,pre){
  pre=pre||{}; if(t&&t.parent_id) t=task(t.parent_id);
@@ -290,13 +291,13 @@ async function openEd(t,pre){
   +'<label class="row" style="gap:4px;white-space:nowrap"><input type="checkbox" id="eX"'+(ed&&t.status==="done"?' checked':'')+(ro||(ed&&t.late&&!MGR)?' disabled':'')+'> Xong</label></div>'
   +'<input id="eA" maxlength="300" placeholder="Làm gì" value="'+esc(d.title||"")+'" style="'+IN+'"'+(ro?' disabled':'')+'>'
   +'<input id="eR" maxlength="4000" placeholder="Kết quả cần đạt" value="'+esc(d.note||"")+'" style="'+IN+'"'+(ro?' disabled':'')+'></div>'
+  +'<div style="margin-top:10px"><div style="font-weight:600;font-size:14px">Checklist việc con'+(subs.length?' <span class="sub" style="font-weight:400">('+subs.filter(x=>x.status==="done").length+'/'+subs.length+' xong)</span>':'')+'</div><div class="sub" style="font-size:12px">Chia nhỏ các nội dung cần làm, xong mục nào tick mục đó.</div>'
+  +(subs.length?'<div class="sublist" style="margin-top:4px">'+subs.map(x=>'<label class="sitem'+(x.status==="done"?' dn':'')+'"><input type="checkbox" data-esub="'+esc(x.id)+'"'+(x.status==="done"?' checked':'')+(canEd?'':' disabled')+'><span class="sn">'+esc(x.title)+'</span></label>').join("")+'</div>':'')
+  +(!ed?'<div class="sublist" id="eSubL" style="margin-top:4px"></div><div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eSubIn" maxlength="300" placeholder="Thêm mục, bấm Enter" style="'+IN+'"><button class="btn" type="button" id="eSubNew">Thêm</button></div>'
+     :canEd?'<div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eSubIn" maxlength="300" placeholder="Thêm mục, bấm Enter" style="'+IN+'"><button class="btn" type="button" id="eSubAdd">Thêm</button></div>':'')+'</div>'
   +'<label style="display:block;margin-top:8px">Ghi chú<textarea id="eN" rows="4" maxlength="4000" style="'+IN+'" placeholder="Tình trạng, việc đã làm, người liên quan…"'+(ro?' disabled':'')+'>'+esc(d.memo||"")+'</textarea></label>'
   +(lockDue?'<div class="sub" style="font-size:12px;margin-top:4px">Đã quá 1 ngày sau khi nhận việc, đổi hạn cần người có quyền quản lý công việc.</div>':dueLeft?'<div class="sub" style="font-size:12px;margin-top:4px">Bạn còn sửa hạn được trong '+dueLeft+' giờ.</div>':'')
   +(pre.needDue?'<div class="msg warn">Nhập hạn hoàn thành rồi bấm Chuyển sang đang làm.</div>':'')
-  +'<div style="margin-top:10px"><div class="sub">Việc con'+(subs.length?' ('+subs.filter(x=>x.status==="done").length+'/'+subs.length+' xong)':'')+'</div>'
-  +(subs.length?'<div class="sublist" style="margin-top:4px">'+subs.map(x=>'<label class="sitem'+(x.status==="done"?' dn':'')+'"><input type="checkbox" data-esub="'+esc(x.id)+'"'+(x.status==="done"?' checked':'')+(canEd?'':' disabled')+'><span class="sn">'+esc(x.title)+'</span></label>').join("")+'</div>':'')
-  +(!ed?'<textarea id="eSub" rows="3" maxlength="4000" style="'+IN+';margin-top:4px" placeholder="Mỗi dòng một việc con (không bắt buộc)"'+(ro?' disabled':'')+'></textarea>'
-     :canEd?'<div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eSubIn" maxlength="300" placeholder="Thêm việc con" style="'+IN+'"><button class="btn" type="button" id="eSubAdd">Thêm</button></div>':'')+'</div>'
   +(ed&&t.status==="new"&&(isA||MGR)&&!lk?'<div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="eConf">'+(isA?'Chuyển sang đang làm':'Chuyển đang làm thay người làm')+'</button><span class="sub">Cần hạn ở trên. '+esc(st.why)+'.</span></div>':'')
   +(ed&&JC.isOpen(t)&&canEd?'<div style="margin-top:10px"><label class="sub" for="eP">Báo cáo tiến độ (4 ngày chưa báo cáo là cảnh báo vàng)</label><div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eP" maxlength="4000" placeholder="Đã làm gì, vướng gì" style="'+IN+'"><button class="btn" type="button" id="ePS">Gửi</button></div><div class="sub" style="font-size:12px">Báo cáo gần nhất: '+(t.last_report_at?dtm(t.last_report_at):'chưa có')+'</div></div>':'')
   +'<div class="sub" style="font-size:12px;margin-top:10px">Chờ quá 2 ngày chưa chuyển sang đang làm thì tự hủy, hủy nhiều bị cảnh báo KPI. Quá hạn 1 đến 4 ngày: vàng. Quá hạn hơn 4 ngày: đỏ, tính là trễ việc. Không ghi số CCCD, số điện thoại nông hộ.</div>'
@@ -313,6 +314,11 @@ async function openEd(t,pre){
   s.innerHTML='<option value="">Không gắn vùng</option>'+U.map(u=>'<option value="'+esc(u.id)+'"'+(u.id===cur?' selected':'')+'>'+esc(shortV(u.name)||u.name)+(u.ward?' · '+esc(u.ward):'')+'</option>').join("")
    +(cur&&!U.find(u=>u.id===cur)?'<option value="'+esc(cur)+'" selected>'+esc(d.fb_unit_name||cur)+'</option>':''); });
  const msg=t=>{ const m=D$("#eM"); if(m) m.textContent=t; };
+ const NS=[], rNS=()=>{ const L=D$("#eSubL"); if(!L) return; L.innerHTML=NS.map((x,i)=>'<div class="sitem'+(x.done?' dn':'')+'" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-nsc="'+i+'"'+(x.done?' checked':'')+'><span class="sn" style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(x.t)+'</span><button class="btn sm" type="button" data-nsx="'+i+'" title="Bỏ mục này" aria-label="Bỏ mục này">×</button></div>').join("");
+  L.querySelectorAll("[data-nsc]").forEach(c=>c.onchange=()=>{ NS[+c.dataset.nsc].done=c.checked; rNS(); }); L.querySelectorAll("[data-nsx]").forEach(b=>b.onclick=()=>{ NS.splice(+b.dataset.nsx,1); rNS(); }); };
+ const addNS=()=>{ const i=D$("#eSubIn"), v=i.value.trim(); if(!v) return; NS.push({t:v.slice(0,300),done:false}); i.value=""; rNS(); i.focus(); };
+ if(D$("#eSubNew")){ D$("#eSubNew").onclick=addNS; D$("#eSubIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addNS(); } }); }
+ if(D$("#eSubAdd")) D$("#eSubIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); D$("#eSubAdd").click(); } });
  const after=async(txt)=>{ toast(txt); closeDr(); await loadAll(); route(); };
  if(D$("#eConf")) D$("#eConf").onclick=async()=>{ const due=D$("#eD").value; if(!due){ msg("Nhập hạn hoàn thành trước."); D$("#eD").focus(); return; }
   D$("#eConf").disabled=true; const up={status:"doing"}; if(due!==(t.due_on||"")) up.due_on=due; const {error}=await SB.from("job_tasks").update(up).eq("id",t.id); if(error){ D$("#eConf").disabled=false; msg(errText(error)); return; } after("Đã chuyển sang đang làm, hạn "+dm(due)); };
@@ -346,11 +352,14 @@ async function openEd(t,pre){
    if(error){ D$("#eSave").disabled=false; msg("Chưa lưu được: "+errText(error)); return; }
    return after(ch.status==="done"?"Đã xong":ch.status==="doing"&&t.status==="new"?"Đã chuyển sang đang làm":ch.status==="cancel"?"Đã hủy":"Đã lưu"); }
   if(p.assignee_id===ME.id&&(stNew==="doing"||xong)) p.status="doing";
-  let {data,error}=await SB.from("job_tasks").insert(p).select().single();
-  if(error&&/support_id/.test(error.message||"")&&"support_id" in p){ delete p.support_id; ({data,error}=await SB.from("job_tasks").insert(p).select().single()); }
+  p.id=uuid();
+  let {error}=await SB.from("job_tasks").insert(p);
+  if(error&&/support_id/.test(error.message||"")&&"support_id" in p){ delete p.support_id; ({error}=await SB.from("job_tasks").insert(p)); }
   if(error){ D$("#eSave").disabled=false; msg("Chưa lưu được: "+errText(error)); return; }
-  const lines=(D$("#eSub")?D$("#eSub").value:"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,50);
-  if(lines.length&&data){ const r=await SB.from("job_tasks").insert(lines.map((x,i)=>({title:x.slice(0,300),parent_id:data.id,assignee_id:p.assignee_id,grp:p.grp,sort:i}))); if(r.error) toast("Chưa thêm được việc con: "+errText(r.error)); }
+  const data={id:p.id};
+  const lines=NS.slice(0,50).map((x,i)=>({id:uuid(),title:x.t,parent_id:data.id,assignee_id:p.assignee_id,grp:p.grp,sort:i,done:x.done}));
+  if(lines.length){ const r=await SB.from("job_tasks").insert(lines.map(({done,...x})=>x)); if(r.error) toast("Chưa thêm được việc con: "+errText(r.error));
+   else { const dn=lines.filter(x=>x.done).map(x=>x.id); if(dn.length) await SB.from("job_tasks").update({status:"done"}).in("id",dn); } }
   if(xong&&data&&p.assignee_id===ME.id) await SB.from("job_tasks").update({status:"done"}).eq("id",data.id);
   if(pre.fromStep){ const e=await fbStepSave(pre.fromStep.uid,S=>{ S.splice(pre.fromStep.i,1); }); if(e) toast("Đã tạo việc, nhưng chưa bỏ được bước cũ của vùng: "+e); }
   after(p.assignee_id===ME.id?"Đã thêm việc":"Đã giao việc cho "+pname(p.assignee_id)); };
