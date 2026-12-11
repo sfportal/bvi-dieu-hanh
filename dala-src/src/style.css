@@ -91,3 +91,11 @@ td.act { white-space: nowrap; text-align: right; }
 .mcard { margin:0; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
 .mcard img, .mcard video { display:block; width:100%; aspect-ratio: 4/3; object-fit: cover; background:#e5ebe8; }
 .mcard figcaption { padding: 8px 10px 10px; font-size: 14px; }
+table.tasks .num { text-align: right; white-space: nowrap; }
+tr.sum td { background: #f1f5f3; }
+.cat .btn, .cat button { flex: none; }
+@media (max-width: 720px) {
+  table.tasks .num { text-align: left; }
+  .cat { flex-wrap: wrap; }
+  tr.sum td:empty { display: none; }
+}

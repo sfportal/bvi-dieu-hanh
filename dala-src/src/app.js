@@ -25,9 +25,9 @@ const app = document.getElementById('app');
 /* ---------- dữ liệu ---------- */
 let D = null; // {events, people, ep, tasks, tp}
 async function load() {
-  const [events, people, ep, tasks, tp, guests, media] = await Promise.all([
+  const [events, people, ep, tasks, tp, guests, media, bsec, bitem] = await Promise.all([
     api.all('dala_events', 'date.asc'), api.all('dala_people', 'name.asc'), api.all('dala_event_people', 'event_id.asc'),
-    api.all('dala_tasks', 'sort.asc'), api.all('dala_task_people', 'task_id.asc'), api.all('dala_guests', 'sort.asc'), api.all('dala_media', 'created_at.desc'),
+    api.all('dala_tasks', 'sort.asc'), api.all('dala_task_people', 'task_id.asc'), api.all('dala_guests', 'sort.asc'), api.all('dala_media', 'created_at.desc'), api.all('dala_budget_sections', 'sort.asc'), api.all('dala_budget_items', 'sort.asc'),
   ]);
   const pmap = new Map(people.map((p) => [p.id, p]));
   tasks.forEach((t) => { t.people = []; });
@@ -36,7 +36,7 @@ async function load() {
   tasks.forEach((t) => t.people.sort((a, b) => a.name.localeCompare(b.name, 'vi')));
   people.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'vi') : a.kind === 'nhom' ? 1 : -1));
   guests.sort((a, b) => a.sort - b.sort || a.id - b.id);
-  D = { events, people, ep, tasks, tp, guests, media, pmap, tmap };
+  D = { events, people, ep, tasks, tp, guests, media, bsec, bitem, pmap, tmap };
 }
 function summarize(list, today = todayVN()) {
   const s = { total: list.length, chua: 0, dang: 0, vuong: 0, xong: 0, overdue: 0, unassigned: 0, avg: 0 };
@@ -218,6 +218,68 @@ async function shrinkImage(file) {
   } catch { return file; }
 }
 
+/* ---------- dự trù kinh phí ---------- */
+const money = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
+const numStr = (n) => (n == null || n === '' ? '' : String(n).replace('.', ','));
+// "7.000.000", "7 000 000", "7tr", "1,5" → số
+function parseNum(v, isQty) {
+  let s = String(v ?? '').trim().toLowerCase().replace(/\s/g, '');
+  if (!s) return null;
+  let mul = 1;
+  if (/(tr|triệu|trieu)$/.test(s)) { mul = 1e6; s = s.replace(/(tr|triệu|trieu)$/, ''); }
+  else if (/(k|nghìn|nghin|ngàn)$/.test(s)) { mul = 1e3; s = s.replace(/(k|nghìn|nghin|ngàn)$/, ''); }
+  if (isQty || mul > 1) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) && n >= 0 ? n * mul : NaN;
+}
+const itemTotal = (it) => (Number(it.qty) || 0) * (Number(it.price) || 0);
+function budgetOf(eventId) {
+  const secs = D.bsec.filter((s) => s.event_id === eventId).sort((a, b) => a.sort - b.sort || a.id - b.id);
+  const out = secs.map((s) => {
+    const items = D.bitem.filter((i) => i.section_id === s.id).sort((a, b) => a.sort - b.sort || a.id - b.id);
+    return { ...s, items, total: items.reduce((x, i) => x + itemTotal(i), 0), actual: items.reduce((x, i) => x + (Number(i.actual) || 0), 0) };
+  });
+  return { secs: out, total: out.reduce((x, s) => x + s.total, 0), actual: out.reduce((x, s) => x + s.actual, 0), n: out.reduce((x, s) => x + s.items.length, 0) };
+}
+const itemFields = (it = {}, eventId) => `<div class="f2">
+  <label>Hạng mục *<input name="name" required value="${esc(it.name)}" placeholder="Ví dụ: Thuê loa đài"></label>
+  <label>Đơn vị tính<input name="unit" value="${esc(it.unit)}" placeholder="gói, phần, cái…"></label>
+  <label>Số lượng<input name="qty" inputmode="decimal" value="${esc(numStr(it.qty ?? 1))}"></label>
+  <label>Đơn giá (đồng)<input name="price" inputmode="numeric" value="${it.price != null ? esc(money(it.price)) : ''}" placeholder="Ví dụ: 350.000 hoặc 7tr"></label>
+  <label>Thực chi (đồng, nếu đã chi)<input name="actual" inputmode="numeric" value="${it.actual != null ? esc(money(it.actual)) : ''}"></label>
+  <label>Người phụ trách<select name="person_id"><option value="">— Chưa có —</option>${evPeople(eventId).map((p) => `<option value="${p.id}"${p.id === it.person_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
+  <label>Ghi chú<input name="note" value="${esc(it.note)}"></label>`;
+function budgetTab(id, q) {
+  const b = budgetOf(id); const editing = parseInt(q.get('sua') || '', 10) || 0; const editSec = parseInt(q.get('phan') || '', 10) || 0;
+  const back = `#/su-kien/${id}?tab=kinh-phi`;
+  const sections = b.secs.map((s, si) => {
+    const rows = s.items.map((it, i) => it.id === editing
+      ? `<tr><td colspan="7"><form data-act="edit-item" data-id="${it.id}" data-ev="${id}">${itemFields(it, id)}<div class="row"><button>Lưu</button><a class="small" href="${back}">Hủy</a></div></form></td></tr>`
+      : `<tr><td class="hide-m">${si + 1}.${i + 1}</td>
+        <td class="t">${esc(it.name)}${it.note ? `<div class="small mut">${esc(it.note)}</div>` : ''}${it.person_id && D.pmap.get(it.person_id) ? `<div class="small mut">Phụ trách: ${esc(D.pmap.get(it.person_id).name)}</div>` : ''}</td>
+        <td data-l="Số lượng" class="num">${numStr(Number(it.qty))} ${esc(it.unit || '')}</td>
+        <td data-l="Đơn giá" class="num">${money(it.price)}</td>
+        <td data-l="Thành tiền" class="num"><b>${money(itemTotal(it))}</b></td>
+        <td data-l="Thực chi" class="num">${it.actual != null ? money(it.actual) : '<span class="mut">—</span>'}</td>
+        <td class="act"><a class="btn sm ghost" href="${back}&sua=${it.id}">Sửa</a> <button class="sm danger" data-del-item="${it.id}">Xóa</button></td></tr>`).join('');
+    return `<div class="cat"><h3 class="sp">${si + 1}. ${esc(s.name)}</h3><span class="small">Cộng: <b>${money(s.total)} đ</b></span>
+        <button class="sm ghost" data-sec-move="${s.id}" data-dir="-1"${si === 0 ? ' disabled' : ''} title="Đưa lên">↑</button><button class="sm ghost" data-sec-move="${s.id}" data-dir="1"${si === b.secs.length - 1 ? ' disabled' : ''} title="Đưa xuống">↓</button>
+        <a class="btn sm ghost" href="${back}&phan=${s.id}">Đổi tên</a><button class="sm danger" data-del-sec="${s.id}">Xóa phần</button></div>
+      ${editSec === s.id ? `<form class="filters" data-act="rename-sec" data-id="${s.id}"><input name="name" required value="${esc(s.name)}" style="flex:1"><button class="sm">Lưu tên</button><a class="small" href="${back}">Hủy</a></form>` : ''}
+      <table class="tasks"><thead><tr><th class="hide-m" style="width:50px">#</th><th>Hạng mục</th><th class="num" style="width:120px">Số lượng</th><th class="num" style="width:120px">Đơn giá</th><th class="num" style="width:130px">Thành tiền</th><th class="num" style="width:120px">Thực chi</th><th style="width:110px"></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" class="mut">Chưa có hạng mục.</td></tr>'}
+      <tr class="sum"><td class="hide-m"></td><td colspan="3"><b>Cộng ${esc(s.name)}</b></td><td class="num"><b>${money(s.total)}</b></td><td class="num">${s.actual ? money(s.actual) : ''}</td><td></td></tr></tbody></table>
+      <details class="add"><summary>+ Thêm hạng mục vào "${esc(s.name)}"</summary><form data-act="add-item" data-id="${s.id}" data-ev="${id}">${itemFields({}, id)}<button>Thêm hạng mục</button></form></details>`;
+  }).join('');
+  return `<div class="stats">${stat('Tổng dự trù', money(b.total) + ' đ', 'green')}${stat('Đã chi', money(b.actual) + ' đ')}${stat('Còn lại so với dự trù', money(b.total - b.actual) + ' đ', b.actual > b.total ? 'red' : '')}${stat('Số hạng mục', b.n)}</div>
+    <div class="row"><span class="small mut sp">Thành tiền = số lượng × đơn giá. Nhập tiền có thể gõ 350.000, 350k hoặc 7tr.</span><button type="button" class="sm ghost" data-csv-budget="${id}">Tải bảng kinh phí (CSV)</button></div>
+    ${sections || '<p class="mut">Chưa có phần nào. Tạo phần đầu tiên bên dưới, ví dụ "Hậu cần, thiết bị".</p>'}
+    <form class="filters card" data-act="add-sec" data-id="${id}" style="margin-top:18px"><b>+ Thêm phần mới</b><input name="name" required placeholder="Ví dụ: Truyền thông, in ấn" style="flex:1;min-width:180px"><button class="sm">Thêm phần</button></form>
+    ${b.secs.length ? `<div class="card" style="margin-top:14px"><div class="row"><b class="sp">TỔNG CỘNG DỰ TRÙ</b><b style="font-size:20px;color:var(--g)">${money(b.total)} đồng</b></div>
+      ${b.secs.map((s, i) => `<div class="row small"><span class="sp">${i + 1}. ${esc(s.name)}</span><span>${money(s.total)} đ</span></div>`).join('')}</div>` : ''}`;
+}
+
 /* ---------- các trang ---------- */
 function vHome() {
   const today = todayVN();
@@ -281,6 +343,8 @@ function vEvent(id, q) {
         <div class="f2"><label>Họ tên<input name="new_name"></label><label>Loại<select name="kind">${sel({ 'ca-nhan': 'Cá nhân', nhom: 'Nhóm, bộ phận' }, 'ca-nhan')}</select></label>
         <label>Đơn vị, chức danh<input name="unit"></label></div>
         <button>Thêm vào sự kiện</button></form></details>`;
+  } else if (tab === 'kinh-phi') {
+    body = budgetTab(id, q);
   } else if (tab === 'thu-vien') {
     body = mediaTab(id, q);
   } else if (tab === 'khach') {
@@ -303,7 +367,7 @@ function vEvent(id, q) {
       <label>Địa điểm (mỗi dòng một địa điểm)<textarea name="locations">${esc(ev.locations)}</textarea></label><label>Mô tả<textarea name="description">${esc(ev.description)}</textarea></label>
       <label>Liên hệ<input name="contact" value="${esc(ev.contact)}"></label><button>Lưu thông tin</button></form>
       <details class="add" style="border-color:#e6b0aa"><summary style="color:var(--red)">Xóa sự kiện</summary><form data-act="del-event" data-id="${id}">
-        <p class="small">Xóa sự kiện sẽ xóa toàn bộ công việc, nhật ký, khách mời, ảnh và video của sự kiện (danh bạ nhân sự vẫn giữ). Không thể hoàn tác. Gõ đúng tên sự kiện để xác nhận:</p>
+        <p class="small">Xóa sự kiện sẽ xóa toàn bộ công việc, nhật ký, khách mời, kinh phí, ảnh và video của sự kiện (danh bạ nhân sự vẫn giữ). Không thể hoàn tác. Gõ đúng tên sự kiện để xác nhận:</p>
         <label><input name="confirm" placeholder="${esc(ev.name)}"></label><button class="danger">Xóa vĩnh viễn</button></form></details>`;
   }
   const T = (k, l) => `<a href="#/su-kien/${id}?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`;
@@ -314,7 +378,7 @@ function vEvent(id, q) {
       <button class="sm ghost" data-csv="${id}">Tải danh sách việc (CSV)</button></div>
     <div class="stats">${stat('Tiến độ chung', s.avg + '%', 'green', '', bar(s.avg))}${stat('Tổng công việc', s.total, '', L({ tt: '', nguoi: '' }))}${stat('Hoàn thành', s.xong, 'green', L({ tt: 'xong' }))}
       ${stat('Đang làm', s.dang, '', L({ tt: 'dang' }))}${stat('Vướng mắc', s.vuong, 'amber', L({ tt: 'vuong' }))}${stat('Quá hạn', s.overdue, 'red', L({ tt: 'qua-han' }))}${stat('Chưa phân công', s.unassigned, '', L({ nguoi: -1, tt: '' }))}</div>
-    <div class="tabs">${T('viec', 'Công việc')}${T('nhan-su', `Nhân sự (${people.length})`)}${T('khach', `Khách mời (${D.guests.filter((g) => g.event_id === id).length})`)}${T('thu-vien', `Thư viện (${D.media.filter((m) => m.event_id === id).length})`)}${T('tien-do', 'Tiến độ')}${T('thong-tin', 'Thông tin sự kiện')}</div>${body}
+    <div class="tabs">${T('viec', 'Công việc')}${T('nhan-su', `Nhân sự (${people.length})`)}${T('khach', `Khách mời (${D.guests.filter((g) => g.event_id === id).length})`)}${T('thu-vien', `Thư viện (${D.media.filter((m) => m.event_id === id).length})`)}${T('kinh-phi', 'Kinh phí')}${T('tien-do', 'Tiến độ')}${T('thong-tin', 'Thông tin sự kiện')}</div>${body}
     ${me() ? '' : '<p class="small mut" style="margin-top:20px">Mẹo: <a href="#/ten">đặt tên của bạn</a> để nhật ký tiến độ ghi rõ ai cập nhật.</p>'}`);
 }
 
@@ -431,6 +495,11 @@ async function setTaskPeople(taskId, eventId, pids) {
 }
 const guestData = (f) => ({ name: S(f, 'name'), org: nn(S(f, 'org')), phone: nn(normPhone(S(f, 'phone'))), title: nn(S(f, 'title')), grp: nn(S(f, 'grp')),
   status: S(f, 'status') || 'chua-moi', party: new FormData(f).get('party') === '1', inviter_id: parseInt(S(f, 'inviter_id'), 10) || null, note: nn(S(f, 'note')) });
+function itemData(f) {
+  const qty = parseNum(S(f, 'qty'), true), price = parseNum(S(f, 'price')), actual = parseNum(S(f, 'actual'));
+  if ([qty, price, actual].some((x) => Number.isNaN(x))) throw new Error('Số lượng, đơn giá hoặc thực chi chưa đúng dạng số.');
+  return { name: S(f, 'name'), unit: nn(S(f, 'unit')), qty: qty ?? 0, price: price ?? 0, actual, person_id: parseInt(S(f, 'person_id'), 10) || null, note: nn(S(f, 'note')) };
+}
 const log = (task_id, o) => api.insert('dala_task_logs', [{ task_id, author: nn(me()), ...o }]);
 
 const ACT = {
@@ -499,6 +568,25 @@ const ACT = {
     await api.update('dala_people', { id: +f.dataset.id }, { name: S(f, 'name'), kind: S(f, 'kind'), unit: nn(S(f, 'unit')), note: nn(S(f, 'note')) });
     return refresh(`#/nhan-su/${f.dataset.id}`, 'Đã lưu thông tin nhân sự.');
   },
+  async 'add-sec'(f) {
+    const eid = +f.dataset.id;
+    await api.insert('dala_budget_sections', [{ event_id: eid, name: S(f, 'name'), sort: Math.max(0, ...D.bsec.filter((s) => s.event_id === eid).map((s) => s.sort || 0)) + 1 }]);
+    return refresh(null, 'Đã thêm phần.');
+  },
+  async 'rename-sec'(f) {
+    const s = D.bsec.find((x) => x.id === +f.dataset.id);
+    await api.update('dala_budget_sections', { id: s.id }, { name: S(f, 'name') });
+    return refresh(`#/su-kien/${s.event_id}?tab=kinh-phi`, 'Đã đổi tên phần.');
+  },
+  async 'add-item'(f) {
+    const sid = +f.dataset.id;
+    await api.insert('dala_budget_items', [{ section_id: sid, ...itemData(f), sort: Math.max(0, ...D.bitem.filter((i) => i.section_id === sid).map((i) => i.sort || 0)) + 1 }]);
+    return refresh(null, 'Đã thêm hạng mục.');
+  },
+  async 'edit-item'(f) {
+    await api.update('dala_budget_items', { id: +f.dataset.id }, itemData(f));
+    return refresh(`#/su-kien/${f.dataset.ev}?tab=kinh-phi`, 'Đã lưu hạng mục.');
+  },
   async upload(f) {
     const eid = +f.dataset.id; const files = [...f.querySelector('input[type=file]').files];
     const st = f.querySelector('.up-status'); const taskId = parseInt(S(f, 'task_id'), 10) || null; const caption = nn(S(f, 'caption'));
@@ -560,7 +648,7 @@ document.addEventListener('submit', async (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.matches('select[data-auto],input[data-auto]')) e.target.form.requestSubmit(); });
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-del-task],[data-del-person],[data-rm-person],[data-csv],[data-del-guest],[data-csv-guests],[data-del-media]'); if (!b || busy) return;
+  const b = e.target.closest('[data-del-task],[data-del-person],[data-rm-person],[data-csv],[data-del-guest],[data-csv-guests],[data-del-media],[data-del-item],[data-del-sec],[data-sec-move],[data-csv-budget]'); if (!b || busy) return;
   try {
     if (b.dataset.delTask) {
       const t = D.tmap.get(+b.dataset.delTask);
@@ -579,6 +667,31 @@ document.addEventListener('click', async (e) => {
       if (tids.length) await api.del('dala_task_people', { person_id: p.id, task_id: tids });
       await api.del('dala_event_people', { event_id: eid, person_id: p.id });
       await refresh(null, 'Đã bỏ nhân sự khỏi sự kiện.');
+    } else if (b.dataset.delItem) {
+      const it = D.bitem.find((x) => x.id === +b.dataset.delItem);
+      if (!confirm(`Xóa hạng mục "${it.name}"?`)) return;
+      busy = true; await api.del('dala_budget_items', { id: it.id }); await refresh(null, 'Đã xóa hạng mục.');
+    } else if (b.dataset.delSec) {
+      const s = D.bsec.find((x) => x.id === +b.dataset.delSec); const n = D.bitem.filter((i) => i.section_id === s.id).length;
+      if (!confirm(`Xóa phần "${s.name}"${n ? ` cùng ${n} hạng mục bên trong` : ''}?`)) return;
+      busy = true; await api.del('dala_budget_sections', { id: s.id }); await refresh(null, 'Đã xóa phần.');
+    } else if (b.dataset.secMove) {
+      const s = D.bsec.find((x) => x.id === +b.dataset.secMove);
+      const list = D.bsec.filter((x) => x.event_id === s.event_id).sort((a, c) => a.sort - c.sort || a.id - c.id);
+      const i = list.indexOf(s), j = i + Number(b.dataset.dir); if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]]; busy = true;
+      for (let k = 0; k < list.length; k++) if (list[k].sort !== k + 1) await api.update('dala_budget_sections', { id: list[k].id }, { sort: k + 1 });
+      await refresh(null);
+    } else if (b.dataset.csvBudget) {
+      const id = +b.dataset.csvBudget; const ev = D.events.find((x) => x.id === id); const bd = budgetOf(id);
+      const c = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [['STT', 'Hạng mục', 'Đơn vị tính', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Thực chi', 'Người phụ trách', 'Ghi chú'].map(c).join(',')];
+      bd.secs.forEach((s, si) => {
+        lines.push([si + 1, s.name.toUpperCase(), '', '', '', s.total, s.actual || '', '', ''].map(c).join(','));
+        s.items.forEach((it, i) => lines.push([`${si + 1}.${i + 1}`, it.name, it.unit, it.qty, it.price, itemTotal(it), it.actual ?? '', D.pmap.get(it.person_id)?.name, it.note].map(c).join(',')));
+      });
+      lines.push(['', 'TỔNG CỘNG', '', '', '', bd.total, bd.actual || '', '', ''].map(c).join(','));
+      download(lines, 'kinh-phi-' + slug(ev?.name));
     } else if (b.dataset.delMedia) {
       const m = D.media.find((x) => x.id === +b.dataset.delMedia);
       if (!confirm(`Xóa ${m.kind === 'video' ? 'video' : 'ảnh'} "${m.caption || m.name}"? Không thể hoàn tác.`)) return;

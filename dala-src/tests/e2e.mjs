@@ -104,8 +104,36 @@ await p.locator('.mcard').first().locator('button[data-del-media]').click(); awa
 ok(await p.locator('.mcard').count() === 1, 'Xóa ảnh');
 await p.goto(B + '#/cong-viec/6'); await p.waitForSelector('h1');
 ok(await p.locator('.mcard').count() === 1, 'Ảnh hiện trong trang công việc');
+// kinh phí
+await nav(p, '#/su-kien/1?tab=kinh-phi');
+const addSec = async (n) => { await p.fill('form[data-act=add-sec] input[name=name]', n); await p.click('form[data-act=add-sec] button'); await p.waitForSelector(`h3:has-text("${n}")`); };
+await addSec('Hậu cần'); await addSec('Quà tặng');
+const addItem = async (sec, name, qty, price) => {
+  const d = p.locator('details.add', { hasText: `Thêm hạng mục vào "${sec}"` }); await d.locator('summary').click();
+  const f = d.locator('form'); await f.locator('input[name=name]').fill(name); await f.locator('input[name=qty]').fill(qty); await f.locator('input[name=price]').fill(price);
+  await f.locator('button').click(); await p.waitForSelector(`td.t:has-text("${name}")`);
+};
+await addItem('Hậu cần', 'Thuê loa đài', '1', '7tr');
+await addItem('Hậu cần', 'Nước uống', '10', '120.000');
+await addItem('Quà tặng', 'Quà Tết', '1,5', '350k');
+const tot = async () => (await p.locator('.stat', { hasText: 'Tổng dự trù' }).locator('b').textContent()).trim();
+ok(await tot() === '8.725.000 đ', 'Tổng kinh phí = 7.000.000 + 1.200.000 + 525.000: ' + await tot());
+await p.locator('tr', { hasText: 'Nước uống' }).locator('a:has-text("Sửa")').click();
+const ei = p.locator('form[data-act=edit-item]'); await ei.waitFor(); await ei.locator('input[name=qty]').fill('20'); await ei.locator('input[name=actual]').fill('2.000.000'); await ei.locator('button').click();
+await p.waitForSelector('#flash:has-text("Đã lưu hạng mục")'); ok(await tot() === '9.925.000 đ', 'Sửa hạng mục, tổng cập nhật');
+ok((await p.locator('.stat', { hasText: 'Đã chi' }).locator('b').textContent()).trim() === '2.000.000 đ', 'Ghi thực chi');
+await p.locator('button[data-sec-move]').nth(1).click(); await p.waitForTimeout(400);
+ok((await p.locator('.cat h3').first().textContent()).includes('Quà tặng'), 'Đổi thứ tự phần');
+await p.locator('.cat', { hasText: 'Quà tặng' }).locator('a:has-text("Đổi tên")').click();
+await p.fill('form[data-act=rename-sec] input', 'Quà tặng, hoa'); await p.click('form[data-act=rename-sec] button'); await p.waitForSelector('h3:has-text("Quà tặng, hoa")');
+ok(true, 'Đổi tên phần');
+await p.screenshot({ path: `${OUT}/16-kinh-phi-1366.png`, fullPage: true });
+await p.locator('tr', { hasText: 'Thuê loa đài' }).locator('button[data-del-item]').click(); await p.waitForSelector('#flash:has-text("Đã xóa hạng mục")');
+ok(await tot() === '2.925.000 đ', 'Xóa hạng mục');
+await p.locator('.cat', { hasText: 'Quà tặng, hoa' }).locator('button[data-del-sec]').click(); await p.waitForSelector('#flash:has-text("Đã xóa phần")');
+ok(await tot() === '2.400.000 đ' && await p.locator('.cat').count() === 1, 'Xóa phần cùng hạng mục');
 const m = await page(390, 844);
-for (const [h, n] of [['#/', '7-trang-chu-390'], ['#/su-kien/1', '8-su-kien-390'], ['#/cong-viec/6', '9-cong-viec-390'], ['#/nhan-su', '10-nhan-su-390'], ['#/viec-theo-nguoi?nguoi=2', '11-viec-390'], ['#/su-kien/1?tab=khach', '14-khach-390'], ['#/su-kien/1?tab=thu-vien', '15-thu-vien-390']]) {
+for (const [h, n] of [['#/', '7-trang-chu-390'], ['#/su-kien/1', '8-su-kien-390'], ['#/cong-viec/6', '9-cong-viec-390'], ['#/nhan-su', '10-nhan-su-390'], ['#/viec-theo-nguoi?nguoi=2', '11-viec-390'], ['#/su-kien/1?tab=khach', '14-khach-390'], ['#/su-kien/1?tab=thu-vien', '15-thu-vien-390'], ['#/su-kien/1?tab=kinh-phi', '17-kinh-phi-390']]) {
   await nav(m, h); const over = await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   ok(!over, `Không tràn ngang trên điện thoại: ${h}`); await m.screenshot({ path: `${OUT}/${n}.png`, fullPage: n !== '8-su-kien-390' });
 }

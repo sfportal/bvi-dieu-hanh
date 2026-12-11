@@ -50,7 +50,8 @@ const remote = {
 
 // Bản giả lập trong localStorage, mô phỏng khóa ngoại xóa dây chuyền
 const CASCADE = {
-  dala_events: [['dala_tasks', 'event_id'], ['dala_event_people', 'event_id'], ['dala_guests', 'event_id'], ['dala_media', 'event_id']],
+  dala_events: [['dala_tasks', 'event_id'], ['dala_event_people', 'event_id'], ['dala_guests', 'event_id'], ['dala_media', 'event_id'], ['dala_budget_sections', 'event_id']],
+  dala_budget_sections: [['dala_budget_items', 'section_id']],
   dala_tasks: [['dala_task_people', 'task_id'], ['dala_task_logs', 'task_id']],
   dala_people: [['dala_task_people', 'person_id'], ['dala_event_people', 'person_id']],
 };
@@ -59,6 +60,7 @@ const DEF = {
   dala_events: { status: 'chuan-bi' }, dala_people: { kind: 'ca-nhan' },
   dala_tasks: { category: 'Khác', status: 'chua', progress: 0, priority: 'tb', sort: 0 },
   dala_guests: { status: 'chua-moi', party: false, sort: 0 },
+  dala_budget_sections: { sort: 0 }, dala_budget_items: { qty: 1, price: 0, actual: null, sort: 0 },
 };
 function mem() {
   const db = JSON.parse(localStorage.getItem('dala_demo') || '{}');
@@ -70,6 +72,7 @@ function mem() {
     const gone = tb(t).filter((r) => match(r, f)); db[t] = tb(t).filter((r) => !match(r, f));
     for (const [ct, col] of CASCADE[t] || []) if (gone.length) delRec(ct, { [col]: gone.map((g) => g.id) });
     if (t === 'dala_tasks') tb('dala_media').forEach((m) => { if (gone.some((x) => x.id === m.task_id)) m.task_id = null; });
+    if (t === 'dala_people') tb('dala_budget_items').forEach((m) => { if (gone.some((x) => x.id === m.person_id)) m.person_id = null; });
     if (t === 'dala_people') tb('dala_guests').forEach((g) => { if (gone.some((x) => x.id === g.inviter_id)) g.inviter_id = null; });
     return gone;
   };
