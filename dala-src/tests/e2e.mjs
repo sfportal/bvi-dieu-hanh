@@ -70,8 +70,42 @@ ok(await p.locator('td.t', { hasText: 'Lê Thị Mới' }).count() === 1, 'Thêm
 await p.screenshot({ path: `${OUT}/5-su-kien-nhan-su-1366.png`, fullPage: true });
 await nav(p, '#/su-kien/1?tab=tien-do'); await p.screenshot({ path: `${OUT}/6-tien-do-1366.png`, fullPage: true });
 await nav(p, '#/viec-theo-nguoi?nguoi=1'); ok(await p.locator('h2').count() >= 1, 'Việc theo người');
+// khách mời
+await nav(p, '#/su-kien/1?tab=khach');
+const ag = p.locator('form[data-act=add-guest]');
+await ag.locator('input[name=name]').fill('Trần Văn Khách'); await ag.locator('input[name=org]').fill('UBND xã Ea Knuếc'); await ag.locator('input[name=phone]').fill('0912 345 678');
+await ag.locator('button').click(); await p.waitForSelector('#flash:has-text("Đã thêm khách")');
+ok(await p.locator('tr', { hasText: 'Trần Văn Khách' }).locator('a[href^="tel:0912345678"]').count() === 1, 'Thêm khách mời có số điện thoại');
+await p.click('text=+ Dán nhiều khách từ Excel');
+await p.fill('form[data-act=paste-guests] textarea', 'Họ tên\tĐơn vị\tSĐT\nLê Thị Một\tHTX Dalab\t0987 654 321\nPhạm Văn Hai\tHiệp hội Sầu riêng\t\nNguyễn Ba; Khuyến nông tỉnh; 0901 000 111');
+await p.click('form[data-act=paste-guests] button'); await p.waitForSelector('#flash:has-text("3 khách")');
+ok(await p.locator('table.tasks tbody tr').count() === 4, 'Dán 3 khách từ Excel (bỏ dòng tiêu đề)');
+await p.locator('tr', { hasText: 'Lê Thị Một' }).locator('select[name=status]').selectOption('xac-nhan'); await p.waitForSelector('#flash:has-text("cập nhật khách")');
+await p.locator('tr', { hasText: 'Lê Thị Một' }).locator('input[name=party]').check(); await p.waitForTimeout(300);
+ok(await p.locator('.stat', { hasText: 'Xác nhận dự' }).locator('b').textContent() === '1', 'Đổi trạng thái mời');
+ok(await p.locator('.stat', { hasText: 'Dự tiệc' }).locator('b').textContent() === '1', 'Đánh dấu dự tiệc');
+ok(await p.locator('.stat', { hasText: 'Thiếu số' }).locator('b').textContent() === '1', 'Đếm khách thiếu số điện thoại');
+await p.locator('tr', { hasText: 'Phạm Văn Hai' }).locator('a:has-text("Sửa")').click();
+const eg = p.locator('form[data-act=edit-guest]'); await eg.waitFor(); await eg.locator('input[name=phone]').fill('0933 222 111'); await eg.locator('button').click();
+await p.waitForSelector('#flash:has-text("Đã lưu khách")'); ok(await p.locator('a[href="tel:0933222111"]').count() === 1, 'Sửa khách mời');
+await p.locator('tr', { hasText: 'Nguyễn Ba' }).locator('button[data-del-guest]').click(); await p.waitForSelector('#flash:has-text("Đã xóa")');
+ok(await p.locator('td.t', { hasText: 'Nguyễn Ba' }).count() === 0, 'Xóa khách mời');
+await p.screenshot({ path: `${OUT}/12-khach-moi-1366.png`, fullPage: true });
+// thư viện
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+await nav(p, '#/su-kien/1?tab=thu-vien');
+await p.setInputFiles('form[data-act=upload] input[type=file]', [{ name: 'hoi-truong.png', mimeType: 'image/png', buffer: png }, { name: 'ban-ghe.png', mimeType: 'image/png', buffer: png }]);
+await p.selectOption('form[data-act=upload] select[name=task_id]', { label: 'Khảo sát địa điểm tổ chức chương trình' });
+await p.fill('form[data-act=upload] input[name=caption]', 'Ảnh khảo sát');
+await p.click('form[data-act=upload] button'); await p.waitForSelector('#flash:has-text("Đã tải lên 2/2")');
+ok(await p.locator('.mcard').count() === 2, 'Tải 2 ảnh lên thư viện');
+await p.screenshot({ path: `${OUT}/13-thu-vien-1366.png`, fullPage: true });
+await p.locator('.mcard').first().locator('button[data-del-media]').click(); await p.waitForSelector('#flash:has-text("Đã xóa file")');
+ok(await p.locator('.mcard').count() === 1, 'Xóa ảnh');
+await p.goto(B + '#/cong-viec/6'); await p.waitForSelector('h1');
+ok(await p.locator('.mcard').count() === 1, 'Ảnh hiện trong trang công việc');
 const m = await page(390, 844);
-for (const [h, n] of [['#/', '7-trang-chu-390'], ['#/su-kien/1', '8-su-kien-390'], ['#/cong-viec/6', '9-cong-viec-390'], ['#/nhan-su', '10-nhan-su-390'], ['#/viec-theo-nguoi?nguoi=2', '11-viec-390']]) {
+for (const [h, n] of [['#/', '7-trang-chu-390'], ['#/su-kien/1', '8-su-kien-390'], ['#/cong-viec/6', '9-cong-viec-390'], ['#/nhan-su', '10-nhan-su-390'], ['#/viec-theo-nguoi?nguoi=2', '11-viec-390'], ['#/su-kien/1?tab=khach', '14-khach-390'], ['#/su-kien/1?tab=thu-vien', '15-thu-vien-390']]) {
   await nav(m, h); const over = await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   ok(!over, `Không tràn ngang trên điện thoại: ${h}`); await m.screenshot({ path: `${OUT}/${n}.png`, fullPage: n !== '8-su-kien-390' });
 }

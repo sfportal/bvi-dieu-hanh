@@ -182,3 +182,5 @@ Trang công khai, **không cần đăng nhập**: https://sfportal.github.io/bvi
 - Dữ liệu: bảng `dala_events`, `dala_people`, `dala_event_people`, `dala_tasks`, `dala_task_people`, `dala_task_logs` (SQL ở `supabase/dala_su_kien.sql`, dữ liệu mẫu sự kiện Ea Knuếc ở `supabase/dala_seed_ea_knuec.sql`). Vai trò `anon` được đọc, ghi, xóa **chỉ các bảng này**; trang gọi thẳng REST bằng khóa publishable.
 - Mỗi lần sửa, xóa, bản cũ tự lưu vào `dala_history` (anon không đọc được). Khôi phục: owner xem `old_row` trong Supabase rồi chèn lại.
 - Vì trang công khai, không ghi số điện thoại, email nhân sự.
+- **Khách mời** (tab Khách mời): bảng `dala_guests` (họ tên, đơn vị, số điện thoại, chức vụ, nhóm, trạng thái mời, dự tiệc, người mời). Số điện thoại khách **hiện công khai** theo lựa chọn của Quý khách ngày 11/12/2026. Dán nhiều dòng từ Excel (Họ tên · Đơn vị · SĐT), tải CSV. SQL: `supabase/dala_khach_moi.sql`.
+- **Thư viện ảnh, video** (tab Thư viện, và trong trang từng công việc): file ở bucket công khai `dala-media` (tối đa 50 MB/file, ảnh lớn tự thu nhỏ còn 2560px), thông tin ở `dala_media` (gắn sự kiện, tùy chọn gắn công việc). SQL: `supabase/dala_thu_vien.sql`.

@@ -14,7 +14,25 @@ async function req(method, path, body) {
   if (!r.ok) { let m = ''; try { m = (await r.json()).message; } catch {} throw new Error(m || 'Lỗi máy chủ ' + r.status); }
   return r.status === 204 ? [] : r.json();
 }
+const ST = 'https://pkckduidwfcncipwzdxa.supabase.co/storage/v1/object/';
+const BUCKET = 'dala-media';
 const remote = {
+  publicUrl: (path) => ST + 'public/' + BUCKET + '/' + path.split('/').map(enc).join('/'),
+  upload: (path, file, onProgress) => new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', ST + BUCKET + '/' + path.split('/').map(enc).join('/'));
+    x.setRequestHeader('apikey', KEY); x.setRequestHeader('Authorization', 'Bearer ' + KEY);
+    x.setRequestHeader('Content-Type', file.type || 'application/octet-stream'); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
+    x.onload = () => { if (x.status < 300) resolve(); else { let m = ''; try { m = JSON.parse(x.responseText).message; } catch {} reject(new Error(/exceed|too large|size/i.test(m) ? 'File vượt quá 50 MB' : m || 'Lỗi tải lên ' + x.status)); } };
+    x.onerror = () => reject(new Error('Mất kết nối khi tải lên'));
+    x.send(file);
+  }),
+  removeFiles: async (paths) => {
+    if (!paths.length) return;
+    const r = await fetch(ST + BUCKET, { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths }) });
+    if (!r.ok) throw new Error('Không xóa được file (' + r.status + ')');
+  },
   async all(t, order = 'id') {
     const out = []; let from = 0;
     for (;;) { // PostgREST giới hạn 1000 dòng mỗi lần
@@ -32,7 +50,7 @@ const remote = {
 
 // Bản giả lập trong localStorage, mô phỏng khóa ngoại xóa dây chuyền
 const CASCADE = {
-  dala_events: [['dala_tasks', 'event_id'], ['dala_event_people', 'event_id']],
+  dala_events: [['dala_tasks', 'event_id'], ['dala_event_people', 'event_id'], ['dala_guests', 'event_id'], ['dala_media', 'event_id']],
   dala_tasks: [['dala_task_people', 'task_id'], ['dala_task_logs', 'task_id']],
   dala_people: [['dala_task_people', 'person_id'], ['dala_event_people', 'person_id']],
 };
@@ -40,6 +58,7 @@ const KEYS = { dala_event_people: ['event_id', 'person_id'], dala_task_people: [
 const DEF = {
   dala_events: { status: 'chuan-bi' }, dala_people: { kind: 'ca-nhan' },
   dala_tasks: { category: 'Khác', status: 'chua', progress: 0, priority: 'tb', sort: 0 },
+  dala_guests: { status: 'chua-moi', party: false, sort: 0 },
 };
 function mem() {
   const db = JSON.parse(localStorage.getItem('dala_demo') || '{}');
@@ -50,9 +69,15 @@ function mem() {
   const delRec = (t, f) => {
     const gone = tb(t).filter((r) => match(r, f)); db[t] = tb(t).filter((r) => !match(r, f));
     for (const [ct, col] of CASCADE[t] || []) if (gone.length) delRec(ct, { [col]: gone.map((g) => g.id) });
+    if (t === 'dala_tasks') tb('dala_media').forEach((m) => { if (gone.some((x) => x.id === m.task_id)) m.task_id = null; });
+    if (t === 'dala_people') tb('dala_guests').forEach((g) => { if (gone.some((x) => x.id === g.inviter_id)) g.inviter_id = null; });
     return gone;
   };
+  const files = (window.__dalaFiles ||= new Map());
   return {
+    publicUrl: (path) => files.get(path) || '',
+    async upload(path, file, onProgress) { onProgress && onProgress(1); files.set(path, URL.createObjectURL(file)); },
+    async removeFiles(paths) { paths.forEach((p) => files.delete(p)); },
     async all(t, o = 'id') { return [...tb(t)].sort(sorter(o)); },
     async where(t, f, o = 'id') { return tb(t).filter((r) => match(r, f)).sort(sorter(o)); },
     async insert(t, rows) {
@@ -60,6 +85,7 @@ function mem() {
         const x = { ...(DEF[t] || {}), ...r };
         if (!KEYS[t] && x.id == null) x.id = (db['seq_' + t] = (db['seq_' + t] || Math.max(0, ...tb(t).map((y) => y.id))) + 1);
         if (t === 'dala_task_logs' && !x.at) x.at = new Date().toISOString();
+        if (t !== 'dala_task_logs' && !KEYS[t] && !x.created_at) x.created_at = new Date().toISOString();
         if (KEYS[t] && tb(t).some((y) => KEYS[t].every((k) => String(y[k]) === String(x[k])))) throw new Error('Trùng khóa');
         tb(t).push(x); return x;
       });

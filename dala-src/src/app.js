@@ -3,6 +3,10 @@ import { api, DEMO } from './api.js';
 /* ---------- tiện ích ---------- */
 const STATUS = { chua: ['Chưa bắt đầu', 's-chua'], dang: ['Đang làm', 's-dang'], vuong: ['Vướng mắc', 's-vuong'], xong: ['Hoàn thành', 's-xong'] };
 const PRIORITY = { cao: 'Cao', tb: 'Bình thường', thap: 'Thấp' };
+const G_STATUS = { 'chua-moi': ['Chưa mời', 's-chua'], 'da-moi': ['Đã mời', 's-dang'], 'xac-nhan': ['Xác nhận dự', 's-xong'], 'tu-choi': ['Không dự', 's-vuong'] };
+const G_GROUPS = ['Đại biểu, lãnh đạo', 'Doanh nghiệp, đối tác', 'Hợp tác xã', 'Người dân', 'Báo chí', 'Nội bộ'];
+const telHref = (p) => 'tel:' + String(p || '').replace(/[^0-9+]/g, '');
+const normPhone = (p) => String(p || '').replace(/[^0-9+ .]/g, '').trim();
 const EV_STATUS = { 'chuan-bi': 'Đang chuẩn bị', 'dang-dien-ra': 'Đang diễn ra', 'da-xong': 'Đã kết thúc', huy: 'Đã hủy' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const todayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -21,9 +25,9 @@ const app = document.getElementById('app');
 /* ---------- dữ liệu ---------- */
 let D = null; // {events, people, ep, tasks, tp}
 async function load() {
-  const [events, people, ep, tasks, tp] = await Promise.all([
+  const [events, people, ep, tasks, tp, guests, media] = await Promise.all([
     api.all('dala_events', 'date.asc'), api.all('dala_people', 'name.asc'), api.all('dala_event_people', 'event_id.asc'),
-    api.all('dala_tasks', 'sort.asc'), api.all('dala_task_people', 'task_id.asc'),
+    api.all('dala_tasks', 'sort.asc'), api.all('dala_task_people', 'task_id.asc'), api.all('dala_guests', 'sort.asc'), api.all('dala_media', 'created_at.desc'),
   ]);
   const pmap = new Map(people.map((p) => [p.id, p]));
   tasks.forEach((t) => { t.people = []; });
@@ -31,7 +35,8 @@ async function load() {
   tp.forEach((r) => { const t = tmap.get(r.task_id), p = pmap.get(r.person_id); if (t && p) t.people.push(p); });
   tasks.forEach((t) => t.people.sort((a, b) => a.name.localeCompare(b.name, 'vi')));
   people.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'vi') : a.kind === 'nhom' ? 1 : -1));
-  D = { events, people, ep, tasks, tp, pmap, tmap };
+  guests.sort((a, b) => a.sort - b.sort || a.id - b.id);
+  D = { events, people, ep, tasks, tp, guests, media, pmap, tmap };
 }
 function summarize(list, today = todayVN()) {
   const s = { total: list.length, chua: 0, dang: 0, vuong: 0, xong: 0, overdue: 0, unassigned: 0, avg: 0 };
@@ -110,6 +115,109 @@ const taskFields = (t, cats) => `<div class="f2">
   <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
   <label>Yêu cầu, chi tiết<textarea name="detail">${esc(t.detail)}</textarea></label>`;
 
+/* ---------- khách mời ---------- */
+const guestFields = (g = {}, eventId) => `<div class="f2">
+  <label>Họ tên *<input name="name" required value="${esc(g.name)}"></label>
+  <label>Đơn vị công tác<input name="org" value="${esc(g.org)}"></label>
+  <label>Số điện thoại<input name="phone" inputmode="tel" value="${esc(g.phone)}"></label>
+  <label>Chức vụ<input name="title" value="${esc(g.title)}"></label>
+  <label>Nhóm khách<input name="grp" list="grps" value="${esc(g.grp)}" placeholder="Đại biểu, doanh nghiệp…"></label>
+  <label>Trạng thái mời<select name="status">${sel(G_STATUS, g.status || 'chua-moi')}</select></label>
+  <label>Người phụ trách mời<select name="inviter_id"><option value="">— Chưa có —</option>${evPeople(eventId).map((p) => `<option value="${p.id}"${p.id === g.inviter_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:22px;color:var(--ink)"><input type="checkbox" name="party" value="1"${g.party ? ' checked' : ''}> Dự tiệc</label></div>
+  <datalist id="grps">${[...new Set([...G_GROUPS, ...D.guests.map((x) => x.grp).filter(Boolean)])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+  <label>Ghi chú<textarea name="note">${esc(g.note)}</textarea></label>`;
+
+function guestTab(id, q) {
+  const all = D.guests.filter((g) => g.event_id === id);
+  const fS = q.get('gt') || '', fG = q.get('nhom') || '', fQ = (q.get('q') || '').trim().toLowerCase();
+  const list = all.filter((g) => (!fS || (fS === 'tiec' ? g.party : fS === 'thieu-sdt' ? !g.phone : g.status === fS)) && (!fG || g.grp === fG)
+    && (!fQ || [g.name, g.org, g.phone, g.title].join(' ').toLowerCase().includes(fQ)));
+  const n = (f) => all.filter(f).length;
+  const L = (o) => link(`su-kien/${id}`, { tab: 'khach', gt: fS, nhom: fG, q: fQ, ...o });
+  const grps = [...new Set(all.map((g) => g.grp).filter(Boolean))];
+  const rows = list.map((g, i) => `<tr><td class="hide-m">${i + 1}</td>
+    <td class="t"><a href="#/khach-moi/${g.id}">${esc(g.name)}</a>${g.title ? `<div class="small mut">${esc(g.title)}</div>` : ''}</td>
+    <td data-l="Đơn vị">${esc(g.org)}${g.grp ? `<div class="small mut">${esc(g.grp)}</div>` : ''}</td>
+    <td data-l="Điện thoại">${g.phone ? `<a href="${telHref(g.phone)}">${esc(g.phone)}</a>` : '<span class="mut small">Chưa có</span>'}</td>
+    <td data-l="Mời"><form class="quick" data-act="guest-quick" data-id="${g.id}"><select name="status" data-auto aria-label="Trạng thái mời">${sel(G_STATUS, g.status)}</select>
+      <label class="small" style="display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" name="party" value="1" data-auto${g.party ? ' checked' : ''}> Tiệc</label></form>
+      ${g.inviter_id && D.pmap.get(g.inviter_id) ? `<div class="small mut">Mời: ${esc(D.pmap.get(g.inviter_id).name)}</div>` : ''}</td>
+    <td class="act"><a class="btn sm ghost" href="#/khach-moi/${g.id}">Sửa</a> <button class="sm danger" data-del-guest="${g.id}">Xóa</button></td></tr>`).join('');
+  return `<div class="stats">${stat('Tổng khách', all.length, '', L({ gt: '' }))}${stat('Chưa mời', n((g) => g.status === 'chua-moi'), '', L({ gt: 'chua-moi' }))}${stat('Đã mời', n((g) => g.status === 'da-moi'), '', L({ gt: 'da-moi' }))}
+    ${stat('Xác nhận dự', n((g) => g.status === 'xac-nhan'), 'green', L({ gt: 'xac-nhan' }))}${stat('Không dự', n((g) => g.status === 'tu-choi'), 'amber', L({ gt: 'tu-choi' }))}${stat('Dự tiệc', n((g) => g.party), 'green', L({ gt: 'tiec' }))}${stat('Thiếu số điện thoại', n((g) => !g.phone), 'red', L({ gt: 'thieu-sdt' }))}</div>
+    <form class="filters" data-act="gfilter" data-id="${id}">
+      <select name="gt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${sel(G_STATUS, fS)}<option value="tiec"${fS === 'tiec' ? ' selected' : ''}>Dự tiệc</option><option value="thieu-sdt"${fS === 'thieu-sdt' ? ' selected' : ''}>Thiếu số điện thoại</option></select>
+      ${grps.length ? `<select name="nhom" aria-label="Lọc nhóm"><option value="">Mọi nhóm</option>${grps.map((x) => `<option${x === fG ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+      <input name="q" value="${esc(fQ)}" placeholder="Tìm tên, đơn vị, số…"><button class="sm">Lọc</button>
+      ${fS || fG || fQ ? `<a class="small" href="#/su-kien/${id}?tab=khach">Bỏ lọc</a>` : ''}<span class="sp"></span>
+      <button type="button" class="sm ghost" data-csv-guests="${id}">Tải danh sách (CSV)</button></form>
+    <details class="add"${all.length ? '' : ' open'}><summary>+ Thêm khách mời</summary><form data-act="add-guest" data-id="${id}">${guestFields({}, id)}<button>Thêm khách</button></form></details>
+    <details class="add"><summary>+ Dán nhiều khách từ Excel</summary><form data-act="paste-guests" data-id="${id}">
+      <p class="small mut" style="margin-top:0">Chép các cột theo thứ tự <b>Họ tên · Đơn vị công tác · Số điện thoại</b> (có thể thêm Chức vụ · Nhóm) từ Excel rồi dán vào đây, mỗi khách một dòng. Không dùng Excel thì ngăn các cột bằng dấu chấm phẩy.</p>
+      <textarea name="rows" style="min-height:120px" placeholder="Nguyễn Văn A; UBND xã Ea Knuếc; 0912 345 678"></textarea>
+      <div class="row"><label style="margin:0">Trạng thái<select name="status">${sel(G_STATUS, 'da-moi')}</select></label><span class="sp"></span><button>Thêm vào danh sách</button></div></form></details>
+    <table class="tasks"><thead><tr><th class="hide-m" style="width:40px">#</th><th>Họ tên</th><th>Đơn vị công tác</th><th style="width:140px">Điện thoại</th><th style="width:230px">Trạng thái mời</th><th style="width:110px"></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="6" class="mut">${all.length ? 'Không có khách khớp bộ lọc.' : 'Chưa có khách mời.'}</td></tr>`}</tbody></table>
+    <p class="small mut">Danh sách công khai: ai có link cũng xem được tên, đơn vị và số điện thoại.</p>`;
+}
+
+function vGuest(id) {
+  const g = D.guests.find((x) => x.id === id);
+  if (!g) return shell('su-kien', '<p>Không tìm thấy khách mời. <a href="#/">Về danh sách</a></p>');
+  const ev = D.events.find((e) => e.id === g.event_id);
+  return shell('su-kien', `<div class="small"><a href="#/su-kien/${g.event_id}?tab=khach">← Khách mời · ${esc(ev?.name)}</a></div>
+    <div class="row"><h1 class="sp">${esc(g.name)}</h1><button class="sm danger" data-del-guest="${g.id}">Xóa khách</button></div>
+    <div class="row" style="margin-bottom:12px"><span class="badge ${G_STATUS[g.status][1]}">${G_STATUS[g.status][0]}</span>${g.party ? '<span class="badge s-xong">Dự tiệc</span>' : ''}
+      ${g.phone ? `<a href="${telHref(g.phone)}">📞 ${esc(g.phone)}</a>` : ''}</div>
+    <form class="card" data-act="edit-guest" data-id="${g.id}">${guestFields(g, g.event_id)}<button>Lưu</button></form>`);
+}
+
+/* ---------- thư viện ảnh, video ---------- */
+const MAX_MB = 50;
+const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+function uploadForm(eventId, taskId) {
+  const tasks = evTasks(eventId);
+  return `<details class="add"${taskId ? '' : ' open'}><summary>+ Tải ảnh, video lên</summary><form data-act="upload" data-id="${eventId}">
+    <label>Chọn file (chọn được nhiều; ảnh tự thu nhỏ, video tối đa ${MAX_MB} MB/file)<input type="file" name="files" accept="image/*,video/*" multiple required></label>
+    <div class="f2"><label>Thuộc công việc<select name="task_id"><option value="">— Ảnh chung của sự kiện —</option>${tasks.map((t) => `<option value="${t.id}"${t.id === taskId ? ' selected' : ''}>${esc(t.title)}</option>`).join('')}</select></label>
+    <label>Mô tả ngắn<input name="caption" placeholder="Ví dụ: Khảo sát hội trường sáng 10/12"></label></div>
+    <div class="row"><button>Tải lên</button><span class="small mut up-status"></span></div></form></details>`;
+}
+function mediaGrid(list, { showTask = true } = {}) {
+  if (!list.length) return '<p class="mut">Chưa có ảnh, video nào.</p>';
+  return `<div class="media">${list.map((m) => {
+    const url = api.publicUrl(m.path); const t = m.task_id && D.tmap.get(m.task_id);
+    return `<figure class="mcard">${m.kind === 'video' ? `<video src="${esc(url)}" controls preload="metadata" playsinline></video>` : `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(m.caption || m.name)}" loading="lazy"></a>`}
+      <figcaption>${m.caption ? `<div>${esc(m.caption)}</div>` : ''}${showTask && t ? `<a class="small" href="#/cong-viec/${t.id}">${esc(t.title)}</a>` : ''}
+      <div class="small mut">${fmtTime(m.created_at)}${m.uploader ? ' · ' + esc(m.uploader) : ''}${m.size ? ' · ' + fmtSize(m.size) : ''}</div>
+      <div class="row" style="gap:6px;margin-top:4px"><a class="btn sm ghost" href="${esc(url)}" download="${esc(m.name || '')}" target="_blank" rel="noopener">Tải về</a><button class="sm danger" data-del-media="${m.id}">Xóa</button></div></figcaption></figure>`;
+  }).join('')}</div>`;
+}
+function mediaTab(id, q) {
+  const all = D.media.filter((m) => m.event_id === id);
+  const k = q.get('loai') || '', tk = q.get('viec') || '';
+  const list = all.filter((m) => (!k || m.kind === k) && (!tk || (tk === 'chung' ? !m.task_id : String(m.task_id) === tk)));
+  const usedTasks = [...new Set(all.map((m) => m.task_id).filter(Boolean))].map((x) => D.tmap.get(x)).filter(Boolean);
+  return `${uploadForm(id)}
+    <form class="filters" data-act="mfilter" data-id="${id}">
+      <select name="loai" aria-label="Loại"><option value="">Ảnh và video (${all.length})</option><option value="image"${k === 'image' ? ' selected' : ''}>Ảnh (${all.filter((m) => m.kind === 'image').length})</option><option value="video"${k === 'video' ? ' selected' : ''}>Video (${all.filter((m) => m.kind === 'video').length})</option></select>
+      <select name="viec" aria-label="Công việc"><option value="">Mọi công việc</option><option value="chung"${tk === 'chung' ? ' selected' : ''}>Ảnh chung của sự kiện</option>${usedTasks.map((t) => `<option value="${t.id}"${String(t.id) === tk ? ' selected' : ''}>${esc(t.title)}</option>`).join('')}</select>
+      <button class="sm">Lọc</button>${k || tk ? `<a class="small" href="#/su-kien/${id}?tab=thu-vien">Bỏ lọc</a>` : ''}</form>
+    ${mediaGrid(list)}<p class="small mut">Thư viện công khai: ai có link cũng xem, tải về và xóa được.</p>`;
+}
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 1.5 * 1048576) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+
 /* ---------- các trang ---------- */
 function vHome() {
   const today = todayVN();
@@ -173,6 +281,10 @@ function vEvent(id, q) {
         <div class="f2"><label>Họ tên<input name="new_name"></label><label>Loại<select name="kind">${sel({ 'ca-nhan': 'Cá nhân', nhom: 'Nhóm, bộ phận' }, 'ca-nhan')}</select></label>
         <label>Đơn vị, chức danh<input name="unit"></label></div>
         <button>Thêm vào sự kiện</button></form></details>`;
+  } else if (tab === 'thu-vien') {
+    body = mediaTab(id, q);
+  } else if (tab === 'khach') {
+    body = guestTab(id, q);
   } else if (tab === 'tien-do') {
     const open = tasks.filter((t) => t.status !== 'xong');
     const buckets = [['Quá hạn', open.filter((t) => late(t, today))], ['Hôm nay', open.filter((t) => t.deadline === today)],
@@ -191,7 +303,7 @@ function vEvent(id, q) {
       <label>Địa điểm (mỗi dòng một địa điểm)<textarea name="locations">${esc(ev.locations)}</textarea></label><label>Mô tả<textarea name="description">${esc(ev.description)}</textarea></label>
       <label>Liên hệ<input name="contact" value="${esc(ev.contact)}"></label><button>Lưu thông tin</button></form>
       <details class="add" style="border-color:#e6b0aa"><summary style="color:var(--red)">Xóa sự kiện</summary><form data-act="del-event" data-id="${id}">
-        <p class="small">Xóa sự kiện sẽ xóa toàn bộ công việc và nhật ký của sự kiện (danh bạ nhân sự vẫn giữ). Không thể hoàn tác. Gõ đúng tên sự kiện để xác nhận:</p>
+        <p class="small">Xóa sự kiện sẽ xóa toàn bộ công việc, nhật ký, khách mời, ảnh và video của sự kiện (danh bạ nhân sự vẫn giữ). Không thể hoàn tác. Gõ đúng tên sự kiện để xác nhận:</p>
         <label><input name="confirm" placeholder="${esc(ev.name)}"></label><button class="danger">Xóa vĩnh viễn</button></form></details>`;
   }
   const T = (k, l) => `<a href="#/su-kien/${id}?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`;
@@ -202,7 +314,7 @@ function vEvent(id, q) {
       <button class="sm ghost" data-csv="${id}">Tải danh sách việc (CSV)</button></div>
     <div class="stats">${stat('Tiến độ chung', s.avg + '%', 'green', '', bar(s.avg))}${stat('Tổng công việc', s.total, '', L({ tt: '', nguoi: '' }))}${stat('Hoàn thành', s.xong, 'green', L({ tt: 'xong' }))}
       ${stat('Đang làm', s.dang, '', L({ tt: 'dang' }))}${stat('Vướng mắc', s.vuong, 'amber', L({ tt: 'vuong' }))}${stat('Quá hạn', s.overdue, 'red', L({ tt: 'qua-han' }))}${stat('Chưa phân công', s.unassigned, '', L({ nguoi: -1, tt: '' }))}</div>
-    <div class="tabs">${T('viec', 'Công việc')}${T('nhan-su', `Nhân sự (${people.length})`)}${T('tien-do', 'Tiến độ')}${T('thong-tin', 'Thông tin sự kiện')}</div>${body}
+    <div class="tabs">${T('viec', 'Công việc')}${T('nhan-su', `Nhân sự (${people.length})`)}${T('khach', `Khách mời (${D.guests.filter((g) => g.event_id === id).length})`)}${T('thu-vien', `Thư viện (${D.media.filter((m) => m.event_id === id).length})`)}${T('tien-do', 'Tiến độ')}${T('thong-tin', 'Thông tin sự kiện')}</div>${body}
     ${me() ? '' : '<p class="small mut" style="margin-top:20px">Mẹo: <a href="#/ten">đặt tên của bạn</a> để nhật ký tiến độ ghi rõ ai cập nhật.</p>'}`);
 }
 
@@ -228,7 +340,8 @@ async function vTask(id, q) {
           ${g.status ? `<div class="small"><span class="badge ${STATUS[g.status]?.[1] || ''}">${STATUS[g.status]?.[0] || ''}</span> ${g.progress ?? ''}%</div>` : ''}${g.note ? `<div style="white-space:pre-line">${esc(g.note)}</div>` : ''}</div>`).join('') || '<p class="mut small">Chưa có.</p>'}</div>
       <div class="card" id="sua"><h3>Sửa công việc và phân công</h3><form data-act="edit-task" data-id="${id}">${taskFields(t, cats)}
         <div class="small mut">Người phụ trách</div>${peopleChecks(t.event_id, new Set(t.people.map((x) => x.id)))}<button>Lưu thay đổi</button></form>
-        <button class="danger sm" style="margin-top:16px" data-del-task="${id}">Xóa công việc</button></div></div>`);
+        <button class="danger sm" style="margin-top:16px" data-del-task="${id}">Xóa công việc</button></div></div>
+    <h2>Ảnh, video của việc này</h2>${uploadForm(t.event_id, id)}${mediaGrid(D.media.filter((m) => m.task_id === id), { showTask: false })}`);
 }
 
 function vPeople() {
@@ -291,6 +404,7 @@ async function render() {
     if (a === 'su-kien' && id) html = vEvent(id, q);
     else if (a === 'cong-viec' && id) html = await vTask(id, q);
     else if (a === 'nhan-su' && id) html = vPerson(id, q);
+    else if (a === 'khach-moi' && id) html = vGuest(id);
     else if (a === 'nhan-su') html = vPeople();
     else if (a === 'viec-theo-nguoi') html = vByPerson(q);
     else if (a === 'ten') html = vName();
@@ -315,6 +429,8 @@ async function setTaskPeople(taskId, eventId, pids) {
   const add = pids.filter((p) => !inEv.has(p));
   if (add.length) await api.insert('dala_event_people', add.map((p) => ({ event_id: eventId, person_id: p })));
 }
+const guestData = (f) => ({ name: S(f, 'name'), org: nn(S(f, 'org')), phone: nn(normPhone(S(f, 'phone'))), title: nn(S(f, 'title')), grp: nn(S(f, 'grp')),
+  status: S(f, 'status') || 'chua-moi', party: new FormData(f).get('party') === '1', inviter_id: parseInt(S(f, 'inviter_id'), 10) || null, note: nn(S(f, 'note')) });
 const log = (task_id, o) => api.insert('dala_task_logs', [{ task_id, author: nn(me()), ...o }]);
 
 const ACT = {
@@ -343,6 +459,7 @@ const ACT = {
   async 'del-event'(f) {
     const ev = D.events.find((e) => e.id === +f.dataset.id);
     if (S(f, 'confirm') !== ev.name) return refresh(null, 'Chưa xóa: tên xác nhận chưa đúng.');
+    await api.removeFiles(D.media.filter((m) => m.event_id === ev.id).map((m) => m.path));
     await api.del('dala_events', { id: ev.id });
     return refresh('#/', 'Đã xóa sự kiện.');
   },
@@ -382,6 +499,54 @@ const ACT = {
     await api.update('dala_people', { id: +f.dataset.id }, { name: S(f, 'name'), kind: S(f, 'kind'), unit: nn(S(f, 'unit')), note: nn(S(f, 'note')) });
     return refresh(`#/nhan-su/${f.dataset.id}`, 'Đã lưu thông tin nhân sự.');
   },
+  async upload(f) {
+    const eid = +f.dataset.id; const files = [...f.querySelector('input[type=file]').files];
+    const st = f.querySelector('.up-status'); const taskId = parseInt(S(f, 'task_id'), 10) || null; const caption = nn(S(f, 'caption'));
+    if (!files.length) return refresh(null, 'Chưa chọn file.');
+    const bad = files.filter((x) => !/^(image|video)\//.test(x.type));
+    if (bad.length) throw new Error('Chỉ nhận ảnh và video: ' + bad.map((x) => x.name).join(', '));
+    let done = 0; const fails = [];
+    for (const raw of files) {
+      const file = raw.type.startsWith('image/') ? await shrinkImage(raw) : raw;
+      if (file.size > MAX_MB * 1048576) { fails.push(`${raw.name} (vượt ${MAX_MB} MB)`); continue; }
+      const ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || (file.type.split('/')[1] || 'bin')).toLowerCase();
+      const path = `su-kien-${eid}/${todayVN().replace(/-/g, '')}-${Math.random().toString(36).slice(2, 10)}-${slug(file.name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'file'}.${ext}`;
+      try {
+        await api.upload(path, file, (r) => { st.textContent = `Đang tải ${done + 1}/${files.length}: ${raw.name} ${Math.round(r * 100)}%`; });
+        await api.insert('dala_media', [{ event_id: eid, task_id: taskId, path, kind: file.type.startsWith('video/') ? 'video' : 'image', name: raw.name, size: file.size, caption, uploader: nn(me()) }]);
+        done++;
+      } catch (e) { fails.push(`${raw.name} (${e.message})`); }
+    }
+    if (fails.length) alert('Chưa tải lên được:\n' + fails.join('\n'));
+    return refresh(null, `Đã tải lên ${done}/${files.length} file.`);
+  },
+  async mfilter(f) { const fd = new FormData(f); go(link(`su-kien/${f.dataset.id}`, { tab: 'thu-vien', loai: fd.get('loai'), viec: fd.get('viec') })); },
+  async 'add-guest'(f) {
+    const eid = +f.dataset.id;
+    await api.insert('dala_guests', [{ event_id: eid, ...guestData(f), sort: Math.max(0, ...D.guests.filter((g) => g.event_id === eid).map((g) => g.sort || 0)) + 1 }]);
+    return refresh(null, 'Đã thêm khách mời.');
+  },
+  async 'edit-guest'(f) {
+    const g = D.guests.find((x) => x.id === +f.dataset.id);
+    await api.update('dala_guests', { id: g.id }, guestData(f));
+    return refresh(`#/su-kien/${g.event_id}?tab=khach`, 'Đã lưu khách mời.');
+  },
+  async 'guest-quick'(f) {
+    const fd = new FormData(f);
+    await api.update('dala_guests', { id: +f.dataset.id }, { status: String(fd.get('status')), party: fd.get('party') === '1' });
+    return refresh(null, 'Đã cập nhật khách mời.');
+  },
+  async 'paste-guests'(f) {
+    const eid = +f.dataset.id; const st = S(f, 'status');
+    const lines = String(new FormData(f).get('rows') || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const cells = lines.map((l) => (l.includes('\t') ? l.split('\t') : l.split(';')).map((c) => c.trim()));
+    const rows = cells.map((c) => (/^\d+$/.test(c[0]) && c.length > 3 ? c.slice(1) : c)).filter((c) => c[0] && !/^(stt|họ( và)? tên|ho ten)$/i.test(c[0]));
+    if (!rows.length) return refresh(null, 'Chưa có dòng nào để thêm.');
+    let sort = Math.max(0, ...D.guests.filter((g) => g.event_id === eid).map((g) => g.sort || 0));
+    await api.insert('dala_guests', rows.map((c) => ({ event_id: eid, name: c[0], org: nn(c[1]), phone: nn(normPhone(c[2])), title: nn(c[3]), grp: nn(c[4]), status: st, sort: ++sort })));
+    return refresh(null, `Đã thêm ${rows.length} khách mời.`);
+  },
+  async gfilter(f) { const fd = new FormData(f); go(link(`su-kien/${f.dataset.id}`, { tab: 'khach', gt: fd.get('gt'), nhom: fd.get('nhom'), q: String(fd.get('q') || '').trim() })); },
   async filter(f) { const fd = new FormData(f); go(link(`su-kien/${f.dataset.id}`, { tab: 'viec', nguoi: fd.get('nguoi'), tt: fd.get('tt'), q: String(fd.get('q') || '').trim() })); },
   async pick(f) { go(link('viec-theo-nguoi', { nguoi: new FormData(f).get('nguoi') })); },
   async name(f) { localStorage.setItem('dala_ten', S(f, 'ten')); history.length > 1 ? history.back() : go('#/', 'Đã lưu tên.'); },
@@ -393,9 +558,9 @@ document.addEventListener('submit', async (e) => {
   f.querySelectorAll('button').forEach((b) => (b.disabled = true));
   try { await ACT[f.dataset.act](f); } catch (err) { alert('Chưa lưu được: ' + err.message); f.querySelectorAll('button').forEach((b) => (b.disabled = false)); } finally { busy = false; }
 });
-document.addEventListener('change', (e) => { if (e.target.matches('select[data-auto]')) e.target.form.requestSubmit(); });
+document.addEventListener('change', (e) => { if (e.target.matches('select[data-auto],input[data-auto]')) e.target.form.requestSubmit(); });
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-del-task],[data-del-person],[data-rm-person],[data-csv]'); if (!b || busy) return;
+  const b = e.target.closest('[data-del-task],[data-del-person],[data-rm-person],[data-csv],[data-del-guest],[data-csv-guests],[data-del-media]'); if (!b || busy) return;
   try {
     if (b.dataset.delTask) {
       const t = D.tmap.get(+b.dataset.delTask);
@@ -414,18 +579,37 @@ document.addEventListener('click', async (e) => {
       if (tids.length) await api.del('dala_task_people', { person_id: p.id, task_id: tids });
       await api.del('dala_event_people', { event_id: eid, person_id: p.id });
       await refresh(null, 'Đã bỏ nhân sự khỏi sự kiện.');
+    } else if (b.dataset.delMedia) {
+      const m = D.media.find((x) => x.id === +b.dataset.delMedia);
+      if (!confirm(`Xóa ${m.kind === 'video' ? 'video' : 'ảnh'} "${m.caption || m.name}"? Không thể hoàn tác.`)) return;
+      busy = true; await api.removeFiles([m.path]); await api.del('dala_media', { id: m.id });
+      await refresh(null, 'Đã xóa file.');
+    } else if (b.dataset.delGuest) {
+      const g = D.guests.find((x) => x.id === +b.dataset.delGuest);
+      if (!confirm(`Xóa khách mời "${g.name}"?`)) return;
+      busy = true; await api.del('dala_guests', { id: g.id });
+      await refresh(route().parts[0] === 'khach-moi' ? `#/su-kien/${g.event_id}?tab=khach` : null, `Đã xóa ${g.name}.`);
+    } else if (b.dataset.csvGuests) {
+      const id = +b.dataset.csvGuests; const ev = D.events.find((x) => x.id === id);
+      const c = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [['STT', 'Họ tên', 'Chức vụ', 'Đơn vị công tác', 'Số điện thoại', 'Nhóm', 'Trạng thái mời', 'Dự tiệc', 'Người phụ trách mời', 'Ghi chú'].map(c).join(',')];
+      D.guests.filter((g) => g.event_id === id).forEach((g, i) => lines.push([i + 1, g.name, g.title, g.org, g.phone ? '="' + g.phone + '"' : '', g.grp, G_STATUS[g.status][0], g.party ? 'Có' : '', D.pmap.get(g.inviter_id)?.name, g.note].map(c).join(',')));
+      download(lines, 'khach-moi-' + slug(ev?.name));
     } else if (b.dataset.csv) {
       const id = +b.dataset.csv; const ev = D.events.find((x) => x.id === id);
       const c = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const lines = [['Hạng mục', 'Công việc', 'Chi tiết', 'Người phụ trách', 'Hạn', 'Ghi chú hạn', 'Ưu tiên', 'Trạng thái', 'Tiến độ (%)'].map(c).join(',')];
       for (const t of evTasks(id)) lines.push([t.category, t.title, t.detail, t.people.map((p) => p.name).join(', ') || 'Chưa phân công', fmtDate(t.deadline, 1), t.deadline_note, PRIORITY[t.priority], STATUS[t.status][0], pct(t)].map(c).join(','));
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-      a.download = `cong-viec-${(ev?.name || 'su-kien').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`;
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      download(lines, 'cong-viec-' + slug(ev?.name));
     }
   } catch (err) { alert('Chưa thực hiện được: ' + err.message); } finally { busy = false; }
 });
+function slug(s) { return String(s || 'su-kien').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase(); }
+function download(lines, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 window.addEventListener('hashchange', render);
 // Tải lại dữ liệu khi quay lại tab (người khác có thể vừa cập nhật)
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && !busy && !document.querySelector('form :focus')) { await load(); render(); } });
