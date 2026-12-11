@@ -166,3 +166,19 @@ Lịch (`events`): `status` là draft (nháp, tự tạo từ công việc), pla
 - Mật khẩu (kể cả mật khẩu FarmBase của khách) không lưu trong hệ thống, gửi riêng qua Zalo.
 - Không commit dữ liệu thật (bản sao lưu, ảnh hồ sơ, danh sách nông hộ) vào repo. Ảnh minh họa dùng dữ liệu mẫu.
 - Khóa `sb_publishable_…` trong `index.html` là khóa công khai được phép; dữ liệu được bảo vệ bằng RLS. Khóa service role chỉ nằm trong Edge Function.
+
+---
+
+## 5. Trang quản lý công việc sự kiện DaLa (`/dala/`)
+
+Trang công khai, **không cần đăng nhập**: https://sfportal.github.io/bvi-dieu-hanh/dala/ . Độc lập hoàn toàn với app điều hành: không dùng `index.html`, `docs`, tài khoản hay Edge Function nào.
+
+- Chức năng: danh sách sự kiện, nhân sự tham gia và vai trò, phân công, cập nhật trạng thái và % tiến độ, nhật ký, tiến độ theo hạng mục và theo người, việc theo người, tải CSV. Nhân sự, công việc, sự kiện đều thêm, sửa, xóa được.
+- Mã nguồn Astro ở `dala-src/`, dựng ra `dala/` (file tĩnh, commit cả hai):
+  ```bash
+  cd dala-src && npm install && npm run build
+  ```
+  Không sửa tay `dala/`. Kiểm thử ở chế độ thử (`?demo=1`, dữ liệu trong trình duyệt): xem đầu file `dala-src/tests/e2e.mjs`.
+- Dữ liệu: bảng `dala_events`, `dala_people`, `dala_event_people`, `dala_tasks`, `dala_task_people`, `dala_task_logs` (SQL ở `supabase/dala_su_kien.sql`, dữ liệu mẫu sự kiện Ea Knuếc ở `supabase/dala_seed_ea_knuec.sql`). Vai trò `anon` được đọc, ghi, xóa **chỉ các bảng này**; trang gọi thẳng REST bằng khóa publishable.
+- Mỗi lần sửa, xóa, bản cũ tự lưu vào `dala_history` (anon không đọc được). Khôi phục: owner xem `old_row` trong Supabase rồi chèn lại.
+- Vì trang công khai, không ghi số điện thoại, email nhân sự.
