@@ -6,6 +6,16 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+
+## 1.4.4 (24/12/2026)
+
+Sửa:
+- Mục Thực địa, sales trong trang quản lý hiện liền mạch như các mục khác: bỏ khung nhúng có thanh cuộn riêng và nút "Mở trang riêng", bảng và bản đồ dùng hết chiều rộng, khung giao việc, xem ảnh hiện đúng chỗ đang nhìn.
+
+## 1.4.3 (24/12/2026)
+
+Sửa:
+- Trang thực địa: nhật ký của từng người (tab Giám sát) và Lịch sử hiện cả các điểm "Vị trí tự ghi" 15 phút, xen theo giờ với check-in, kèm địa chỉ. Trước đây các điểm này chỉ hiện trên bản đồ.
 ## 1.4.2 (24/12/2026)
 
 Sửa:

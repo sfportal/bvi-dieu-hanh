@@ -38,6 +38,7 @@ R('  if(ui.view==="thong-ke") bindStats(A);','''  if(ui.view==="thong-ke") bindS
   if(ui.view==="viec-fb") bindJobs();
   if(ui.view==="kq-fb") bindKq();
   if(ui.view==="muc-tieu") bindGoals(A);
+  if(ui.view==="thuc-dia") bindFieldWork();
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);
   if(ui.view==="nhu-cau") bindSales(A);
