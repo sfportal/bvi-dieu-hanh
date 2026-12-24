@@ -6,6 +6,11 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+
+## 1.4.3 (24/12/2026)
+
+Sửa:
+- Trang thực địa: nhật ký của từng người (tab Giám sát) và Lịch sử hiện cả các điểm "Vị trí tự ghi" 15 phút, xen theo giờ với check-in, kèm địa chỉ. Trước đây các điểm này chỉ hiện trên bản đồ.
 ## 1.4.2 (24/12/2026)
 
 Sửa:

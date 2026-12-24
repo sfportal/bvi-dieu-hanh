@@ -57,7 +57,7 @@ h2 .n{background:var(--chip);border-radius:999px;padding:0 8px;font-size:12px;co
 .pill.ok{background:rgba(47,125,79,.14);color:var(--good)}.pill.bad{background:rgba(184,58,46,.12);color:var(--bad)}.pill.warn{background:rgba(183,121,31,.14);color:var(--warn)}
 .tl{margin-top:6px}.ti{border-left:2px solid var(--line);padding:0 0 12px 12px;position:relative;overflow-wrap:anywhere}
 .ti:before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
-.ti.q:before{background:var(--warn)}.ti.fl:before{background:var(--bad)}
+.ti.q:before{background:var(--warn)}.ti.pt{padding-bottom:8px}.ti.pt:before{width:8px;height:8px;left:-5px;background:var(--surface);border:2px solid var(--brand)}.ti.fl:before{background:var(--bad)}
 .ti .when{font-size:12px;color:var(--muted)}
 .ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ph img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--sunk)}
 .in{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;min-width:0}
@@ -355,6 +355,14 @@ async function geoRun(){
   q.res(a); await new Promise(r=>setTimeout(r,1100)); }
  GEOBUSY=false; }
 function addrFill(){ $$("[data-addr]").forEach(async e=>{ if(e.dataset.done) return; e.dataset.done=1; const [la,ln]=e.dataset.addr.split(","); const a=await addr(+la,+ln); e.textContent="📍 "+(a||(+la).toFixed(5)+", "+(+ln).toFixed(5)); }); }
+// nhật ký gộp bản ghi và điểm vị trí tự ghi (track = null thì chỉ bản ghi)
+function timeline(logs,track,num){
+ const ln=logs.filter(z=>z.lat!=null);
+ const all=logs.map(l=>({t:+new Date(l.at),h:num?logItem(l).replace('<div class="when">','<div class="when">'+(ln.indexOf(l)+1||"")+'. '):logItem(l)}))
+  .concat((track||[]).map(p=>({t:+new Date(p.at),h:'<div class="ti pt"><div class="when">'+FW.hm(p.at)+' · Vị trí tự ghi'+(p.acc?' · sai số '+Math.round(p.acc)+' m':'')+'</div>'+(HIDELOC?'':'<div class="sub" data-addr="'+p.lat+','+p.lng+'">📍 '+esc(addrCached(p.lat,p.lng)||"…")+'</div>')+'</div>'})))
+  .sort((a,b)=>a.t-b.t);
+ return all.length?'<div class="tl">'+all.map(x=>x.h).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>';
+}
 async function photosLoad(){
  addrFill();
  const boxes=$$("[data-photos]"); if(!boxes.length) return;
@@ -470,7 +478,7 @@ async function vHistory(ymd){
  $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="hDay" value="'+ymd+'" max="'+today()+'"></div><div id="hBody" class="sub">Đang tải…</div>';
  $("#hDay").onchange=e=>location.hash="#lich-su/"+e.target.value;
  const r=await dayData([ME.id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
- $("#hBody").innerHTML=summaryCard(x)+issuesHtml(x)+'<h2>Nhật ký</h2>'+(r.logs.length?'<div class="tl">'+r.logs.map(logItem).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>');
+ $("#hBody").innerHTML=summaryCard(x)+issuesHtml(x)+'<h2>Nhật ký</h2>'+timeline(r.logs,r.track,false);
  photosLoad();
 }
 async function dayData(ids,ymd){
@@ -547,8 +555,8 @@ async function vPerson(id,ymd){
  const r=await dayData([id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
  HIDELOC=!isOwner()&&id!==ME.id;
  $("#pBody").innerHTML=summaryCard(x)+(HIDELOC?'<div class="note">Bản đồ, hành trình và địa chỉ chỉ owner xem được.</div><div style="display:none">':'')+'<div id="map"></div><div class="sub">Chấm trắng nhỏ: vị trí ghi 15 phút một lần (bấm để xem giờ, địa chỉ). Nét đứt: đường đi tương đối nối các điểm, bật tắt ở góc bản đồ. Số tròn: thứ tự check-in, ghi việc (đỏ là có cảnh báo). Ô sao, vòng nét đứt: địa điểm việc được giao. Địa chỉ lấy miễn phí từ OpenStreetMap.</div>'+(HIDELOC?'</div>':'')
-  +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+r.logs.length+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
-  +(r.logs.length?'<div class="tl">'+r.logs.map(l=>logItem(l).replace('<div class="when">','<div class="when">'+(r.logs.filter(z=>z.lat!=null).indexOf(l)+1||"")+'. ')).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>');
+  +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+(r.logs.length+(r.track||[]).length)+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
+  +timeline(r.logs,HIDELOC?null:r.track,true);
  $("#pAssign").onclick=()=>openTask({assignee:id,due:ymd,after:()=>vPerson(id,ymd)});
  TASKS_VIEW=r.tasks; photosLoad(); if(!HIDELOC) drawMap(r,x);
 }
