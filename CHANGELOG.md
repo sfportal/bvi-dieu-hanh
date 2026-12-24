@@ -7,6 +7,11 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.7.0 (24/12/2026)
+
+Thêm:
+- Tab Khách đang giữ trong nhóm Đơn vị: mọi tài khoản xem được ai đang follow khách hàng, lead, đối tác nào, ghi nhận doanh thu bán hàng hay thưởng giới thiệu, bảo lưu đến ngày nào, còn bao nhiêu ngày. Có số tổng, bảng theo từng người (bấm để lọc), lọc theo người, trạng thái bảo lưu, loại, loại ghi nhận, ô tìm tên. Ghi nhận, sửa, gia hạn ngay trên tab. Ô "Khách, lead, đối tác đang giữ" ở Kết quả tháng đơn vị bấm vào mở tab này.
+
 ## 1.6.0 (24/12/2026)
 
 Thêm:
