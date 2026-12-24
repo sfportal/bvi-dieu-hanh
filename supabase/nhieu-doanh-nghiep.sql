@@ -283,6 +283,24 @@ create or replace function public.doc_merge(p_col text, p_id text, p_patch jsonb
 
 grant execute on function public.my_org(), public.is_super(), public.org_default(), public.org_key(text) to authenticated;
 
+-- 9. Thực địa (bảng fw_*, kho ảnh thuc-dia: GPS, ảnh check-in) chỉ thuộc BVI ở giai đoạn này
+do $$
+declare t text;
+begin
+  foreach t in array array['fw_tasks','fw_logs','fw_track'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop policy if exists org_iso on public.%I', t);
+      execute format('create policy org_iso on public.%I as restrictive for all to authenticated using ((select public.my_org()) = ''bvi'') with check ((select public.my_org()) = ''bvi'')', t);
+    end if;
+  end loop;
+  if to_regclass('storage.objects') is not null then
+    drop policy if exists fw_obj_org on storage.objects;
+    create policy fw_obj_org on storage.objects as restrictive for all to authenticated
+      using (bucket_id <> 'thuc-dia' or (select public.my_org()) = 'bvi')
+      with check (bucket_id <> 'thuc-dia' or (select public.my_org()) = 'bvi');
+  end if;
+end $$;
+
 -- 8. Superadmin đầu tiên: owner hiện tại của BVI
 insert into public.super_admins(user_id)
   select id from public.profiles where role = 'owner' and org_id = 'bvi' and active
