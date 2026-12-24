@@ -1,0 +1,98 @@
+# Kiểm tra tự động mỗi lần push và mỗi PR. Push lên main là xuất bản thật (GitHub Pages),
+# nên bước "Xác nhận xuất bản" chờ Pages chạy đúng bản vừa push.
+name: Kiểm tra
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-tra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  giao-dien:
+    name: Dựng lại, kiểm thử, quét bảo mật
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Dựng index.html, kiểm tra cú pháp, chạy kiểm thử, quét khóa bí mật và SRI
+        run: bash tools/check.sh
+      - name: index.html phải khớp với tools/ (không sửa tay index.html)
+        run: |
+          if ! git diff --quiet; then
+            echo "::error::File dựng ra khác với file đã commit. Chạy bash tools/check.sh rồi commit lại."
+            git diff --stat
+            exit 1
+          fi
+
+  edge-function:
+    name: Kiểm tra Edge Function
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: deno check từng hàm
+        run: |
+          fail=0
+          for f in supabase/functions/*/index.ts; do
+            echo "::group::$f"
+            deno check --no-lock "$f" || { echo "::error file=$f::deno check lỗi"; fail=1; }
+            echo "::endgroup::"
+          done
+          exit $fail
+
+  dala:
+    name: Trang DaLa (Astro)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - name: Có sửa dala-src không
+        id: d
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(dala-src|dala)/'; then echo "run=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.d.outputs.run == '1'
+        with: { node-version: "22", cache: npm, cache-dependency-path: dala-src/package-lock.json }
+      - name: Dựng lại dala/ và so với bản đã commit
+        if: steps.d.outputs.run == '1'
+        working-directory: dala-src
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm audit --omit=dev --audit-level=high || echo "::warning::npm audit có cảnh báo, xem log"
+          cd .. && git status --porcelain dala/ | head -20
+
+  xuat-ban:
+    name: Xác nhận xuất bản (GitHub Pages)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [giao-dien]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chờ trang web chạy đúng bản vừa push
+        run: |
+          want=$(grep -o 'window.APP_BUILD="[^"]*"' index.html | head -1)
+          echo "Bản cần thấy: $want"
+          for i in $(seq 1 40); do
+            got=$(curl -s "https://sfportal.github.io/bvi-dieu-hanh/?_=$(date +%s)" | grep -o 'window.APP_BUILD="[^"]*"' | head -1)
+            if [ "$got" = "$want" ]; then echo "Đã xuất bản: $got"; exit 0; fi
+            echo "Lần $i: web đang là '$got', chờ 20 giây"; sleep 20
+          done
+          echo "::error::Sau 13 phút trang web vẫn chưa chạy bản mới. Xem Settings › Pages."
+          exit 1

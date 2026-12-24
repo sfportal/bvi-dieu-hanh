@@ -49,18 +49,30 @@ index.html              Ứng dụng (file DỰNG RA, không sửa tay)
 bao-cao.html            Trang báo cáo công khai cho khách (sửa trực tiếp)
 api.html                Trang hướng dẫn API, MCP cho đối tác (sửa trực tiếp)
 huong-dan/              Tài liệu hướng dẫn sử dụng (PDF); vung-farmbase.html: hướng dẫn có hình trang Vùng FarmBase (ảnh trong vung-farmbase/, chụp từ dữ liệu mẫu)
+VERSION, CHANGELOG.md   Phiên bản và nhật ký thay đổi (mục 2.0)
+he-thong.js             Bắt lỗi giao diện, khung Hệ thống trong trang Tài khoản
+.github/workflows/      Kiểm tra tự động, xác nhận xuất bản, phát hành phiên bản
 tools/
   source.html           Bản gốc giao diện: toàn bộ màn hình, CSS, logic chính
   core.js               Lớp Supabase và các tính năng thêm sau: đăng nhập, tài khoản,
                         nhật ký, API đối tác, báo cáo cho khách, thu chi…
   build.py              Ghép source.html + core.js và áp các thay thế R(cũ, mới) -> ../index.html
-  check.sh              Dựng lại index.html và kiểm tra cú pháp JavaScript
+  check.sh              Dựng lại index.html, kiểm tra cú pháp, kiểm thử, quét bảo mật (scan.py)
+  sri.py, scan.py       Mã toàn vẹn script ngoài; quét khóa bí mật và SRI
 supabase/
   functions/            Edge Function (Deno), mỗi thư mục một hàm
   *.sql                 SQL đã chạy cho các bảng phụ (tham khảo)
 apps-script/Code.gs     Apps Script cầu nối Google Drive (dán vào script.google.com)
 extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng trên admin.farmbase.vn, owner đồng bộ một chiều sang app (xem mục 4.1)
 ```
+
+### 2.0 Kiểm tra tự động, phiên bản, nhật ký lỗi
+
+- **Kiểm tra (GitHub Actions, `.github/workflows/kiem-tra.yml`)**: chạy ở mọi lần push và mọi PR. Dựng lại `index.html` và báo lỗi nếu khác bản đã commit (tức là có người sửa tay `index.html` hoặc quên chạy `check.sh`), kiểm tra cú pháp, chạy kiểm thử, quét khóa bí mật và SRI (`tools/scan.py`), `deno check` từng Edge Function, dựng lại trang DaLa khi `dala-src/` đổi. Push lên `main` thì thêm bước "Xác nhận xuất bản": chờ GitHub Pages trả về đúng mã bản dựng vừa push (tối đa 13 phút). Xem kết quả ở tab Actions của repo.
+- Nên bật ở *Settings › Branches* quy tắc cho `main`: bắt buộc qua PR và check "Dựng lại, kiểm thử, quét bảo mật" xanh, để bản lỗi không lên web.
+- **Phiên bản**: file `VERSION` (dạng `1.2.3`) và `CHANGELOG.md`. `build.py` ghi `window.APP_VER` (từ `VERSION`) và `window.APP_BUILD` (mã nội dung bản dựng) vào `index.html`. Xuất bản tính năng mới thì tăng số giữa, sửa lỗi tăng số cuối, thêm mục lên đầu `CHANGELOG.md` trong cùng commit. Khi `VERSION` đổi trên `main`, workflow `phat-hanh.yml` tự gắn tag `v<phiên bản>` và tạo bản phát hành. Người dùng xem phiên bản trong khung tài khoản (bấm tên mình); owner xem ở trang Tài khoản › Hệ thống, nút "Kiểm tra" báo trên web đã có bản mới hơn chưa.
+- **Nhật ký lỗi giao diện**: `he-thong.js` (nạp trước mọi script) bắt lỗi JavaScript, promise bị từ chối, script không tải được, gửi về Edge Function `nhat-ky-loi` (tối đa 20 lỗi mỗi lần mở trang, bỏ lỗi mất mạng và lỗi tiện ích trình duyệt). Máy chủ che email, chuỗi số từ 9 chữ số, JWT, khóa; bỏ query trên đường dẫn; gộp lỗi trùng; lưu ở `app_secrets` khóa `errlog:YYYY-MM-DD` (tối đa 300 lỗi khác nhau mỗi ngày, giữ 30 ngày). Owner xem, xóa trong trang Tài khoản › Hệ thống. Lỗi máy chủ (Edge Function, cơ sở dữ liệu) xem ở Supabase Dashboard › Logs.
+- **Script thư viện ngoài** phải có `integrity` (SRI). Thêm thư viện mới: tính mã như hướng dẫn đầu `tools/sri.py`, thêm vào bảng `SRI`; trang viết tay thì chạy `python3 tools/sri.py <file.html>`.
 
 ### 2.1 Sửa giao diện, thêm tính năng
 
@@ -114,6 +126,7 @@ Tất cả đặt `verify_jwt = false` vì mỗi hàm tự kiểm tra đăng nh�
 | `share` | Bản nháp, phát hành, thu hồi link báo cáo khách; trang công khai đọc bằng `GET ?t=` | không |
 | `expense` | Thu chi: tải ảnh, tự đọc chứng từ, lưu, duyệt | `ANTHROPIC_API_KEY` (đọc ảnh tự động), `OCR_MODEL` (tùy chọn) |
 | `tai-lieu` | Trang `tai-lieu.html`: xem tài liệu bằng mã PIN (ảnh từng trang, không có link file). PIN băm PBKDF2 ở `app_secrets` khóa `tailieu:pin`, danh sách tài liệu `tailieu:docs`, ảnh ở bucket riêng tư `tai-lieu`. Owner đổi PIN, ẩn hiện tài liệu trong trang Tài khoản. Sai PIN 8 lần trong 15 phút thì khóa IP 15 phút. Nạp tài liệu mới: chuyển PDF thành ảnh WebP, gọi `upload` và `docs_save` bằng JWT owner hoặc khóa tạm `tailieu:upkey` (băm sha256, có hạn) | không |
+| `nhat-ky-loi` | Nhận lỗi giao diện từ trình duyệt (`report`, không cần đăng nhập), owner xem, xóa (`list`, `clear`). Xem mục 2.0 | không |
 | `drive` | Tải tệp lên Google Drive, đếm tệp hồ sơ qua Apps Script | `DRIVE_GAS_URL`, `DRIVE_GAS_TOKEN` |
 
 Secret đặt ở Supabase Dashboard › Edge Functions › Secrets. **Không bao giờ ghi secret vào repo hay vào chat.**
