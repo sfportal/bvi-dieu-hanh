@@ -249,13 +249,14 @@ function todayBlock(items,late,td){
  const open=o=>o.t?JC.isOpen(o.t):!o.fb.x.done, due=items.filter(o=>o.d===td&&open(o));
  const wd=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(td+"T00:00:00Z").getUTCDay()];
  const box=(n,l,c,id)=>'<div class="tdn'+(c?" "+c:"")+'"'+(id?' id="'+id+'"':'')+'><b>'+n+'</b><span>'+l+'</span></div>';
- return '<details class="card tdb" id="tdB"'+(TODAY_OPEN?' open':'')+'><summary><b>Hôm nay · '+wd+' '+dm(td)+'</b><span class="sub" style="margin-left:auto">'+(TODAY_OPEN?'Thu gọn':'Mở')+'</span></summary>'
+ return dailyBar(td)+'<details class="card tdb" id="tdB"'+(TODAY_OPEN?' open':'')+'><summary><b>Hôm nay · '+wd+' '+dm(td)+'</b><span class="sub" style="margin-left:auto">'+(TODAY_OPEN?'Thu gọn':'Mở')+'</span></summary>'
   +'<div class="tdg">'+box(due.length,"Hạn hôm nay")+box(late.length,"Quá hạn",late.length?"bad":"")+box("…","Đang thực địa","good","tdF")+box("…","Báo cáo hôm nay","","tdR")+'</div>'
   +'<div class="tdc"><div><div class="tdh">Việc hạn hôm nay</div>'+(due.length?due.slice(0,8).map(o=>calItem(o,true)).join("")+(due.length>8?'<div class="sub">và '+(due.length-8)+' việc nữa, xem ở lịch bên dưới</div>':''):'<div class="sub">Không có việc hạn hôm nay.</div>')+'</div>'
   +'<div><div class="tdh">Đang thực địa</div><div id="tdFL" class="sub">Đang tải…</div></div>'
   +'<div><div class="tdh">Mới báo cáo</div><div id="tdRL" class="sub">Đang tải…</div></div></div></details>';
 }
 async function todayFill(td){
+ const qb=ROOT.querySelector("#dqB"); if(qb) qb.onclick=()=>openDaily(td);
  const b=ROOT.querySelector("#tdB"); if(!b) return;
  b.addEventListener("toggle",()=>{ TODAY_OPEN=b.open; try{ localStorage.setItem("vjToday",b.open?"1":"0"); }catch(e){} const s=b.querySelector("summary .sub"); if(s) s.textContent=b.open?"Thu gọn":"Mở"; });
  const from=new Date(td+"T00:00:00+07:00").toISOString(), hm=iso=>dtm(iso).slice(6);
@@ -273,6 +274,49 @@ async function todayFill(td){
   set("tdF",'<b>'+on.length+' người</b><span>Đang thực địa</span>');
   set("tdFL",on.length?on.map(l=>'<div class="tdi"><b>'+esc(pname(l.by))+'</b>'+(l.place?' · '+esc(l.place):'')+'<div class="sub">'+(l.kind==="checkin"?"Check-in":l.kind==="start"?"Bắt đầu ngày":l.kind==="out"?"Check-out":"Ghi việc")+' '+hm(l.at)+' · '+(ci[l.by]||0)+' check-in hôm nay</div></div>').join("")+'<div class="sub" style="margin-top:4px">Bản đồ, hành trình xem ở mục Thực địa, sales.</div>':'<div class="sub">Chưa ai bắt đầu ngày thực địa.</div>');
  }catch(e){ set("tdF",'<b>-</b><span>Đang thực địa</span>'); set("tdFL",'<div class="sub">Không xem được.</div>'); }
+}
+// ---------- Báo cáo nhanh trong ngày (sau 15h30): tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì ----------
+// Lưu chung với "Báo cáo cuối ngày" của trang chính (docs col daily, id <ngày>_<mã nhân sự>) để trang Báo cáo vẫn thấy.
+const DQ_H=15*60+30;
+const dqMe=()=>typeof me!=="undefined"&&me&&typeof S!=="undefined"&&S.people&&S.people[me]?me:null;
+const dqRep=td=>{ const k=dqMe(); return k&&S.daily?S.daily[td+"_"+k]:null; };
+function dailyBar(td){
+ const k=dqMe(); if(!k||typeof put!=="function") return "";
+ const r=dqRep(td), n=new Date(Date.now()+7*3600e3), m=n.getUTCHours()*60+n.getUTCMinutes(), late=!r&&m>=DQ_H;
+ return '<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap'+(late?';border:2px solid var(--bad)':'')+'"><div style="flex:1;min-width:200px"><b>Báo cáo nhanh hôm nay</b><div class="sub">'
+  +(r?'Đã gửi lúc '+String(r.at||"").slice(11,16)+' (giờ máy chủ). Sửa được đến hết ngày.':late?'<b style="color:var(--bad)">Đã quá 15h30, bạn chưa báo cáo hôm nay.</b> Tick việc xong và ghi 3 dòng.':'Sau 15h30: tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì.')
+  +'</div></div><button class="btn'+(r?'':' pri')+'" type="button" id="dqB">'+(r?'Sửa báo cáo':'Báo cáo nhanh')+'</button></div>';
+}
+function openDaily(td){
+ const k=dqMe(); if(!k){ toast("Tài khoản chưa gắn với tên trong danh sách nhân sự."); return; }
+ const r0=dqRep(td), tm=JC.addDays(td,1);
+ const mine=TASKS.filter(t=>t.assignee_id===ME.id), can=t=>(MGR||t.assignee_id===ME.id)&&!JC.locked(t,MGR,now())&&!(t.late&&!MGR);
+ const L=mine.filter(t=>JC.isOpen(t)&&((t.due_on&&t.due_on<=td)||t.status==="doing"||(t.start_on&&t.start_on<=td))).sort((a,b)=>String(a.due_on||"9").localeCompare(String(b.due_on||"9")));
+ const doneToday=mine.filter(t=>t.status==="done"&&String(t.done_at||"").slice(0,10)===td);
+ const next=mine.filter(t=>JC.isOpen(t)&&(t.due_on===tm||(t.start_on&&t.start_on<=tm&&(!t.due_on||t.due_on>=tm))));
+ const pre=r0||{done:doneToday.map(t=>"- "+t.title).join("\n"),next:next.map(t=>"- "+t.title).join("\n")};
+ const IN="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:inherit";
+ drawer('<div class="dh"><div><h2>Báo cáo nhanh '+dm(td)+'</h2><div class="sub">'+esc(pname(ME.id)||"")+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
+  +(L.length?'<div class="sub" style="font-weight:600;margin-bottom:4px">Tick việc đã xong hôm nay</div>'+L.map(t=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-dq="'+esc(t.id)+'" style="width:20px;height:20px;flex:none;margin-top:1px"'+(can(t)?'':' disabled')+'><span style="flex:1;min-width:0">'+esc(t.title)+'<span class="sub"> · '+(t.due_on?'hạn '+dm(t.due_on):'chưa có hạn')+'</span>'+(can(t)?'':'<span class="sub"> · cần quản lý đổi trạng thái</span>')+'</span></label>').join(""):'<div class="sub">Không có việc đang mở đến hạn hôm nay.</div>')
+  +'<label class="sub" style="display:block;margin-top:10px">Hôm nay làm gì, kết quả *<textarea id="dq1" rows="4" maxlength="2000" style="'+IN+'">'+esc(pre.done||"")+'</textarea></label>'
+  +'<label class="sub" style="display:block;margin-top:8px">Cần hỗ trợ gì, cần ai gỡ<textarea id="dq2" rows="2" maxlength="1000" placeholder="Để trống nếu không cần" style="'+IN+'">'+esc(pre.block||"")+'</textarea></label>'
+  +'<label class="sub" style="display:block;margin-top:8px">Mai dự kiến làm gì<textarea id="dq3" rows="3" maxlength="1000" style="'+IN+'">'+esc(pre.next||"")+'</textarea></label>'
+  +'<label class="sub" style="display:block;margin-top:8px">Mai làm ở đâu<input id="dq4" maxlength="200" placeholder="Văn phòng; hoặc Thực địa xã, vùng" value="'+esc(pre.loc||"")+'" style="'+IN+'"></label>'
+  +'<div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="dqS">Gửi báo cáo</button><span class="sub" id="dqM"></span></div></div>');
+ const q=s=>document.querySelector("#layer "+s);
+ document.querySelectorAll("#layer [data-dq]").forEach(c=>c.onchange=()=>{ const t=task(c.dataset.dq); if(!t) return; const v=q("#dq1"), line="- "+t.title;
+  if(c.checked&&!v.value.includes(line)) v.value=(v.value?v.value.replace(/\s+$/,"")+"\n":"")+line; if(!c.checked) v.value=v.value.split("\n").filter(x=>x!==line).join("\n"); });
+ q("#dqS").onclick=async()=>{
+  const done=q("#dq1").value.trim(); if(!done){ q("#dqM").textContent="Ghi ít nhất phần hôm nay làm gì."; return; }
+  const b=q("#dqS"); b.disabled=true; q("#dqM").textContent="Đang gửi…";
+  const ids=[...document.querySelectorAll("#layer [data-dq]:checked")].map(c=>c.dataset.dq), bad=[];
+  for(const id of ids){ const {error}=await SB.from("job_tasks").update({status:"done"}).eq("id",id); if(error) bad.push((task(id)||{}).title||id); else { const t=task(id); if(t){ t.status="done"; t.done_at=new Date().toISOString(); } } }
+  const d={person:k,date:td,done,block:q("#dq2").value.trim(),next:q("#dq3").value.trim(),loc:q("#dq4").value.trim(),at:new Date().toISOString(),jobsDone:ids.filter(i=>!bad.some(x=>x===((task(i)||{}).title||i))),src:"viec-fb"};
+  const ok=await put("daily",td+"_"+k,d);
+  if(!ok){ b.disabled=false; q("#dqM").textContent="Chưa gửi được, thử lại."; return; }
+  if(S.daily) S.daily[td+"_"+k]=d;
+  closeDr(); toast(bad.length?"Đã gửi báo cáo. Chưa tick được: "+bad.join(", "):"Đã gửi báo cáo nhanh"); route();
+ };
 }
 let VIEW=(()=>{ try{ return localStorage.getItem("vjView")||"cal"; }catch(e){ return "cal"; } })();
 function timeline(items,late,nod,td){
