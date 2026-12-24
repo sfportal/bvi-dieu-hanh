@@ -7,7 +7,8 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 ## 1.3.0 (24/12/2026)
 
 Thêm mới:
-- Trang quản lý có mục "Thực địa, sales" (nhóm FarmBase, luôn hiện với owner và quản lý): xem ngay tab Giám sát của trang thực địa, nút mở trang riêng.
+- Trang quản lý có mục "Thực địa, sales" (nhóm FarmBase): xem ngay tab Giám sát của trang thực địa, nút mở trang riêng.
+- Phân quyền xem thực địa: owner tích từng tài khoản ở trang Tài khoản › "Xem Thực địa, sales". Người được tích mới thấy mục này, xem được hành trình, ảnh của mọi người và giao việc; máy chủ kiểm tra lại (hàm `fw_mgr`).
 - Tab Giám sát có "Bản đồ cả đội" theo ngày: hành trình và check-in của mọi người trên một bản đồ, mỗi người một màu, bấm tên để xem chi tiết.
 
 ## 1.2.0 (24/12/2026)

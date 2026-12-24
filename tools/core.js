@@ -1657,10 +1657,12 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
 const MENU_CORE=["vung-fb","viec-fb","kq-fb","thuc-dia"];
-let MENU_ON=new Set();
+let MENU_ON=new Set(), FW_VIEW=new Set();
+// xem mục Thực địa, sales: owner, và tài khoản owner cấp (máy chủ kiểm tra lại bằng fw_mgr())
+function canFw(){ return !!PROFILE&&(PROFILE.role==="owner"||FW_VIEW.has(PROFILE.id)); }
 function menuFixed(v){ return MENU_CORE.includes(v)||(typeof NAV!=="undefined"&&(NAV.find(g=>g[0]==="g-qt")||[,,,[]])[3].includes(v)); }
 function menuOff(v){ v=v==="khach"?"cong-ty":v; return !menuFixed(v)&&!MENU_ON.has(v); }
-async function menuLoad(){ try{ const {data}=await SB.from("sales_settings").select("value").eq("key","ui_menus").maybeSingle(); MENU_ON=new Set(Array.isArray(data?.value?.on)?data.value.on:[]); }catch(_){ MENU_ON=new Set(); } }
+async function menuLoad(){ try{ const {data}=await SB.from("sales_settings").select("key,value").in("key",["ui_menus","fw_view"]); const g=k=>(data||[]).find(r=>r.key===k)?.value; MENU_ON=new Set(Array.isArray(g("ui_menus")?.on)?g("ui_menus").on:[]); FW_VIEW=new Set(Array.isArray(g("fw_view")?.users)?g("fw_view").users:[]); }catch(_){ MENU_ON=new Set(); FW_VIEW=new Set(); } }
 function menuFirst(){ return NAV.flatMap(g=>g[3]).find(navOk)||null; }
 function navFix(){ if(!PROFILE) return; const v=ui.view==="khach"?"cong-ty":ui.view;
   if(v!=="menu-trong"&&navOk(v)) return;
@@ -1669,22 +1671,34 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase, Thực địa (owner, quản lý) và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
-  return h+'</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
+  h+='</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
+  return h+vFwAcc();
 }
+function vFwAcc(){
+  const L=(ACC||[]).filter(u=>u.active&&u.role!=="owner"&&u.role!=="viewer");
+  return '<div class="panel" style="margin-top:12px"><h2 style="margin:0">Xem Thực địa, sales</h2><div class="sub">Người được tích thấy mục Thực địa, sales: hành trình, ảnh check-in, việc của mọi người, và giao việc thực địa. Người không được tích chỉ thấy việc của chính mình trên trang thực địa. Owner luôn thấy.</div>'
+   +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">'+(L.length?L.map(u=>'<label class="chk"><input type="checkbox" class="fwOn" value="'+esc(u.id)+'"'+(FW_VIEW.has(u.id)?" checked":"")+'><span>'+esc(u.name||u.email)+'</span></label>').join(""):'<div class="empty">Chưa có tài khoản.</div>')+'</div><div class="sub" id="fwM" style="margin-top:6px"></div></div>';
+}
+async function fwSave(on){ const m=$("#fwM"); if(m) m.textContent="Đang lưu…";
+  const {error}=await SB.from("sales_settings").upsert({key:"fw_view",value:{users:[...on]},updated_at:new Date().toISOString(),updated_by:PROFILE.id});
+  if(error){ if(m) m.textContent="Chưa lưu được: "+error.message; return false; }
+  FW_VIEW=new Set(on); toast("Đã lưu quyền xem thực địa"); if(m) m.textContent="Đã lưu. Người được cấp thấy sau khi tải lại trang."; return true; }
 async function menuSave(on){ const m=$("#mnM"); if(m) m.textContent="Đang lưu…";
   const {error}=await SB.from("sales_settings").upsert({key:"ui_menus",value:{on:[...on]},updated_at:new Date().toISOString(),updated_by:PROFILE.id});
   if(error){ if(m) m.textContent="Chưa lưu được: "+error.message; return false; }
   MENU_ON=new Set(on); toast("Đã lưu menu"); renderNav(); if(m) m.textContent="Đã lưu. Người khác thấy sau khi tải lại trang."; return true; }
 function bindMenus(A){
   A.querySelectorAll(".mnOn").forEach(c=>c.addEventListener("change",async()=>{ const on=new Set(MENU_ON); c.checked?on.add(c.value):on.delete(c.value); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=true); const ok=await menuSave(on); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=false); if(!ok) c.checked=!c.checked; }));
+  A.querySelectorAll(".fwOn").forEach(c=>c.addEventListener("change",async()=>{ const on=new Set(FW_VIEW); c.checked?on.add(c.value):on.delete(c.value); A.querySelectorAll(".fwOn").forEach(x=>x.disabled=true); const ok=await fwSave(on); A.querySelectorAll(".fwOn").forEach(x=>x.disabled=false); if(!ok) c.checked=!c.checked; }));
   $("#mnNone")?.addEventListener("click",async()=>{ if(await menuSave(new Set())) A.querySelectorAll(".mnOn").forEach(x=>x.checked=false); });
 }
 
-/* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Chỉ owner, quản lý. ---------- */
+/* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Owner và người được cấp (canFw). ---------- */
 function vFieldWork(){
+  if(!canFw()) return '<div class="empty">Bạn chưa được cấp quyền xem Thực địa, sales. Nhờ owner cấp trong trang Tài khoản.</div>';
   return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><div class="sub" style="flex:1;min-width:200px">Việc của sales, nhân viên thực địa: check-in có ảnh, hành trình trên bản đồ theo ngày, đối chiếu việc giao. Dữ liệu từ trang thực địa.</div>'
    +'<a class="btn sm" href="thuc-dia.html#giam-sat" target="_blank" rel="noopener">Mở trang riêng</a></div>'
    +'<iframe src="thuc-dia.html?embed=1#giam-sat" title="Giám sát thực địa" style="width:100%;height:calc(100dvh - 190px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--bg)"></iframe>';

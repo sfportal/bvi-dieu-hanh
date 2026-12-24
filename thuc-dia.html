@@ -106,7 +106,7 @@ const EMBED=/[?&]embed=1/.test(location.search);
 let TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const isMgr=()=>ME&&["owner","manager"].includes(ME.role);
+let FWMGR=false; const isMgr=()=>!!ME&&FWMGR;
 const today=()=>FW.vnDay(Date.now());
 const dmy=ymd=>ymd?ymd.slice(8,10)+"/"+ymd.slice(5,7):"";
 const LS={get(k,d){ try{ const v=localStorage.getItem("fw_"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem("fw_"+k,JSON.stringify(v)); }catch(e){} }};
@@ -256,7 +256,7 @@ async function start(){
  if(error||!prof){ block("Không đọc được tài khoản. Thử tải lại trang."); return; }
  if(!prof.active){ block("Tài khoản đã bị khóa."); return; }
  if(!["owner","manager","staff","ctv"].includes(prof.role)){ block("Tài khoản này không dùng trang thực địa."); return; }
- ME=prof; shell(true); navBar();
+ ME=prof; try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
  try{ QUEUE=(await IDB.all("q")).filter(Boolean); NPTS=await IDB.count("pts"); }catch(e){ QUEUE=[]; }
  LASTPT=LS.get("lastpt",null);
  await loadPeople(); await loadToday();
@@ -286,6 +286,7 @@ function route(){
  const h=(location.hash||(EMBED?"#giam-sat":"#hom-nay")).slice(1), [r,arg]=h.split("/");
  $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r));
  if(r==="lich-su") return vHistory(arg||today());
+ if(r==="giam-sat"&&!isMgr()&&EMBED){ $("#app").innerHTML='<div class="empty">Bạn chưa được cấp quyền xem thực địa của mọi người.</div>'; return; }
  if(r==="giam-sat"&&isMgr()) return arg?vPerson(arg.split("@")[0],arg.split("@")[1]||today()):vMonitor(LS.get("mday",today()));
  paintToday();
 }
