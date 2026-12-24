@@ -1,6 +1,6 @@
 // Tính thưởng, phát sinh tháng theo "Chính sách thưởng phạt dự kiến" (web-elearning-noi-bo/chinh-sach-thuong-phat.html).
 // tinhThuNhap, THAM_SO_MAC_DINH, nv chép nguyên từ trang chính sách để số khớp nhau. Sửa chính sách thì chép lại ở đây.
-// fbAuto, blockers: lấy việc đỏ, vàng, đúng hạn từ Công việc FarmBase. Chạy kiểm thử: node tools/kpi-core.test.js
+// fbAuto, blockers: lấy việc đỏ, vàng, đúng hạn từ Công việc đơn vị. Chạy kiểm thử: node tools/kpi-core.test.js
 (function (root) {
 function tinhThuNhap(P, T, NS) {
   const r = (x) => Math.round(x);
@@ -213,7 +213,7 @@ function nv(ten, phong, quanLy, o) {
     soBaoGia: 0, soCuocGoi: 0, tySales: 0, tlDungHan: 100, tlBaoCao: 100, luongCanCu: 7800000, buoiTangCa: 0, tangCaHinhThuc: 'tien' }, o || {});
 }
 
-// ---------- số liệu tự động từ Công việc FarmBase ----------
+// ---------- số liệu tự động từ Công việc đơn vị ----------
 const vnDate = (iso) => iso ? new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10) : "";
 const monthEnd = (m) => { const [y, mo] = m.split("-").map(Number); return m + "-" + String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0"); };
 // tasks: việc lớn (job_board). Trả về theo người: taskDo, taskVang, đúng hạn, hủy; và trễ nhóm (%)
