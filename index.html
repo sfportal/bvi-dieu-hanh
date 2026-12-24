@@ -268,7 +268,7 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="1.2.0";</script>
+<script>window.APP_VER="1.3.0";</script>
 <script src="he-thong.js?v=291dad8f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -2054,7 +2054,7 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
 /* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm FarmBase (Vùng, Công việc, Kết quả tháng FarmBase) và Quản trị (owner).
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
-const MENU_CORE=["vung-fb","viec-fb","kq-fb"];
+const MENU_CORE=["vung-fb","viec-fb","kq-fb","thuc-dia"];
 let MENU_ON=new Set();
 function menuFixed(v){ return MENU_CORE.includes(v)||(typeof NAV!=="undefined"&&(NAV.find(g=>g[0]==="g-qt")||[,,,[]])[3].includes(v)); }
 function menuOff(v){ v=v==="khach"?"cong-ty":v; return !menuFixed(v)&&!MENU_ON.has(v); }
@@ -2067,7 +2067,7 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase, Thực địa (owner, quản lý) và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
   return h+'</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
@@ -2081,6 +2081,13 @@ function bindMenus(A){
   $("#mnNone")?.addEventListener("click",async()=>{ if(await menuSave(new Set())) A.querySelectorAll(".mnOn").forEach(x=>x.checked=false); });
 }
 
+/* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Chỉ owner, quản lý. ---------- */
+function vFieldWork(){
+  return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><div class="sub" style="flex:1;min-width:200px">Việc của sales, nhân viên thực địa: check-in có ảnh, hành trình trên bản đồ theo ngày, đối chiếu việc giao. Dữ liệu từ trang thực địa.</div>'
+   +'<a class="btn sm" href="thuc-dia.html#giam-sat" target="_blank" rel="noopener">Mở trang riêng</a></div>'
+   +'<iframe src="thuc-dia.html?embed=1#giam-sat" title="Giám sát thực địa" style="width:100%;height:calc(100dvh - 190px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--bg)"></iframe>';
+}
+
 const stamp=()=>({updatedAt:new Date().toISOString(),updatedBy:me||""});
 
 /* ---------- ô nhập nhiều dòng tự giãn theo nội dung ---------- */
@@ -2091,9 +2098,9 @@ document.addEventListener("toggle",e=>taFitIn(e.target),true);
 window.addEventListener("resize",()=>document.querySelectorAll("textarea").forEach(taFit));
 new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(taFitIn)); }).observe(document.documentElement,{childList:true,subtree:true});
 /* ---------- shell ---------- */
-const NAV=[["g-fb","FarmBase","FarmBase",["vung-fb","viec-fb","kq-fb"]],["g-tq","Tổng quan","Tổng",["tong-quan","muc-tieu","doi-soat","thu-chi"]],["g-viec","Công việc","Việc",["cong-viec","ke-hoach","lich","ho-tro"]],["g-bc","Báo cáo","Báo cáo",["bao-cao","thong-ke"]],["g-vung","Vùng, khách hàng","Vùng",["vung","ho-so","hop-dong","cong-ty","nhu-cau"]],["g-doi","Đội ngũ","Đội ngũ",["nhan-su","lien-he"]],["g-tg","Trợ giúp","Trợ giúp",["huong-dan","faq"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
-const VLAB={"muc-tieu":"Mục tiêu","vung-fb":"Vùng FarmBase","viec-fb":"Công việc FarmBase","kq-fb":"Kết quả tháng FarmBase","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-fb":'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function navOk(v){ if(typeof menuOff==="function"&&menuOff(v)) return false; if(v==="ke-hoach") return canPlan(); if(v==="thu-chi") return typeof canExpView==="function"&&canExpView(); if(v==="doi-soat") return typeof canRecon==="function"&&canRecon(); if(v==="nhu-cau") return typeof sdOk==="function"&&sdOk(); if(v==="vung-fb") return typeof canJobs==="function"&&canJobs(); if(v==="viec-fb"||v==="kq-fb") return typeof canJobs==="function"&&canJobs(); if(v==="muc-tieu") return typeof canGoals==="function"&&canGoals(); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
+const NAV=[["g-fb","FarmBase","FarmBase",["vung-fb","viec-fb","kq-fb","thuc-dia"]],["g-tq","Tổng quan","Tổng",["tong-quan","muc-tieu","doi-soat","thu-chi"]],["g-viec","Công việc","Việc",["cong-viec","ke-hoach","lich","ho-tro"]],["g-bc","Báo cáo","Báo cáo",["bao-cao","thong-ke"]],["g-vung","Vùng, khách hàng","Vùng",["vung","ho-so","hop-dong","cong-ty","nhu-cau"]],["g-doi","Đội ngũ","Đội ngũ",["nhan-su","lien-he"]],["g-tg","Trợ giúp","Trợ giúp",["huong-dan","faq"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
+const VLAB={"muc-tieu":"Mục tiêu","vung-fb":"Vùng FarmBase","viec-fb":"Công việc FarmBase","kq-fb":"Kết quả tháng FarmBase","thuc-dia":"Thực địa, sales","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-fb":'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
+function navOk(v){ if(typeof menuOff==="function"&&menuOff(v)) return false; if(v==="ke-hoach") return canPlan(); if(v==="thu-chi") return typeof canExpView==="function"&&canExpView(); if(v==="doi-soat") return typeof canRecon==="function"&&canRecon(); if(v==="nhu-cau") return typeof sdOk==="function"&&sdOk(); if(v==="vung-fb") return typeof canJobs==="function"&&canJobs(); if(v==="viec-fb"||v==="kq-fb") return typeof canJobs==="function"&&canJobs(); if(v==="thuc-dia") return !!PROFILE&&["owner","manager"].includes(PROFILE.role); if(v==="muc-tieu") return typeof canGoals==="function"&&canGoals(); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
 function navGroup(v){ v=v==="khach"?"cong-ty":v; return NAV.find(g=>g[3].includes(v))||NAV[0]; }
 function navLabel(v){ return VLAB[v]||(VIEWS.find(x=>x[0]===v)||[,v])[1]; }
 function renderNav(){ ui.navLast=ui.navLast||{}; const cur=ui.view==="khach"?"cong-ty":ui.view, G=navGroup(cur); ui.navLast[G[0]]=cur;
@@ -2108,7 +2115,7 @@ function renderShell(){
 }
 function route(){
   const h=(location.hash||"").replace("#","");
-  ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="muc-tieu"?h:"tong-quan";
+  ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="muc-tieu"||h==="thuc-dia"?h:"tong-quan";
   if(typeof navFix==="function") navFix();
   renderNav();
   if(ready) render();
@@ -2148,6 +2155,7 @@ function render(){
   else if(v==="viec-fb") el.innerHTML=vJobs();
   else if(v==="kq-fb") el.innerHTML=vKq();
   else if(v==="muc-tieu") el.innerHTML=vGoals();
+  else if(v==="thuc-dia") el.innerHTML=vFieldWork();
   bindView(); if(v==="ho-so") bindHs(el);
   if(ui.drawer) ui.drawer();
 }

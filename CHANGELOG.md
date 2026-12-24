@@ -4,6 +4,12 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
+## 1.3.0 (24/12/2026)
+
+Thêm mới:
+- Trang quản lý có mục "Thực địa, sales" (nhóm FarmBase, luôn hiện với owner và quản lý): xem ngay tab Giám sát của trang thực địa, nút mở trang riêng.
+- Tab Giám sát có "Bản đồ cả đội" theo ngày: hành trình và check-in của mọi người trên một bản đồ, mỗi người một màu, bấm tên để xem chi tiết.
+
 ## 1.2.0 (24/12/2026)
 
 Thêm mới:

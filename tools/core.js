@@ -1656,7 +1656,7 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
 /* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm FarmBase (Vùng, Công việc, Kết quả tháng FarmBase) và Quản trị (owner).
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
-const MENU_CORE=["vung-fb","viec-fb","kq-fb"];
+const MENU_CORE=["vung-fb","viec-fb","kq-fb","thuc-dia"];
 let MENU_ON=new Set();
 function menuFixed(v){ return MENU_CORE.includes(v)||(typeof NAV!=="undefined"&&(NAV.find(g=>g[0]==="g-qt")||[,,,[]])[3].includes(v)); }
 function menuOff(v){ v=v==="khach"?"cong-ty":v; return !menuFixed(v)&&!MENU_ON.has(v); }
@@ -1669,7 +1669,7 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase, Thực địa (owner, quản lý) và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
   return h+'</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
@@ -1681,4 +1681,11 @@ async function menuSave(on){ const m=$("#mnM"); if(m) m.textContent="Đang lưu�
 function bindMenus(A){
   A.querySelectorAll(".mnOn").forEach(c=>c.addEventListener("change",async()=>{ const on=new Set(MENU_ON); c.checked?on.add(c.value):on.delete(c.value); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=true); const ok=await menuSave(on); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=false); if(!ok) c.checked=!c.checked; }));
   $("#mnNone")?.addEventListener("click",async()=>{ if(await menuSave(new Set())) A.querySelectorAll(".mnOn").forEach(x=>x.checked=false); });
+}
+
+/* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Chỉ owner, quản lý. ---------- */
+function vFieldWork(){
+  return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><div class="sub" style="flex:1;min-width:200px">Việc của sales, nhân viên thực địa: check-in có ảnh, hành trình trên bản đồ theo ngày, đối chiếu việc giao. Dữ liệu từ trang thực địa.</div>'
+   +'<a class="btn sm" href="thuc-dia.html#giam-sat" target="_blank" rel="noopener">Mở trang riêng</a></div>'
+   +'<iframe src="thuc-dia.html?embed=1#giam-sat" title="Giám sát thực địa" style="width:100%;height:calc(100dvh - 190px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--bg)"></iframe>';
 }
