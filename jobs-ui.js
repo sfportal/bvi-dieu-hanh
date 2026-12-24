@@ -151,11 +151,35 @@ async function setStatus(t,st,btn){
  if(error){ btn.disabled=false; toast(errText(error)); return; }
  toast(st==="doing"&&t.status==="new"?"Đã chuyển sang đang làm, tính theo hạn "+dm(t.due_on):st==="done"?"Đã hoàn thành":st==="cancel"?"Đã hủy":"Đã mở lại"); await loadAll(); drawTask(t.id);
 }
+// ---------- Thực địa: gửi việc đi thực địa, xem lần đi (bảng fw_tasks, fw_places ở thuc-dia-dms.sql) ----------
+async function fwBox(t,canEd){
+ const box=D$("#eFw"); if(!box) return; const IN="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:inherit";
+ const pl=await SB.from("fw_places").select("id,name,lat,lng,address").eq("active",true).order("name").limit(3000);
+ if(pl.error) { box.remove(); return; } // chưa bật thực địa hoặc không có quyền
+ const {data:L}=await SB.from("fw_tasks").select("id,due,place,status,assignee").eq("job_id",t.id).order("due",{ascending:false}).limit(20);
+ const P=pl.data||[], ST={open:"Chưa đi",done:"Đã xong",skip:"Không làm được"};
+ box.innerHTML='<div class="sub" style="font-weight:600">Thực địa</div>'
+  +((L||[]).length?(L||[]).map(f=>'<div class="sub" style="font-size:13px">'+dm(f.due)+' · '+esc(f.place||"Không ghi điểm")+' · '+esc(pname(f.assignee))+' · <b>'+(ST[f.status]||f.status)+'</b></div>').join(""):'<div class="sub" style="font-size:13px">Chưa gửi đi thực địa. Check-in, ghi việc tại điểm sẽ tự thành báo cáo tiến độ của việc này.</div>')
+  +(canEd&&t.assignee_id?'<details style="margin-top:6px"><summary class="btn" style="display:inline-block;cursor:pointer">Gửi đi thực địa</summary><div style="margin-top:6px;display:grid;gap:6px">'
+   +'<label class="sub">Ngày đi<input type="date" id="fwD" value="'+tday()+'" style="'+IN+'"></label>'
+   +'<label class="sub">Điểm trong danh bạ<select id="fwP" style="'+IN+'"><option value="">Không chọn, ghi tay bên dưới</option>'+P.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.address?' · '+esc(x.address.slice(0,50)):'')+'</option>').join("")+'</select></label>'
+   +'<label class="sub">Địa điểm<input id="fwN" maxlength="200" placeholder="Tên khách, vườn, xã" style="'+IN+'"></label>'
+   +'<label class="sub">Tọa độ (dán link Google Maps hoặc vĩ độ, kinh độ)<input id="fwLL" placeholder="12.71, 108.07" style="'+IN+'"></label>'
+   +'<div class="row"><button class="btn pri" type="button" id="fwS">Gửi cho '+esc(pname(t.assignee_id))+'</button><span class="sub" id="fwM"></span></div></div></details>':'');
+ const sel=D$("#fwP"); if(sel) sel.onchange=()=>{ const x=P.find(q=>q.id===sel.value); if(x){ D$("#fwN").value=x.name; D$("#fwLL").value=x.lat.toFixed(6)+", "+x.lng.toFixed(6); } };
+ const b=D$("#fwS"); if(b) b.onclick=async()=>{
+  const v=D$("#fwLL").value.trim(), m=v.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||v.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+  if(v&&!m){ D$("#fwM").textContent="Chưa đọc được tọa độ."; return; }
+  b.disabled=true; const {error}=await SB.rpc("fw_task_from_job",{p_job:t.id,p_due:D$("#fwD").value||tday(),p_place:D$("#fwN").value.trim(),p_lat:m?+m[1]:null,p_lng:m?+m[2]:null,p_radius:300,p_photo:true,p_place_id:sel&&sel.value||null});
+  if(error){ b.disabled=false; D$("#fwM").textContent="Chưa gửi được: "+errText(error); return; }
+  toast("Đã gửi đi thực địa"); fwBox(t,canEd);
+ };
+}
 async function drawLog(t){
  const {data,error}=await SB.from("job_logs").select("*").eq("task_id",t.id).order("at",{ascending:false}).limit(200);
  const box=$("#logBox"); if(!box) return; if(error){ box.innerHTML='<div class="sub">Chưa tải được nhật ký.</div>'; return; }
  box.innerHTML=(data||[]).map(l=>{ const lines=l.kind==="report"?[l.note]:[l.note,...JC.diffText(l.diff,pname)].filter(Boolean);
-  return '<div class="li '+esc(l.kind)+'"><div class="sub">'+dtm(l.at)+' · '+esc(pname(l.by)||"Hệ thống")+(l.kind==="report"?' · <b>báo cáo tiến độ</b>':'')+'</div><div class="lt">'+esc(lines.join("\n")||"Sửa")+'</div></div>'; }).join("")||'<div class="sub">Chưa có nhật ký.</div>';
+  return '<div class="li '+esc(l.kind)+'"><div class="sub">'+dtm(l.at)+' · '+esc(pname(l.by)||"Hệ thống")+(l.kind==="report"?' · <b>'+(l.diff&&l.diff.src==="field"?'báo cáo từ thực địa':'báo cáo tiến độ')+'</b>':'')+'</div><div class="lt">'+esc(lines.join("\n")||"Sửa")+'</div></div>'; }).join("")||'<div class="sub">Chưa có nhật ký.</div>';
 }
 
 
@@ -237,17 +261,17 @@ async function todayFill(td){
  const from=new Date(td+"T00:00:00+07:00").toISOString(), hm=iso=>dtm(iso).slice(6);
  const set=(id,v)=>{ const e=ROOT.querySelector("#"+id); if(e) e.innerHTML=v; };
  // báo cáo tiến độ hôm nay (theo quyền xem việc)
- try{ const {data,error}=await SB.from("job_logs").select("task_id,by,at,kind,note").gte("at",from).in("kind",["report","field"]).order("at",{ascending:false}).limit(60);
+ try{ const {data,error}=await SB.from("job_logs").select("task_id,by,at,kind,note,diff").gte("at",from).eq("kind","report").order("at",{ascending:false}).limit(60);
   const L=(error?[]:data||[]).filter(l=>task(l.task_id));
   set("tdR",'<b>'+L.length+'</b><span>Báo cáo hôm nay</span>');
-  set("tdRL",L.length?L.slice(0,8).map(l=>'<a href="#viec-fb" data-go="viec/'+esc(l.task_id)+'" class="tdi"><span class="sub">'+hm(l.at)+'</span> <b>'+esc(pname(l.by))+'</b>: '+esc(String(l.note||"").slice(0,90))+'<div class="sub">'+esc((task(l.task_id)||{}).title||"")+(l.kind==="field"?' · từ thực địa':'')+'</div></a>').join(""):'<div class="sub">Chưa có báo cáo nào hôm nay.</div>');
+  set("tdRL",L.length?L.slice(0,8).map(l=>'<a href="#viec-fb" data-go="viec/'+esc(l.task_id)+'" class="tdi"><span class="sub">'+hm(l.at)+'</span> <b>'+esc(pname(l.by))+'</b>: '+esc(String(l.note||"").slice(0,90))+'<div class="sub">'+esc((task(l.task_id)||{}).title||"")+(l.diff&&l.diff.src==="field"?' · từ thực địa':'')+'</div></a>').join(""):'<div class="sub">Chưa có báo cáo nào hôm nay.</div>');
  }catch(e){ set("tdRL",""); }
  // đang thực địa: lần ghi gần nhất hôm nay của từng người, chưa kết thúc ngày (không hiện tọa độ)
  try{ const {data,error}=await SB.from("fw_logs").select("by,at,kind,place,task_id").gte("at",from).order("at",{ascending:false}).limit(500);
   if(error) throw error; const last={}, ci={}; (data||[]).forEach(l=>{ if(!last[l.by]) last[l.by]=l; if(l.kind==="checkin") ci[l.by]=(ci[l.by]||0)+1; });
   const on=Object.values(last).filter(l=>l.kind!=="end");
   set("tdF",'<b>'+on.length+' người</b><span>Đang thực địa</span>');
-  set("tdFL",on.length?on.map(l=>'<div class="tdi"><b>'+esc(pname(l.by))+'</b>'+(l.place?' · '+esc(l.place):'')+'<div class="sub">'+(l.kind==="checkin"?"Check-in":l.kind==="start"?"Bắt đầu ngày":"Ghi việc")+' '+hm(l.at)+' · '+(ci[l.by]||0)+' check-in hôm nay</div></div>').join("")+'<div class="sub" style="margin-top:4px">Bản đồ, hành trình xem ở mục Thực địa, sales.</div>':'<div class="sub">Chưa ai bắt đầu ngày thực địa.</div>');
+  set("tdFL",on.length?on.map(l=>'<div class="tdi"><b>'+esc(pname(l.by))+'</b>'+(l.place?' · '+esc(l.place):'')+'<div class="sub">'+(l.kind==="checkin"?"Check-in":l.kind==="start"?"Bắt đầu ngày":l.kind==="out"?"Check-out":"Ghi việc")+' '+hm(l.at)+' · '+(ci[l.by]||0)+' check-in hôm nay</div></div>').join("")+'<div class="sub" style="margin-top:4px">Bản đồ, hành trình xem ở mục Thực địa, sales.</div>':'<div class="sub">Chưa ai bắt đầu ngày thực địa.</div>');
  }catch(e){ set("tdF",'<b>-</b><span>Đang thực địa</span>'); set("tdFL",'<div class="sub">Không xem được.</div>'); }
 }
 let VIEW=(()=>{ try{ return localStorage.getItem("vjView")||"cal"; }catch(e){ return "cal"; } })();
@@ -332,10 +356,12 @@ async function openEd(t,pre){
   +(pre.needDue?'<div class="msg warn">Nhập hạn hoàn thành rồi bấm Chuyển sang đang làm.</div>':'')
   +(ed&&t.status==="new"&&(isA||MGR)&&!lk?'<div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="eConf">'+(isA?'Chuyển sang đang làm':'Chuyển đang làm thay người làm')+'</button><span class="sub">Cần hạn ở trên. '+esc(st.why)+'.</span></div>':'')
   +(ed&&JC.isOpen(t)&&canEd?'<div style="margin-top:10px"><label class="sub" for="eP">Báo cáo tiến độ (4 ngày chưa báo cáo là cảnh báo vàng)</label><div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eP" maxlength="4000" placeholder="Đã làm gì, vướng gì" style="'+IN+'"><button class="btn" type="button" id="ePS">Gửi</button></div><div class="sub" style="font-size:12px">Báo cáo gần nhất: '+(t.last_report_at?dtm(t.last_report_at):'chưa có')+'</div></div>':'')
+  +(ed&&JC.isOpen(t)&&!t.parent_id?'<div id="eFw" style="margin-top:10px"></div>':'')
   +'<div class="sub" style="font-size:12px;margin-top:10px">Chờ quá 2 ngày chưa chuyển sang đang làm thì tự hủy, hủy nhiều bị cảnh báo KPI. Quá hạn 1 đến 4 ngày: vàng. Quá hạn hơn 4 ngày: đỏ, tính là trễ việc. Không ghi số CCCD, số điện thoại nông hộ.</div>'
   +'<div class="row" style="gap:6px;margin-top:8px">'+(!ro?'<button class="btn pri" type="button" id="eSave">Lưu</button>':'')+(ed?'<button class="btn" type="button" id="eMore">Chi tiết, nhật ký</button>':'')
   +(ed&&(MGR||(isC&&!t.confirmed_at&&!t.late))?'<button class="btn" type="button" id="eDel" style="color:var(--bad)">Xóa</button>':'')+'<span class="sub" id="eM"></span></div></div>';
  drawer(h);
+ if(D$("#eFw")) fwBox(t,canEd);
  const syncSelf=()=>{ if(D$("#eSelf")) D$("#eSelf").style.display=D$("#eW").value===ME.id?"":"none"; };
  D$("#eW").onchange=syncSelf; syncSelf();
  if(D$("#eSt")){ D$("#eSt").onchange=()=>{ D$("#eX").checked=D$("#eSt").value==="done"; if(D$("#eSt").value==="doing"&&!D$("#eD").value){ msg("Nhập hạn hoàn thành."); D$("#eD").focus(); } };
