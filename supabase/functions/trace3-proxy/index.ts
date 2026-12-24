@@ -77,8 +77,9 @@ Deno.serve(async (req) => {
       if (!/^[A-Za-z0-9_:/.-]{1,128}$/.test(ik)) return json({ error: "idempotency_key_required" }, 400);
       h["Idempotency-Key"] = ik;
       h["Content-Type"] = "application/json";
-      body = typeof b.rawBody === "string" ? b.rawBody : JSON.stringify(b.body ?? {});
-      if (body.length > 8 * 1024 * 1024) return json({ error: "too_large" }, 413);
+      const raw: string = typeof b.rawBody === "string" ? b.rawBody : JSON.stringify(b.body ?? {});
+      if (raw.length > 8 * 1024 * 1024) return json({ error: "too_large" }, 413);
+      body = raw;
     }
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 25000);
