@@ -7,6 +7,12 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.6.0 (24/12/2026)
+
+Thêm:
+- Công việc đơn vị: khối Hôm nay ở đầu trang, gồm số việc hạn hôm nay, quá hạn, người đang thực địa, báo cáo hôm nay; danh sách việc hạn hôm nay, ai đang ở điểm nào (không hiện tọa độ), báo cáo mới. Thu gọn được, nhớ trên máy.
+- Thực địa: check-in bổ sung từ nhật ký. Ở điểm vị trí máy tự ghi (hôm nay, hôm qua) có nút Check-in bổ sung, giờ và vị trí lấy theo điểm đó, ảnh chọn từ thư viện được. Quản lý thấy nhãn "Check-in bổ sung sau".
+
 ## 1.5.0 (24/12/2026)
 
 Thêm:

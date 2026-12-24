@@ -90,7 +90,7 @@ textarea.in{min-height:70px;resize:vertical}
 .pin span{transform:rotate(45deg);color:#fff;font:700 12px/1 sans-serif}.pin.big{width:38px;height:38px;border-width:3px}.pin.big span{font-size:13px}.pin.bad{border-color:#b83a2e;box-shadow:0 0 0 3px #b83a2e,0 2px 5px rgba(0,0,0,.45)}
 .pop{font-size:13px;line-height:1.4;display:grid;gap:3px}.pop .pn{font-weight:700;display:flex;align-items:center;gap:6px}.pop .bad{color:#b83a2e;font-weight:600}.pop .pnote{white-space:pre-wrap;color:#333}.pop .pph{display:flex;gap:4px;flex-wrap:wrap}.pop .pph img{width:72px;height:72px;object-fit:cover;border-radius:6px}.pop .btn{margin-top:4px;text-align:center}
 .fitb{background:#fff;width:30px;height:30px;line-height:30px;text-align:center;font-size:18px;color:#17201a;text-decoration:none;display:block}
-.ti.go{cursor:pointer}.ti.go:hover{background:#eef4ee}.nb{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--brand);color:#fff;text-align:center;font-size:11px;font-weight:700;margin-right:4px}.mk.tk.ok{color:#2f7d4f;border-color:#2f7d4f}
+.lnk{background:none;border:0;padding:6px 0;color:var(--brand);font:600 13px inherit;cursor:pointer;text-decoration:underline;min-height:32px}.ti.go{cursor:pointer}.ti.go:hover{background:#eef4ee}.nb{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--brand);color:#fff;text-align:center;font-size:11px;font-weight:700;margin-right:4px}.mk.tk.ok{color:#2f7d4f;border-color:#2f7d4f}
 .mk{background:var(--brand);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .mk.bad{background:#b83a2e}.mk.s{background:#2f5f8a}.mk.tk{background:#fff;color:#2f5f8a;border-color:#2f5f8a;border-radius:4px}
 @media (min-width:760px){ .bot{display:none} body{padding-bottom:0} #toast{bottom:24px} }
@@ -183,9 +183,9 @@ async function stamp(file,pos,when){
 
 // ---------- Ghi một bản ghi: lưu máy trước, gửi sau ----------
 async function record(o){
- const at=Date.now(), pos=o.pos===undefined?POS:o.pos;
+ const at=o.at||Date.now(), pos=o.pos===undefined?POS:o.pos;
  const item={cid:FW.cid(),at,kind:o.kind,task_id:o.task_id||null,place:o.place||null,note:o.note||null,result:o.result||null,
-  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}),photos:[]};
+  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}).filter(f=>!o.late||f!=="old_photo").concat(o.late?["late"]:[]),photos:[]};
  item.blobs=[]; for(const f of (o.files||[])) item.blobs.push(await stamp(f.file,pos,f.time||at));
  await IDB.put("q",item); QUEUE.push(item); paintSync(); sync(); return item;
 }
@@ -200,7 +200,7 @@ async function sync(){
     const {error}=await SB.storage.from(BUCKET).upload(p,it.blobs[i],{contentType:"image/jpeg",upsert:false});
     if(error&&!/exist|duplicate/i.test(error.message||"")&&String(error.statusCode)!=="409"){ bad=true; break; } paths.push(p); }
    if(bad) break;
-   const flags=it.flags.slice(); if(Date.now()-it.at>5*60e3) flags.push("offline");
+   const flags=it.flags.slice(); if(Date.now()-it.at>5*60e3&&!flags.includes("late")) flags.push("offline");
    const row={by:ME.id,client_id:it.cid,at:new Date(it.at).toISOString(),kind:it.kind,task_id:it.task_id,place:it.place,note:it.note,result:it.result,photos:paths,lat:it.lat,lng:it.lng,acc:it.acc,flags};
    const {error}=await SB.from("fw_logs").upsert(row,{onConflict:"by,client_id",ignoreDuplicates:true});
    if(error) break;
@@ -319,7 +319,7 @@ function paintToday(){
  h+='<h2>Việc hôm nay <span class="n">'+open.length+'</span><span style="flex:1"></span><button class="btn sm" id="bAddT">＋ Thêm việc</button></h2>';
  h+=open.length?open.map(taskRow).join(""):'<div class="empty">Không có việc đang mở. Bấm "Thêm việc" để tự lên kế hoạch.</div>';
  if(closed.length) h+='<h2>Đã xong <span class="n">'+closed.length+'</span></h2>'+closed.map(taskRow).join("");
- h+='<h2>Nhật ký hôm nay <span class="n">'+L.length+'</span></h2>'+(L.length?'<div class="tl">'+L.slice().reverse().map(logItem).join("")+'</div>':'<div class="empty">Chưa ghi gì.</div>');
+ h+='<h2>Nhật ký hôm nay <span class="n">'+L.length+'</span><span style="flex:1"></span><a class="btn sm" href="#lich-su/'+today()+'">Check-in bổ sung</a></h2>'+(L.length?'<div class="tl">'+L.slice().reverse().map(logItem).join("")+'</div>':'<div class="empty">Chưa ghi gì.</div>');
  h+=setupCard();
  $("#app").innerHTML=h;
  const on=(s,f)=>{ const e=$(s); if(e) e.onclick=f; };
@@ -365,10 +365,11 @@ async function geoRun(){
  GEOBUSY=false; }
 function addrFill(){ $$("[data-addr]").forEach(async e=>{ if(e.dataset.done) return; e.dataset.done=1; const [la,ln]=e.dataset.addr.split(","); const a=await addr(+la,+ln); e.textContent="📍 "+(a||(+la).toFixed(5)+", "+(+ln).toFixed(5)); }); }
 // nhật ký gộp bản ghi và điểm vị trí tự ghi (track = null thì chỉ bản ghi)
-function timeline(logs,track,num){
+function timeline(logs,track,num,own){
+ const lateOk=p=>own&&Date.now()-new Date(p.at)<FW.LATE_DAYS*864e5&&!logs.some(l=>l.kind==="checkin"&&Math.abs(new Date(l.at)-new Date(p.at))<10*60e3);
  const ln=logs.filter(z=>z.lat!=null);
  const all=logs.map(l=>{ const i=ln.indexOf(l)+1; let h=logItem(l); if(num&&i) h=h.replace('<div class="when">','<div class="when"><span class="nb">'+i+'</span>').replace('<div class="ti','<div data-mk="l'+i+'" class="ti'); return {t:+new Date(l.at),h}; })
-  .concat((track||[]).map(p=>({t:+new Date(p.at),h:'<div data-mk="p'+esc(p.at)+'" class="ti pt"><div class="when">'+FW.hm(p.at)+' · Vị trí tự ghi'+(p.acc?' · sai số '+Math.round(p.acc)+' m':'')+'</div>'+(HIDELOC?'':'<div class="sub" data-addr="'+p.lat+','+p.lng+'">📍 '+esc(addrCached(p.lat,p.lng)||"…")+'</div>')+'</div>'})))
+  .concat((track||[]).map(p=>({t:+new Date(p.at),h:'<div data-mk="p'+esc(p.at)+'" class="ti pt"><div class="when">'+FW.hm(p.at)+' · Vị trí tự ghi'+(p.acc?' · sai số '+Math.round(p.acc)+' m':'')+'</div>'+(HIDELOC?'':'<div class="sub" data-addr="'+p.lat+','+p.lng+'">📍 '+esc(addrCached(p.lat,p.lng)||"…")+'</div>')+(lateOk(p)?'<button type="button" class="lnk" data-late="'+esc(p.at)+'">+ Check-in bổ sung ở đây</button>':'')+'</div>'})))
   .sort((a,b)=>a.t-b.t);
  return all.length?'<div class="tl">'+all.map(x=>x.h).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>';
 }
@@ -408,13 +409,15 @@ function embedPlace(){
   const bg=$("#sheetBg"); bg.style.top="0"; bg.style.height=document.body.scrollHeight+"px";
   const t=$("#toast"); t.style.position="absolute"; t.style.bottom="auto"; t.style.top=(Math.max(0,-r.top)+Math.min(vh,r.height)-70)+"px"; }catch(e){}
 }
+function lateBind(track,after){ $$("[data-late]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const p=track.find(x=>x.at===b.dataset.late); if(p) openSheet({kind:"checkin",late:{at:+new Date(p.at),lat:p.lat,lng:p.lng,acc:p.acc||0},after}); }); }
 function closeSheet(){ $("#sheet").classList.remove("open"); $("#sheetBg").classList.remove("on"); SH=null; }
 $("#sheetBg").onclick=closeSheet;
 function openSheet(p){
  const open=TASKS.filter(t=>t.status==="open");
- SH={kind:p.kind,task:p.task||"",files:[],result:p.task?"done":"",pos:POS&&Date.now()-POS.at<60e3?POS:null};
- const ttl=p.kind==="checkin"?"Check-in tại điểm":p.kind==="end"?"Kết thúc ngày":"Ghi việc nhanh";
+ SH={kind:p.kind,task:p.task||"",files:[],result:p.task?"done":"",pos:p.late?p.late:POS&&Date.now()-POS.at<60e3?POS:null,late:p.late||null,after:p.after||null};
+ const ttl=p.late?"Check-in bổ sung lúc "+FW.hm(p.late.at):p.kind==="checkin"?"Check-in tại điểm":p.kind==="end"?"Kết thúc ngày":"Ghi việc nhanh";
  let h='<div class="sh-h"><b>'+ttl+'</b><button class="btn sm" id="shX" aria-label="Đóng">✕</button></div>';
+ if(p.late) h+='<div class="note">Giờ và vị trí lấy theo điểm máy tự ghi lúc '+FW.hm(p.late.at)+'. Quản lý sẽ thấy đây là check-in bổ sung. Ảnh có thể chọn từ thư viện.</div>';
  if(p.kind!=="end") h+='<div class="f"><label for="sTask">Việc</label><select class="in" id="sTask"><option value="">Không gắn việc nào</option>'+open.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===SH.task?" selected":"")+'>'+esc(t.title)+(t.place?" · "+esc(t.place):"")+'</option>').join("")+'</select></div>';
  h+='<div class="geo" id="sGeo">📍 Đang lấy vị trí…</div>';
  if(p.kind!=="end") h+='<div class="f"><label for="sPlace">Địa điểm, gặp ai</label><input class="in" id="sPlace" placeholder="VD: HTX Ea Siên, anh Tâm chủ vườn"></div>';
@@ -431,7 +434,7 @@ function openSheet(p){
   const dd=t&&t.lat!=null?FW.dist(me.pos.lat,me.pos.lng,t.lat,t.lng):null, far=dd!=null&&dd>(t.radius_m||300);
   if(!me.addrAsked){ me.addrAsked=true; addr(me.pos.lat,me.pos.lng).then(a=>{ me.addr=a; paintGeo(); }); }
   g.innerHTML=(far?'⚠ ':'📍 ')+(me.addr?esc(me.addr)+'<br><span class="sub">':'')+me.pos.lat.toFixed(5)+', '+me.pos.lng.toFixed(5)+' · sai số '+me.pos.acc+' m'+(me.addr?'</span>':'')+(dd!=null?'<br><b style="color:var(--'+(far?"bad":"good")+')">Cách địa điểm của việc '+FW.fmtDist(dd)+(far?' (ngoài vùng '+(t.radius_m||300)+' m)':'')+'</b>':''); };
- paintGeo(); getPos().then(v=>{ if(v){ me.pos=v; me.addrAsked=false; } me.posTried=true; paintGeo(); });
+ paintGeo(); if(!me.late) getPos().then(v=>{ if(v){ me.pos=v; me.addrAsked=false; } me.posTried=true; paintGeo(); });
  const sel=$("#sTask"); if(sel) sel.onchange=()=>{ me.task=sel.value; $("#sResW").style.display=me.task?"":"none"; if(me.task&&!me.result){ me.result="done"; $$("[data-res]").forEach(b=>b.classList.toggle("on",b.dataset.res==="done")); } const t=TASKS.find(x=>x.id===me.task); if(t&&t.place&&!$("#sPlace").value) $("#sPlace").value=t.place; paintGeo(); };
  if(SH.task){ const t=TASKS.find(x=>x.id===SH.task); if(t&&t.place) $("#sPlace").value=t.place; }
  $$("[data-res]").forEach(b=>b.onclick=()=>{ me.result=me.result===b.dataset.res?"":b.dataset.res; $$("[data-res]").forEach(x=>x.classList.toggle("on",x.dataset.res===me.result)); });
@@ -443,18 +446,18 @@ function openSheet(p){
  $("#sLib").onchange=e=>{ addFiles(e.target.files,false); e.target.value=""; };
  $("#sSave").onclick=async()=>{
   const note=$("#sNote").value.trim(), place=$("#sPlace")?$("#sPlace").value.trim():"";
-  if(me.kind==="checkin"&&!me.files.length){ $("#sMsg").innerHTML='<div class="msg bad">Check-in cần ít nhất một ảnh tại điểm.</div>'; return; }
+  if(me.kind==="checkin"&&!me.files.length&&!me.late){ $("#sMsg").innerHTML='<div class="msg bad">Check-in cần ít nhất một ảnh tại điểm.</div>'; return; }
   if(me.kind==="note"&&!note&&!me.files.length){ $("#sMsg").innerHTML='<div class="msg bad">Ghi vài chữ hoặc thêm ảnh.</div>'; return; }
   if(me.kind==="end"&&!note){ $("#sMsg").innerHTML='<div class="msg bad">Ghi tóm tắt kết quả trong ngày.</div>'; return; }
   const b=$("#sSave"); b.disabled=true;
-  if(!me.pos&&!me.posTried){ b.textContent="Đang lấy vị trí…"; me.pos=await getPos(8000); }
+  if(!me.pos&&!me.posTried&&!me.late){ b.textContent="Đang lấy vị trí…"; me.pos=await getPos(8000); }
   b.textContent="Đang lưu…";
-  try{ await record({kind:me.kind,task_id:me.task||null,place,note,result:me.task?me.result||null:null,files:me.files,pos:me.pos}); }
+  try{ await record({kind:me.kind,task_id:me.task||null,place,note,result:me.task?me.result||null:null,files:me.files,pos:me.pos,at:me.late?me.late.at:null,late:!!me.late}); }
   catch(e){ b.disabled=false; b.textContent="Lưu"; $("#sMsg").innerHTML='<div class="msg bad">Máy không lưu được. Thử lại.</div>'; return; }
   if(me.task&&(me.result==="done"||me.result==="fail")){ const t=TASKS.find(x=>x.id===me.task); if(t) t.status=me.result==="done"?"done":"skip"; }
   if(me.kind==="end"){ const d=dayState()||{ymd:today(),start:Date.now()}; d.end=Date.now(); LS.set("day",d); stopWatch(); }
   me.files.forEach(f=>URL.revokeObjectURL(f.url)); closeSheet();
-  toast(navigator.onLine?"Đã lưu":"Đã lưu trên máy, có mạng sẽ tự gửi"); paintToday();
+  toast(navigator.onLine?"Đã lưu":"Đã lưu trên máy, có mạng sẽ tự gửi"); if(me.after) me.after(); else paintToday();
  };
 }
 
@@ -494,8 +497,8 @@ async function vHistory(ymd){
  $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="hDay" value="'+ymd+'" max="'+today()+'"></div><div id="hBody" class="sub">Đang tải…</div>';
  $("#hDay").onchange=e=>location.hash="#lich-su/"+e.target.value;
  const r=await dayData([ME.id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
- $("#hBody").innerHTML=summaryCard(x)+issuesHtml(x)+'<h2>Nhật ký</h2>'+timeline(r.logs,r.track,false);
- photosLoad();
+ $("#hBody").innerHTML=summaryCard(x)+issuesHtml(x)+'<h2>Nhật ký</h2>'+(ymd>=FW.addDays(today(),1-FW.LATE_DAYS)?'<div class="sub" style="margin-bottom:6px">Quên check-in? Bấm "Check-in bổ sung" ở điểm vị trí máy đã tự ghi (chỉ hôm nay và hôm qua).</div>':'')+timeline(r.logs,r.track,false,true);
+ lateBind(r.track,()=>vHistory(ymd)); photosLoad();
 }
 async function dayData(ids,ymd){
  const [a,b]=FW.dayRange(ymd);
@@ -556,7 +559,7 @@ function pcolor(id){ const ids=Object.keys(PEOPLE).sort(); let i=ids.indexOf(id)
 const KSYM={start:"▶",checkin:"✓",note:"✎",end:"■"};
 function initials(n){ const w=String(n||"?").trim().split(/\s+/); return (w.length>1?w[w.length-2][0]+w[w.length-1][0]:w[0].slice(0,2)).toUpperCase(); }
 function pinIcon(col,txt,bad,big){ const z=big?38:32; return L.divIcon({className:"",html:'<div class="pin'+(bad?" bad":"")+(big?" big":"")+'" style="--c:'+col+'"><span>'+esc(txt)+'</span></div>',iconSize:[z,z+8],iconAnchor:[z/2,z+6],popupAnchor:[0,-z-2]}); }
-function logBad(l,t){ return (l.flags||[]).some(f=>f!=="offline")||!!(t&&l.dist_m!=null&&l.dist_m>(t.radius_m||300)); }
+function logBad(l,t){ return (l.flags||[]).some(f=>f!=="offline"&&f!=="late")||!!(t&&l.dist_m!=null&&l.dist_m>(t.radius_m||300)); }
 function popLog(l,t,o){
  const d=document.createElement("div"); d.className="pop"; const fl=(l.flags||[]).filter(f=>f!=="offline"), res=l.result?FW.RESULTS.find(r=>r[0]===l.result):null;
  d.innerHTML=(o.name?'<div class="pn"><span class="dot" style="background:'+o.col+'"></span>'+esc(o.name)+'</div>':'')
@@ -605,9 +608,9 @@ async function vPerson(id,ymd){
  HIDELOC=!isOwner()&&id!==ME.id;
  $("#pBody").innerHTML=summaryCard(x)+(HIDELOC?'<div class="note">Bản đồ, hành trình và địa chỉ chỉ owner xem được.</div><div style="display:none">':'')+'<div id="map"></div><div class="sub">Ghim số là check-in, ghi việc theo thứ tự (viền đỏ là có cảnh báo). Ngôi sao là điểm việc giao, vòng nét đứt là vùng check-in. Chấm tròn là vị trí 15 phút một lần. Bấm vào ghim, chấm hoặc một dòng nhật ký để xem giờ, địa chỉ, ảnh.</div>'+(HIDELOC?'</div>':'')
   +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+(r.logs.length+(r.track||[]).length)+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
-  +timeline(r.logs,HIDELOC?null:r.track,true);
+  +timeline(r.logs,HIDELOC?null:r.track,true,id===ME.id);
  $("#pAssign").onclick=()=>openTask({assignee:id,due:ymd,after:()=>vPerson(id,ymd)});
- TASKS_VIEW=r.tasks; photosLoad(); if(!HIDELOC) drawMap(r,x);
+ TASKS_VIEW=r.tasks; lateBind(r.track||[],()=>vPerson(id,ymd)); photosLoad(); if(!HIDELOC) drawMap(r,x);
 }
 function loadLeaflet(){
  if(window.L) return Promise.resolve();

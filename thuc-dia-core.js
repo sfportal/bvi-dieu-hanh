@@ -10,9 +10,11 @@
     far: "Xa địa điểm của việc",
     no_photo: "Thiếu ảnh",
     offline: "Gửi chậm (mất mạng)",
+    late: "Check-in bổ sung sau",
   };
   const OLD_PHOTO_MS = 15 * 60e3; // ảnh cũ hơn 15 phút so với lúc ghi
   const LOW_ACC_M = 150;
+  const LATE_DAYS = 2; // check-in bổ sung: chỉ cho hôm nay và hôm qua
 
   // ngày YYYY-MM-DD theo giờ Việt Nam
   function vnDay(d) {
@@ -151,6 +153,6 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
-  const API = { TZ, KINDS, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, TRACK_MS, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, shortAddr, geoKey, trackKm, review, cid };
+  const API = { TZ, KINDS, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, LATE_DAYS, TRACK_MS, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, shortAddr, geoKey, trackKm, review, cid };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.FW = API;
 })(typeof window !== "undefined" ? window : this);
