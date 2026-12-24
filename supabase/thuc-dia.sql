@@ -129,8 +129,9 @@ create policy fwl_ins on public.fw_logs for insert to authenticated
   with check ((select fw_user()) and by = (select auth.uid()));
 
 drop policy if exists fwk_read on public.fw_track;
+-- hành trình của người khác: chỉ owner (owner yêu cầu 24/12/2026), người được cấp xem thực địa không thấy
 create policy fwk_read on public.fw_track for select to authenticated
-  using ((select fw_mgr()) or ((select fw_user()) and by = (select auth.uid())));
+  using ((is_active() and my_role() = 'owner') or ((select fw_user()) and by = (select auth.uid())));
 drop policy if exists fwk_ins on public.fw_track;
 create policy fwk_ins on public.fw_track for insert to authenticated
   with check ((select fw_user()) and by = (select auth.uid()));

@@ -68,4 +68,6 @@ const r2 = FW.review([], [{ id: 9, kind: "checkin", at: T(5), photos: [] }], [])
 assert(r2.issues.some(i => /Không bấm Bắt đầu ngày/.test(i.text)));
 assert(r2.issues.some(i => /Thiếu ảnh/.test(i.text)));
 
+const r3 = FW.review(tasks, logs, null);
+is(r3.km, null); assert(!r3.issues.some(i => /Mất tín hiệu/.test(i.text)));
 console.log("OK: thuc-dia-core");

@@ -5,6 +5,11 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
 
+
+## 1.4.1 (24/12/2026)
+
+Sửa:
+- Trang thực địa: bản đồ, hành trình 15 phút, số km và địa chỉ của người khác chỉ owner xem được. Người được cấp xem thực địa vẫn thấy check-in, ảnh, đối chiếu việc (đúng điểm hay cách xa bao nhiêu). Máy chủ chặn đọc `fw_track` của người khác trừ owner.
 ## 1.4.0 (24/12/2026)
 
 Thay đổi trang thực địa:
