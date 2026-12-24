@@ -71,15 +71,20 @@
     return f;
   }
 
-  // có nên lưu điểm GPS mới không: cách điểm trước >= minM mét hoặc >= maxGapMs
-  function keepPoint(prev, p, minM = 80, maxGapMs = 10 * 60e3) {
+  // ghi vị trí đều mỗi 15 phút (cho phép sớm 30 giây); bỏ điểm sai số quá lớn
+  const TRACK_MS = 15 * 60e3;
+  function keepPoint(prev, p, gapMs = TRACK_MS) {
     if (!p || p.acc > 500) return false;
     if (!prev) return true;
-    const dt = p.at - prev.at;
-    if (dt < 30e3) return false;
-    const d = dist(prev.lat, prev.lng, p.lat, p.lng);
-    return d >= Math.max(minM, Math.min(p.acc || 0, 200)) || dt >= maxGapMs;
+    return p.at - prev.at >= gapMs - 30e3;
   }
+  // địa chỉ gọn từ kết quả OpenStreetMap (Nominatim): bỏ "Việt Nam", mã bưu chính
+  function shortAddr(j) {
+    if (!j || !j.display_name) return "";
+    return j.display_name.split(",").map(x => x.trim()).filter(x => x && x !== "Việt Nam" && !/^\d{5,6}$/.test(x)).slice(0, 5).join(", ");
+  }
+  // khóa lưu đệm địa chỉ: làm tròn 4 số lẻ (khoảng 11 m)
+  const geoKey = (lat, lng) => (+lat).toFixed(4) + "," + (+lng).toFixed(4);
 
   // tổng quãng đường theo hành trình (bỏ bước nhảy vô lý > 150 km/h)
   function trackKm(pts) {
@@ -144,6 +149,6 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
-  const API = { TZ, KINDS, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, trackKm, review, cid };
+  const API = { TZ, KINDS, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, TRACK_MS, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, shortAddr, geoKey, trackKm, review, cid };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.FW = API;
 })(typeof window !== "undefined" ? window : this);
