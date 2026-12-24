@@ -41,7 +41,7 @@ R('  if(ui.view==="thong-ke") bindStats(A);','''  if(ui.view==="thong-ke") bindS
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);
   if(ui.view==="nhu-cau") bindSales(A);
-  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); bindTl(A); }''')
+  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); bindTl(A); bindMenus(A); }''')
 # texts that referenced claude.ai
 s=s.replace('Hãy mở trang khi đã đăng nhập claude.ai; nếu vẫn vậy, tải lại trang.','Tải lại trang.')
 R('Bạn chưa có quyền tải tệp lên trang này. Nhờ quản lý cấp quyền Contributor trở lên.','Tài khoản chỉ xem không tải tệp lên được.')
@@ -55,6 +55,7 @@ assert 'claude.use' not in s, [m.start() for m in re.finditer('claude.use',s)]
 R("  const {zs,G,ha,multi}=custData();\n  h+='<div class=\"panel custhead\"","  h+=shPanel(); if(ui.shEdit) return h+shEditor();\n  const {zs,G,ha,multi}=custData();\n  h+='<div class=\"panel custhead\"")
 R('    $("#docxRep")?.addEventListener("click",exportCustDocx);','    $("#docxRep")?.addEventListener("click",exportCustDocx); bindShare();')
 R('  if(v==="tong-quan") el.innerHTML=vOverview();','  if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();')
+R('  if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();','  if(v==="menu-trong") el.innerHTML=vMenuNone();\n  else if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();')
 R('  if(ui.view==="tong-quan"){ bindTaskLinks(A); maybeNudge(); }','  if(ui.view==="tong-quan"){ bindTaskLinks(A); maybeNudge(); bindExpFile(A); }')
 # Báo cáo khách: không nhắc BVI, thêm phần đăng nhập FarmBase vào file Word
 R('    const blob=await buildDocx(custDocxBody());','    const blob=await buildDocx(noBvi(custDocxBody()));')
@@ -62,11 +63,21 @@ R('  let sec=0; const H=t=>wH((++sec)+". "+t);\n  b+=H("Tổng quan theo mức �
 R('  return t+"\\nCác mốc là dự kiến; mã nội địa do cơ quan nhà nước xét duyệt, mã GACC do phía Trung Quốc phê duyệt.";','  const f=shFb(); if(f) t+="\\nXem vùng trồng và truy xuất nguồn gốc (TXNG): https://app.farmbase.vn/\\nMã tổ chức: "+f.org+"\\nEmail đăng nhập: "+f.login+"\\nMật khẩu gửi riêng qua Zalo, vui lòng đổi ở lần đăng nhập đầu.\\n";\n  return noBvi(t+"\\nCác mốc là dự kiến; mã nội địa do cơ quan nhà nước xét duyệt, mã GACC do phía Trung Quốc phê duyệt.");')
 # khối FarmBase (đồng bộ từ extension) trong chi tiết hồ sơ vùng
 R('+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)','+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)+fbsLine(z)')
+# Hệ thống: phiên bản (file VERSION), mã bản dựng, bắt lỗi giao diện (he-thong.js), mã toàn vẹn cho script ngoài
+import os, hashlib as _hl
+_root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+_ver=open(os.path.join(_root,'VERSION')).read().strip()
+_JSZIP='<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>'
+assert s.count(_JSZIP)==1, 'thiếu thẻ script jszip'
+s=s.replace(_JSZIP,'<script>window.APP_VER="'+_ver+'";window.APP_BUILD="@@BUILD@@";</script>\n<script src="he-thong.js"></script>\n'+_JSZIP)
+from sri import add_sri
+s=add_sri(s)
+s=s.replace('@@BUILD@@',_hl.md5((s+''.join(open(os.path.join(_root,f),encoding='utf-8').read() for f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js") if os.path.exists(os.path.join(_root,f)))).encode()).hexdigest()[:7])
 import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html')
 # thêm ?v=<mã nội dung> cho các file js riêng để trình duyệt tải bản mới mỗi lần sửa
 import hashlib
-for _f in ("sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js"):
+for _f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js"):
     _p=os.path.join(os.path.dirname(os.path.abspath(out)),_f)
     if os.path.exists(_p) and ('src="'+_f+'"') in s:
         s=s.replace('src="'+_f+'"','src="'+_f+'?v='+hashlib.md5(open(_p,'rb').read()).hexdigest()[:8]+'"')

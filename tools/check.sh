@@ -34,3 +34,6 @@ s=open('../tai-lieu.html').read()
 open('/tmp/bvi_tl_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
 PY
 node --check /tmp/bvi_tl_check.js && echo "OK: tai-lieu.html hợp lệ"
+# hệ thống: bắt lỗi giao diện, quét khóa bí mật và SRI
+node --check ../he-thong.js && echo "OK: he-thong.js hợp lệ"
+python3 scan.py

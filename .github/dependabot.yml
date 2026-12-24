@@ -1,0 +1,10 @@
+# Báo bản cập nhật bảo mật cho thư viện (mở PR, không tự merge).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: npm
+    directory: /dala-src
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3

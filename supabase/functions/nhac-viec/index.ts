@@ -93,7 +93,7 @@ async function fbReminders(nowIn?: Date, org = "bvi") {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "GET") return json({ error: "method_not_allowed", message: "Dùng GET" }, 405);
-  const a = await authKey(req); if ("err" in a) return a.err;
+  const a = await authKey(req); if ("err" in a) return a.err as Response; // "as Response" chỉ để deno check qua, chạy như cũ
   try {
     const out = await fbReminders(undefined, a.m.org || "bvi");
     if (new URL(req.url).searchParams.get("format") === "text") return new Response(out.text, { headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
