@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: "22" }
       - name: Dựng index.html, kiểm tra cú pháp, chạy kiểm thử, quét khóa bí mật và SRI
         run: bash tools/check.sh
@@ -65,7 +65,7 @@ jobs:
         id: d
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(dala-src|dala)/'; then echo "run=1" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.d.outputs.run == '1'
         with: { node-version: "22", cache: npm, cache-dependency-path: dala-src/package-lock.json }
       - name: Dựng lại dala/ và so với bản đã commit
