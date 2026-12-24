@@ -1,12 +1,15 @@
 // Hệ thống: bắt lỗi JavaScript gửi về Edge Function nhat-ky-loi, và khung "Hệ thống" trong trang Tài khoản (chỉ owner):
 // phiên bản đang chạy, có bản mới chưa, kiểm tra máy chủ, nhật ký lỗi giao diện 7 ngày.
-// Phiên bản (window.APP_VER, window.APP_BUILD) do tools/build.py ghi vào index.html từ file VERSION.
+// Phiên bản window.APP_VER do tools/build.py ghi vào index.html từ file VERSION. Bản dựng = giờ xuất bản của index.html
+// (Last-Modified của GitHub Pages, đọc qua document.lastModified), nên index.html không chứa mã thay đổi theo nội dung.
 (function(){
 const REPO="https://github.com/sfportal/bvi-dieu-hanh";
 let URL0="", KEY="", SB=null, Q=[], SENT=new Set(), NSENT=0, T=null, ROOT=null, LOG=null, CHK=null, BUSY=false;
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=t=>{ if(typeof window.toast==="function") window.toast(t); };
-const ver=()=>(window.APP_VER||"?")+(window.APP_BUILD?" ("+window.APP_BUILD+")":"");
+const LM=Date.parse(document.lastModified)||0; // giờ xuất bản trang đang mở
+const p2=n=>String(n).padStart(2,"0"), dt=t=>{ const d=new Date(t); return p2(d.getHours())+":"+p2(d.getMinutes())+" "+p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear(); };
+const ver=()=>(window.APP_VER||"?")+(LM?" · bản "+dt(LM):"");
 async function tok(){ try{ const {data}=await SB.auth.getSession(); return data.session?.access_token||""; }catch(_){ return ""; } }
 async function post(body){
   const t=SB?await tok():"";
@@ -36,8 +39,7 @@ async function check(){
   try{ const r=await fetch(URL0+"/auth/v1/health",{headers:{apikey:KEY}}); out.auth=r.ok?Math.round(performance.now()-t0)+" ms":"lỗi "+r.status; }catch(_){ out.auth="không kết nối"; }
   const t1=performance.now();
   try{ const {error}=await SB.from("profiles").select("id",{head:true,count:"exact"}).limit(1); out.db=error?"lỗi: "+error.message:Math.round(performance.now()-t1)+" ms"; }catch(_){ out.db="không kết nối"; }
-  try{ const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}); const s=await r.text(); const m=s.match(/window\.APP_BUILD="([^"]+)"/), v=s.match(/window\.APP_VER="([^"]+)"/);
-    out.live=m?m[1]:""; out.liveVer=v?v[1]:""; }catch(_){ out.live=""; }
+  try{ const r=await fetch(location.pathname+"?_="+Date.now(),{method:"HEAD",cache:"no-store"}); out.live=Date.parse(r.headers.get("last-modified")||"")||0; }catch(_){ out.live=0; }
   out.at=new Date(); CHK=out; BUSY=false; paint();
 }
 function vLog(){
@@ -57,9 +59,9 @@ function vLog(){
 function vChk(){
   if(BUSY) return '<div class="sub">Đang kiểm tra…</div>';
   if(!CHK) return '<div class="sub">Bấm "Kiểm tra" để đo đăng nhập, cơ sở dữ liệu và xem trang web đang chạy bản nào.</div>';
-  const same=CHK.live&&CHK.live===window.APP_BUILD;
+  const same=CHK.live&&LM&&Math.abs(CHK.live-LM)<5000;
   return '<div class="sub">Đăng nhập: <b>'+esc(CHK.auth)+'</b> · Dữ liệu: <b>'+esc(CHK.db)+'</b></div>'
-    +'<div class="sub" style="margin-top:4px">'+(!CHK.live?'Không đọc được bản trên web.':same?'Đang dùng bản mới nhất trên web.':'Trên web đã có bản mới hơn ('+esc(CHK.liveVer+" "+CHK.live)+'). <a href="#" id="htReload">Tải lại trang</a>')+'</div>';
+    +'<div class="sub" style="margin-top:4px">'+(!CHK.live?'Không đọc được bản trên web.':same?'Đang dùng bản mới nhất trên web.':'Trên web đã có bản mới hơn (xuất bản '+esc(dt(CHK.live))+'). <a href="#" id="htReload">Tải lại trang</a>')+'</div>';
 }
 function paint(){
   if(!ROOT||!ROOT.isConnected) return;
