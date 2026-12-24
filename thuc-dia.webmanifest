@@ -1,0 +1,14 @@
+{
+  "name": "BVI Thực địa",
+  "short_name": "Thực địa",
+  "description": "Ghi việc hằng ngày, check-in tại điểm có ảnh và GPS",
+  "lang": "vi",
+  "start_url": "thuc-dia.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f1",
+  "theme_color": "#1f5b3c",
+  "icons": [
+    { "src": "thuc-dia-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

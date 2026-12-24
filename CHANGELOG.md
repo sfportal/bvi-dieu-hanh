@@ -4,7 +4,7 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
-## 1.1.0 (24/12/2026)
+## 1.2.0 (24/12/2026)
 
 Thêm mới:
 - Quản lý nhiều doanh nghiệp trên cùng một hệ thống. Mỗi doanh nghiệp có dữ liệu và owner riêng, không xem được dữ liệu của nhau (bảng `orgs`, cột `org_id`, policy tách doanh nghiệp).
@@ -12,6 +12,14 @@ Thêm mới:
 - Doanh nghiệp mới dùng được Vùng FarmBase, Công việc, Kết quả tháng, Mục tiêu và tài khoản. Sales, thực địa, thu chi, Drive, tài liệu, API đối tác, Trace3 vẫn chỉ dành cho BVI.
 
 Không đổi: dữ liệu và cách dùng của BVI giữ nguyên.
+
+## 1.1.0 (24/12/2026)
+
+Thêm mới:
+- Trang thực địa `thuc-dia.html` cho sales, nhân viên thực địa: bắt đầu, kết thúc ngày, check-in tại điểm bắt buộc ảnh (ảnh đóng dấu giờ, tọa độ), ghi việc nhanh, tự thêm việc. Mất mạng vẫn lưu trên máy, có mạng tự gửi.
+- Ghi hành trình GPS khi trang đang mở; nhắc việc bằng thông báo khi trang đang mở hoặc chạy nền.
+- Tab Giám sát (owner, quản lý): bảng từng người trong ngày, bản đồ hành trình, đối chiếu việc giao (đúng điểm, cách xa, thiếu ảnh, chưa check-in), cảnh báo ảnh cũ, mất tín hiệu; giao việc kèm địa điểm.
+- Bảng Supabase riêng `fw_tasks`, `fw_logs`, `fw_track`, bucket riêng tư `thuc-dia`.
 
 ## 1.0.0 (24/12/2026)
 

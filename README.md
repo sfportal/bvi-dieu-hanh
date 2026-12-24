@@ -147,6 +147,15 @@ Triển khai một hàm:
 
 Tạo bảng, sửa ràng buộc, policy là thay đổi trên hệ thống thật: **phải được owner đồng ý trước**. Lưu câu SQL đã chạy vào `supabase/<tên>.sql`. Không tạo tài khoản bằng SQL, dùng trang Tài khoản (hàm `admin-users`).
 
+### Trang thực địa (`thuc-dia.html`)
+
+Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng trên điện thoại; độc lập, chưa đồng bộ với `docs`, `sales_leads`. SQL: `supabase/thuc-dia.sql` (có lệnh gỡ bỏ ở cuối). Logic: `thuc-dia-core.js`, kiểm thử `tools/thuc-dia-core.test.js`.
+
+- Bảng `fw_tasks` (việc giao kèm địa điểm, bán kính check-in), `fw_logs` (bắt đầu ngày, check-in, ghi việc, kết thúc ngày; chỉ thêm, không sửa xóa), `fw_track` (điểm GPS hành trình). Bucket riêng tư `thuc-dia`, đường dẫn `<uid>/<ngày>/…`.
+- Quyền: owner, manager, staff, ctv dùng được; mỗi người chỉ đọc của mình; owner, manager đọc tất cả, giao việc. Nhân viên không sửa được việc quản lý giao (trạng thái đổi qua trigger khi check-in).
+- Ghi trên máy trước (IndexedDB), có mạng tự gửi; ảnh đóng dấu giờ, tọa độ, tên người. Cờ tự gắn: ảnh cũ, không có vị trí, sai số lớn, gửi chậm.
+- Hành trình chỉ ghi khi trang đang mở (giới hạn của trình duyệt). Thông báo nhắc việc chạy khi trang đang mở hoặc còn chạy nền; chưa có Web Push từ máy chủ.
+
 ---
 
 ## 4. Nghiệp vụ cần biết
