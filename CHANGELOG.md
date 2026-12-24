@@ -4,6 +4,12 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
+## 1.0.1 (24/12/2026)
+
+Sửa:
+- Bỏ mã bản dựng khỏi `index.html` (làm kiểm tra tự động báo đỏ mỗi khi ghép 2 PR). Bản dựng nay hiện theo giờ xuất bản; bước "Xác nhận xuất bản" so cả file `index.html`.
+- Dựng lại `index.html` sau khi ghép PR tinh gọn menu.
+
 ## 1.0.0 (24/12/2026)
 
 Bản đầu tiên có đánh số phiên bản. Gồm toàn bộ tính năng đã xuất bản đến 11/12/2026 (vùng trồng, Vùng FarmBase, Công việc FarmBase, Kết quả tháng, sales, báo giá, thu chi, API đối tác, báo cáo khách, trang DaLa).

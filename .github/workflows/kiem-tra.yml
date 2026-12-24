@@ -87,11 +87,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Chờ trang web chạy đúng bản vừa push
         run: |
-          want=$(grep -o 'window.APP_BUILD="[^"]*"' index.html | head -1)
-          echo "Bản cần thấy: $want"
+          want=$(md5sum < index.html | cut -c1-32)
+          echo "Bản cần thấy (md5 index.html): $want"
           for i in $(seq 1 40); do
-            got=$(curl -s "https://sfportal.github.io/bvi-dieu-hanh/?_=$(date +%s)" | grep -o 'window.APP_BUILD="[^"]*"' | head -1)
-            if [ "$got" = "$want" ]; then echo "Đã xuất bản: $got"; exit 0; fi
+            got=$(curl -s "https://sfportal.github.io/bvi-dieu-hanh/?_=$(date +%s)" | md5sum | cut -c1-32)
+            if [ "$got" = "$want" ]; then echo "Đã xuất bản đúng bản trên main"; exit 0; fi
             echo "Lần $i: web đang là '$got', chờ 20 giây"; sleep 20
           done
           echo "::error::Sau 13 phút trang web vẫn chưa chạy bản mới. Xem Settings › Pages."
