@@ -16,6 +16,11 @@ Thêm:
 
 Sửa:
 - Giám sát thực địa của quản lý (không phải owner) không còn lỗi khi không có hành trình.
+- Trang **Sự kiện công ty** (nhóm Đơn vị, luôn hiện): lịch sự kiện của công ty, lọc Sắp tới, Đã qua, Thiếu báo cáo.
+- Sự kiện có thêm chủ đề, đối tác đồng hành, số người dự kiến; báo cáo có thêm mục đánh giá, rút kinh nghiệm.
+- Checklist công việc theo giai đoạn (trước, tại, sau sự kiện), giao người làm, tích xong lưu ngay. Sự kiện mới tự có checklist mẫu.
+- Tải nhiều ảnh một lần; ảnh lớn hơn 1,5 MB tự thu nhỏ trước khi tải (trước đây ảnh trên 3 MB bị từ chối).
+- Dữ liệu dùng chung với sự kiện ở trang Lịch, không thêm bảng mới.
 
 ## 1.7.0 (24/12/2026)
 
