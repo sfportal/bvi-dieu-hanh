@@ -42,3 +42,6 @@ s=open('../thuc-dia.html').read()
 open('/tmp/bvi_fw_check.js','w').write(max(re.findall(r'<script>([\s\S]*?)</script>',s),key=len))
 PY
 node --check /tmp/bvi_fw_check.js && echo "OK: thuc-dia.html hợp lệ"
+# hệ thống: bắt lỗi giao diện, quét khóa bí mật và SRI
+node --check ../he-thong.js && echo "OK: he-thong.js hợp lệ"
+python3 scan.py

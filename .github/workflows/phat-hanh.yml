@@ -1,0 +1,30 @@
+# Khi file VERSION đổi trên main: gắn tag v<phiên bản> và tạo bản phát hành (Releases)
+# với nội dung mục tương ứng trong CHANGELOG.md.
+name: Phát hành phiên bản
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Gắn tag và tạo bản phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(tr -d ' \n\r' < VERSION)
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::VERSION phải dạng 1.2.3"; exit 1; }
+          if git rev-parse "v$v" >/dev/null 2>&1; then echo "Tag v$v đã có, bỏ qua"; exit 0; fi
+          awk -v v="$v" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Xem CHANGELOG.md" > notes.md
+          gh release create "v$v" --target "$GITHUB_SHA" --title "v$v" --notes-file notes.md
