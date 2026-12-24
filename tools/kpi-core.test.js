@@ -18,7 +18,7 @@ eq(R.ketQua.map(x => x.tong), [5341000, 4891000, 8141000, 5781000, 3991000, 3341
 // 5 task đỏ: mất thưởng chung
 const NS2 = NS.map(n => ({ ...n })); NS2[3].taskDo = 5;
 eq(K.tinhThuNhap(K.THAM_SO_MAC_DINH, T, NS2).ketQua[3].duocThuongChung, false, "5 task đỏ mất thưởng chung");
-// số tự động từ Công việc FarmBase
+// số tự động từ Công việc đơn vị
 const now = new Date("2026-12-10T03:00:00Z");
 const B = (o) => Object.assign({ status: "doing", assignee_id: "a", due_on: "2026-12-20", confirmed_at: "2026-12-08T03:00:00Z", last_report_at: "2026-12-09T03:00:00Z", late: false, created_at: "2026-12-01T00:00:00Z" }, o);
 const tasks = [B({}), B({ due_on: "2026-12-04" }), B({ due_on: "2026-12-08" }), B({ status: "done", done_at: "2026-12-05T03:00:00Z", due_on: "2026-12-06" }),

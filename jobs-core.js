@@ -1,4 +1,4 @@
-// Logic dùng chung cho trang Công việc (viec.html) và Vùng FarmBase (index.html). Không phụ thuộc DOM.
+// Logic dùng chung cho trang Công việc (viec.html) và Vùng đơn vị (index.html). Không phụ thuộc DOM.
 // Quy tắc: vàng khi quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo tiến độ; đỏ khi quá hạn hơn 4 ngày
 // hoặc 8 ngày chưa báo cáo. Đỏ là trễ việc (giữ nguyên dù hoàn thành), chỉ quản lý đổi trạng thái.
 (function (root) {

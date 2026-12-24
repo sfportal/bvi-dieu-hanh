@@ -1,5 +1,5 @@
-// Tab "Kết quả tháng FarmBase" trong trang điều hành: văn phòng của nhóm, KPI tháng, thưởng tạm tính theo
-// chính sách thưởng phạt (kpi-core.js), ai đang vướng gì (trễ vàng, trễ đỏ) lấy từ Công việc FarmBase.
+// Tab "Kết quả tháng đơn vị" trong trang điều hành: văn phòng của nhóm, KPI tháng, thưởng tạm tính theo
+// chính sách thưởng phạt (kpi-core.js), ai đang vướng gì (trễ vàng, trễ đỏ) lấy từ Công việc đơn vị.
 // Dữ liệu: bảng kq_months (owner nhập), hàm job_board, job_people (supabase/kq_thang.sql, supabase/jobs.sql).
 (function(){
 let WHTML="", SB, SBURL="", SBKEY="", ME=null, ROOT=null, MON="", DATA=null, PREVNS={}, BOARD=[], PEOPLE=[], PMAP={}, MGRJ=false, FBCODES=null, UPD=null;
@@ -127,7 +127,7 @@ function draw(){
  const per=(R.ketQua.find(x=>x.duocThuongChung)||{}).thuongChung||0, mau=team.length;
  const loi=T.loiHoSoLon+T.loiCSKH, st=p=>{ const a=auto.by[p.id]||{}; return (bl[p.id]||[]).some(x=>x.s.k==="red")?"red":(bl[p.id]||[]).length?"yellow":"ok"; };
  const lostWhy=!R.nhomDat?(T.khieuNai>=P.nguongKhieuNai?T.khieuNai+" khiếu nại":"")+(loi>=P.nguongLoiNhom?(T.khieuNai>=P.nguongKhieuNai?", ":"")+loi+" lỗi nhóm":""):"";
- let h='<div class="row" style="justify-content:space-between;align-items:flex-end"><div style="min-width:0"><h1>Kết quả tháng FarmBase</h1><div class="sub">KPI, thưởng tạm tính theo chính sách thưởng phạt. Việc đỏ, vàng lấy trực tiếp từ Công việc FarmBase.'+(UPD?' Số liệu tháng cập nhật '+esc(new Date(UPD.at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})):' Owner chưa nhập số liệu tháng này.')+'</div></div>'
+ let h='<div class="row" style="justify-content:space-between;align-items:flex-end"><div style="min-width:0"><h1>Kết quả tháng đơn vị</h1><div class="sub">KPI, thưởng tạm tính theo chính sách thưởng phạt. Việc đỏ, vàng lấy trực tiếp từ Công việc đơn vị.'+(UPD?' Số liệu tháng cập nhật '+esc(new Date(UPD.at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})):' Owner chưa nhập số liệu tháng này.')+'</div></div>'
   +'<div class="row"><button class="kbtn" data-m="-1" aria-label="Tháng trước">‹</button><b style="min-width:110px;text-align:center">'+mLab(MON)+'</b><button class="kbtn" data-m="1" aria-label="Tháng sau">›</button>'+'<a class="kbtn" href="huong-dan/ket-qua-thang-farmbase.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Hướng dẫn</a>'+(isOwner()?'<button class="kbtn pri" id="kqEdit">Nhập kết quả</button>':'')+'</div></div>';
  // thưởng chung, KPI nhóm
  const dt=R.doanhThu;
@@ -148,7 +148,7 @@ function draw(){
  const WH='<div class="card">'+(W.length?W.map(x=>'<div class="bl '+(x.lv==="red"?"red":x.lv==="info"?"info":"")+'"><b>'+esc(x.who)+':</b> '+esc(x.t)+'</div>').join(""):'<div class="sub">Không có cảnh báo. Cả nhóm đang đúng tiến độ.</div>')
   +'<div class="sub" style="margin-top:6px">Theo chính sách phạt: việc vàng nhắc nhở (mức 1), 3 đến 4 việc đỏ nhắc nhở bằng văn bản (mức 2), từ 5 việc đỏ mất thưởng chung. Không phạt tiền, không trừ lương.</div></div>';
  WHTML=WH;
- h+='<div class="sech">Văn phòng FarmBase</div>';
+ h+='<div class="sech">Văn phòng đơn vị</div>';
  // văn phòng
  const red=team.filter(p=>st(p)==="red"), free=team.filter(p=>st(p)!=="red"&&!(auto.by[p.id]||{}).open), atDesk=team.filter(p=>!red.includes(p)&&!free.includes(p));
  h+='<div class="office" style="margin-top:6px"><div class="rooms"><div class="room"><b>Phòng gỡ vướng</b><div class="sub">Người có việc đỏ, cần quản lý hỗ trợ</div><div class="ppl">'+(red.map(p=>who(p,"red",8)).join("")||'<span class="sub">Không ai, tốt lắm</span>')+'</div></div>'
@@ -195,13 +195,13 @@ function openPerson(id){ const {R,auto,bl}=compute(), p=PMAP[id]; if(!p) return;
 // ---------- owner nhập kết quả ----------
 const inp=(id,v,money)=>'<input id="'+id+'" inputmode="numeric" value="'+esc(money&&v?fmt(v):(v??""))+'"'+(money?' data-money':'')+'>';
 function openEdit(){ const T={...T0,...(DATA.T||{})};
- let h='<div class="dh"><div style="min-width:0"><h2>Nhập kết quả '+mLab(MON).toLowerCase()+'</h2><div class="sub">Việc đỏ, vàng, đúng hạn, trễ nhóm tự lấy từ Công việc FarmBase, không cần nhập.</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db kqf">';
+ let h='<div class="dh"><div style="min-width:0"><h2>Nhập kết quả '+mLab(MON).toLowerCase()+'</h2><div class="sub">Việc đỏ, vàng, đúng hạn, trễ nhóm tự lấy từ Công việc đơn vị, không cần nhập.</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db kqf">';
  h+='<h3>Người tham gia</h3><div class="sub">Chỉ người được tick mới hiện ở văn phòng, tính KPI và chia thưởng chung. Giữ cho các tháng sau.</div><div class="g" style="margin-top:6px">'
   +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-in="'+esc(p.id)+'"'+(cfgOf(p).in?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>'
   +'<h3>Không theo dõi việc</h3><div class="sub">Người được tick không bị tính việc đỏ, vàng, không bị nhắc nhở và không hiện ở mục Ai đang vướng gì. Giữ cho các tháng sau.</div><div class="g" style="margin-top:6px">'
   +PEOPLE.map(p=>'<label style="color:inherit;display:flex;gap:6px;align-items:center"><input type="checkbox" data-nc="'+esc(p.id)+'"'+(cfgOf(p).khongCheck?' checked':'')+' style="width:auto"> '+esc(p.name)+'</label>').join("")+'</div>';
  let open=false; TF.forEach(([k,l,m])=>{ if(k==="sec"){ h+=(open?'</div>':'')+'<h3>'+esc(l)+'</h3><div class="g">'; open=true; return; } h+='<label>'+esc(l)+inp("kT_"+k,T[k],m)+'</label>'; }); h+='</div>';
- if(FBCODES!=null) h+='<div class="sub" style="margin-top:4px">Vùng FarmBase hiện có '+FBCODES+' vùng đã có mã (tổng, để đối chiếu số mã cấp trong tháng).</div>';
+ if(FBCODES!=null) h+='<div class="sub" style="margin-top:4px">Vùng đơn vị hiện có '+FBCODES+' vùng đã có mã (tổng, để đối chiếu số mã cấp trong tháng).</div>';
  h+='<h3>Số liệu từng người</h3><div class="sub">Phòng, quản lý giữ cho các tháng sau.</div>';
  PEOPLE.forEach(p=>{ const c=cfgOf(p);
   h+='<details data-np="'+esc(p.id)+'"'+(c.in?'':' style="display:none"')+'><summary>'+esc(p.name)+' <span class="sub">· '+esc(c.phong)+'</span></summary><div class="g" style="margin-top:6px">'

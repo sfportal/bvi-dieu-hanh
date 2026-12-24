@@ -6,6 +6,10 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.4.2 (24/12/2026)
+
+Sửa:
+- Đổi tên ba mục chính cho mọi doanh nghiệp, HTX: "Vùng FarmBase" thành "Vùng đơn vị", "Công việc FarmBase" thành "Công việc đơn vị", "Kết quả tháng FarmBase" thành "Kết quả tháng đơn vị" (menu, tiêu đề trang, nhật ký, hướng dẫn). Nhóm menu "FarmBase" thành "Đơn vị". Những chỗ nói về nền tảng FarmBase (kết nối API, token, extension, nhập từ FarmBase) giữ nguyên.
 ## 1.4.1 (24/12/2026)
 
 Sửa:
