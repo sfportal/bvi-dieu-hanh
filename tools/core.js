@@ -1699,7 +1699,12 @@ function bindMenus(A){
 /* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Owner và người được cấp (canFw). ---------- */
 function vFieldWork(){
   if(!canFw()) return '<div class="empty">Bạn chưa được cấp quyền xem Thực địa, sales. Nhờ owner cấp trong trang Tài khoản.</div>';
-  return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><div class="sub" style="flex:1;min-width:200px">Việc của sales, nhân viên thực địa: check-in có ảnh, hành trình trên bản đồ theo ngày, đối chiếu việc giao. Dữ liệu từ trang thực địa.</div>'
-   +'<a class="btn sm" href="thuc-dia.html#giam-sat" target="_blank" rel="noopener">Mở trang riêng</a></div>'
-   +'<iframe src="thuc-dia.html?embed=1#giam-sat" title="Giám sát thực địa" style="width:100%;height:calc(100dvh - 190px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--bg)"></iframe>';
+  return '<h1 style="margin:0 0 4px">Thực địa, sales</h1><iframe id="fwFrame" src="thuc-dia.html?embed=1#giam-sat" title="Thực địa, sales" scrolling="no" style="width:100%;height:700px;border:0;display:block;background:transparent;overflow:hidden"></iframe>';
+}
+// khung liền mạch: tự kéo cao theo nội dung, không có thanh cuộn riêng
+let FW_RO=null;
+function bindFieldWork(){
+  const f=document.getElementById("fwFrame"); if(!f) return;
+  const fit=()=>{ try{ const d=f.contentDocument; if(!d||!d.body) return; const h=Math.max(d.body.scrollHeight,400); if(Math.abs(f.offsetHeight-h)>4) f.style.height=h+"px"; }catch(_){ } };
+  f.addEventListener("load",()=>{ fit(); try{ FW_RO&&FW_RO.disconnect(); FW_RO=new ResizeObserver(fit); FW_RO.observe(f.contentDocument.body); }catch(_){ } });
 }
