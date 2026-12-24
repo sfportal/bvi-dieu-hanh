@@ -257,6 +257,7 @@ function todayBlock(items,late,td){
 }
 async function todayFill(td){
  const qb=ROOT.querySelector("#dqB"); if(qb) qb.onclick=()=>openDaily(td);
+ const nb=ROOT.querySelector("#dqN"); if(nb) nb.onclick=async()=>{ nb.disabled=true; try{ await pushOn(); toast("Đã bật nhắc việc trên máy này"); nb.remove(); }catch(e){ nb.disabled=false; toast(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?"iPhone: thêm trang ra màn hình chính rồi bật lại":(e.message||"Chưa bật được")); } };
  const b=ROOT.querySelector("#tdB"); if(!b) return;
  b.addEventListener("toggle",()=>{ TODAY_OPEN=b.open; try{ localStorage.setItem("vjToday",b.open?"1":"0"); }catch(e){} const s=b.querySelector("summary .sub"); if(s) s.textContent=b.open?"Thu gọn":"Mở"; });
  const from=new Date(td+"T00:00:00+07:00").toISOString(), hm=iso=>dtm(iso).slice(6);
@@ -281,11 +282,22 @@ const DQ_H=15*60+30;
 const dqMe=()=>typeof me!=="undefined"&&me&&typeof S!=="undefined"&&S.people&&S.people[me]?me:null;
 const dqRep=td=>{ const k=dqMe(); return k&&S.daily?S.daily[td+"_"+k]:null; };
 function dailyBar(td){
- const k=dqMe(); if(!k||typeof put!=="function") return "";
+ const k=dqMe(); if(!k||typeof put!=="function") return pushCan()?'<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center"><div style="flex:1" class="sub">Nhận nhắc việc trên điện thoại, cả khi đóng trang.</div><button class="btn" type="button" id="dqN">🔔 Bật nhắc việc</button></div>':"";
  const r=dqRep(td), n=new Date(Date.now()+7*3600e3), m=n.getUTCHours()*60+n.getUTCMinutes(), late=!r&&m>=DQ_H;
  return '<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap'+(late?';border:2px solid var(--bad)':'')+'"><div style="flex:1;min-width:200px"><b>Báo cáo nhanh hôm nay</b><div class="sub">'
   +(r?'Đã gửi lúc '+String(r.at||"").slice(11,16)+' (giờ máy chủ). Sửa được đến hết ngày.':late?'<b style="color:var(--bad)">Đã quá 15h30, bạn chưa báo cáo hôm nay.</b> Tick việc xong và ghi 3 dòng.':'Sau 15h30: tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì.')
-  +'</div></div><button class="btn'+(r?'':' pri')+'" type="button" id="dqB">'+(r?'Sửa báo cáo':'Báo cáo nhanh')+'</button></div>';
+  +'</div></div><button class="btn'+(r?'':' pri')+'" type="button" id="dqB">'+(r?'Sửa báo cáo':'Báo cáo nhanh')+'</button>'+(pushCan()?'<button class="btn" type="button" id="dqN">🔔 Bật nhắc việc</button>':'')+'</div>';
+}
+// bật nhận thông báo nhắc việc (owner đặt lịch ở Thực địa › Giám sát › Nhắc việc, GPS); dùng chung service worker trang thực địa
+const PUSH_FN="https://pkckduidwfcncipwzdxa.supabase.co/functions/v1/fw-push";
+const pushCan=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&Notification.permission!=="denied"&&!(typeof localStorage!=="undefined"&&localStorage.getItem("fw_pushed")===String(ME&&ME.id));
+async function pushOn(){
+ if((await Notification.requestPermission())!=="granted") throw new Error("Chưa cho phép thông báo");
+ const reg=await navigator.serviceWorker.register("thuc-dia-sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){ const {key}=await (await fetch(PUSH_FN+"?pub=1")).json(); const b=atob(key.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((key.length+3)%4)); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))}); }
+ const j=sub.toJSON(); const {error}=await SB.rpc("push_sub_save",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,200)});
+ if(error) throw new Error(error.message); try{ localStorage.setItem("fw_pushed",String(ME.id)); }catch(_){}
 }
 function openDaily(td){
  const k=dqMe(); if(!k){ toast("Tài khoản chưa gắn với tên trong danh sách nhân sự."); return; }

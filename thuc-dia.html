@@ -115,7 +115,8 @@ const EMBED=/[?&]embed=1/.test(location.search);
 let TICK=null, HIDELOC=false, TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let FWMGR=false, DMS=false, PLACES=[]; const isMgr=()=>!!ME&&FWMGR;
+let FWMGR=false, DMS=false, PLACES=[], GPS_USERS=[];
+const gpsNeed=id=>!GPS_USERS.length||GPS_USERS.includes(id); const isMgr=()=>!!ME&&FWMGR;
 // bản đồ, hành trình, địa chỉ của người khác: chỉ owner (máy chủ cũng chặn fw_track)
 const isOwner=()=>!!ME&&ME.role==="owner";
 const today=()=>FW.vnDay(Date.now());
@@ -152,7 +153,7 @@ function startWatch(){
  keepAwake(LS.get("awake",false));
  if(!TICK) TICK=setInterval(async()=>{ if(LASTPT&&Date.now()-LASTPT.at<FW.TRACK_MS-30e3) return; const p=POS&&Date.now()-POS.at<120e3?Object.assign({},POS,{at:Date.now()}):await getPos(15000); if(p) await savePt(p); },60e3);
 }
-async function savePt(pt){ autoOut(pt); if(!FW.keepPoint(LASTPT,pt)) return; LASTPT=pt; LS.set("lastpt",pt); try{ await IDB.put("pts",pt); NPTS++; }catch(e){} paintSync(); }
+async function savePt(pt){ autoOut(pt); if(!gpsNeed(ME.id)) return; if(!FW.keepPoint(LASTPT,pt)) return; LASTPT=pt; LS.set("lastpt",pt); try{ await IDB.put("pts",pt); NPTS++; }catch(e){} paintSync(); }
 let OUTING=false;
 function autoOut(pt){ if(!DMS||OUTING||!pt) return; const v=FW.openVisit(allToday()); if(!v||v.lat==null) return;
  if(FW.dist(pt.lat,pt.lng,v.lat,v.lng)>FW.OUT_M&&pt.acc<FW.LOW_ACC_M){ OUTING=true; doOut(v,true,pt).finally(()=>OUTING=false); } }
@@ -168,6 +169,7 @@ async function keepAwake(on){
 function gpsText(){
  const d=dayState(); if(!d||d.end) return '<span class="dot"></span>Chưa ghi hành trình';
  if(!POS) return '<span class="dot on"></span>Đang tìm vị trí…';
+ if(!gpsNeed(ME.id)) return '<span class="dot on"></span>Có vị trí khi check-in · sai số '+POS.acc+' m (không cần ghi hành trình)';
  return '<span class="dot on"></span>Đang ghi vị trí 15 phút một lần · sai số '+POS.acc+' m'+(LASTPT?' · lần cuối '+FW.hm(LASTPT.at):'');
 }
 
@@ -235,7 +237,20 @@ setInterval(()=>sync(),120e3);
 
 // ---------- Thông báo nhắc việc (chạy khi trang đang mở hoặc đang chạy nền) ----------
 let SWREG=null;
-async function regSW(){ try{ if("serviceWorker" in navigator) SWREG=await navigator.serviceWorker.register("thuc-dia-sw.js",{scope:"./"}); }catch(e){} }
+async function regSW(){ try{ if("serviceWorker" in navigator) SWREG=await navigator.serviceWorker.register("thuc-dia-sw.js",{scope:"./"}); }catch(e){} if(SWREG&&ME) pushOn(true).catch(()=>{}); }
+// nhận thông báo nhắc việc từ máy chủ (owner đặt lịch); silent: chỉ ghi lại máy đã cho phép, không hỏi
+const PUSH_FN=SB_URL+"/functions/v1/fw-push";
+let PUSHED=false;
+async function pushOn(silent){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)) throw new Error("Máy hoặc trình duyệt không hỗ trợ thông báo");
+ if(silent&&Notification.permission!=="granted") return false;
+ if(!silent&&(await Notification.requestPermission())!=="granted") throw new Error("Chưa cho phép thông báo");
+ const reg=SWREG||await navigator.serviceWorker.register("thuc-dia-sw.js",{scope:"./"}); SWREG=reg; await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){ if(silent&&LS.get("pushoff",false)) return false; const {key}=await (await fetch(PUSH_FN+"?pub=1")).json(); const b=atob(key.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((key.length+3)%4)); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))}); }
+ const j=sub.toJSON(); const {error}=await SB.rpc("push_sub_save",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,200)});
+ if(error) throw new Error(error.message); PUSHED=true; LS.set("pushoff",false); return true;
+}
 async function notify(key,title,body){
  const k="ntf_"+today()+"_"+key; if(LS.get(k,false)) return; LS.set(k,true);
  toast(title);
@@ -281,10 +296,12 @@ async function start(){
  ME=prof; try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
  try{ QUEUE=(await IDB.all("q")).filter(Boolean); NPTS=await IDB.count("pts"); }catch(e){ QUEUE=[]; }
  LASTPT=LS.get("lastpt",null);
- await loadPeople(); await loadPlaces(); navBar(); await loadToday();
+ await loadPeople(); await loadPlaces(); await loadGps(); navBar(); await loadToday();
  const d=dayState(); if(d&&!d.end) startWatch();
  regSW(); route(); sync(); remind();
 }
+// ai cần ghi vị trí 15 phút (owner đặt, sales_settings fw_gps {users}); rỗng là tất cả
+async function loadGps(){ try{ const {data}=await SB.from("sales_settings").select("value").eq("key","fw_gps").maybeSingle(); GPS_USERS=Array.isArray(data&&data.value&&data.value.users)?data.value.users:[]; }catch(e){ GPS_USERS=[]; } }
 // danh bạ điểm (DMS): có bảng fw_places trên máy chủ thì bật các phần danh bạ, tuyến, check-out, hẹn lần sau
 async function loadPlaces(){ try{ const {data,error}=await SB.from("fw_places").select("*").eq("active",true).order("name").limit(3000); DMS=!error; PLACES=data||[]; }catch(e){ DMS=false; PLACES=[]; } }
 const plName=id=>{ const p=PLACES.find(x=>x.id===id); return p?p.name:""; };
@@ -312,6 +329,7 @@ function route(){
  $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r));
  if(r==="lich-su") return vHistory(arg||today());
  if(r==="diem"&&DMS) return vPlaces();
+ if(r==="cai-dat"&&isOwner()) return vSettings();
  if(r==="giam-sat"&&!isMgr()&&EMBED){ $("#app").innerHTML='<div class="empty">Bạn chưa được cấp quyền xem thực địa của mọi người.</div>'; return; }
  if(r==="giam-sat"&&isMgr()) return arg?vPerson(arg.split("@")[0],arg.split("@")[1]||today()):vMonitor(LS.get("mday",today()));
  paintToday();
@@ -408,13 +426,13 @@ async function dayStart(){
 function setupCard(){
  const np=!("Notification" in window)?"na":Notification.permission, ios=/iphone|ipad/i.test(navigator.userAgent), standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
  return '<h2>Cài đặt trên máy</h2><div class="card">'
-  +'<div class="row2" style="justify-content:space-between;margin-bottom:8px"><div><b>Nhận thông báo nhắc việc</b><div class="sub">'+(np==="granted"?"Đã bật":np==="denied"?"Đã chặn, mở cài đặt trình duyệt để bật lại":np==="na"?(ios&&!standalone?"iPhone: thêm trang ra màn hình chính trước":"Máy không hỗ trợ"):"Nhắc bắt đầu ngày, việc chưa check-in, kết thúc ngày")+'</div></div>'+(np==="default"?'<button class="btn sm" id="bNtf">Bật</button>':'')+'</div>'
+  +'<div class="row2" style="justify-content:space-between;margin-bottom:8px"><div><b>Nhận thông báo nhắc việc</b><div class="sub">'+(np==="granted"?(PUSHED?"Đã bật, nhận nhắc từ quản lý cả khi đóng trang":"Đã cho phép, bấm Bật để nhận nhắc từ quản lý"):np==="denied"?"Đã chặn, mở cài đặt trình duyệt để bật lại":np==="na"?(ios&&!standalone?"iPhone: thêm trang ra màn hình chính trước":"Máy không hỗ trợ"):"Nhắc bắt đầu ngày, việc chưa check-in, kết thúc ngày")+'</div></div>'+(np==="default"||(np==="granted"&&!PUSHED)?'<button class="btn sm" id="bNtf">Bật</button>':'')+'</div>'
   +'<div class="row2" style="justify-content:space-between;margin-bottom:8px"><div><b>Giữ màn hình sáng khi đi</b><div class="sub">Ghi hành trình liền mạch hơn, tốn pin hơn</div></div><input type="checkbox" id="cAwake" '+(LS.get("awake",false)?"checked":"")+' style="width:22px;height:22px"></div>'
   +(!standalone?'<div class="note">Thêm trang ra màn hình chính để mở nhanh như ứng dụng: '+(ios?'Safari › nút Chia sẻ › "Thêm vào MH chính".':'Chrome › menu ⋮ › "Thêm vào màn hình chính".')+'</div>':'')
-  +'<div class="note">Vị trí ghi 15 phút một lần, chỉ khi trang đang mở. Tắt màn hình hoặc chuyển sang ứng dụng khác lâu thì điện thoại sẽ dừng lấy vị trí, quản lý sẽ thấy đoạn bị mất. Check-in và ảnh luôn có giờ, vị trí.</div></div>';
+  +(gpsNeed(ME.id)?'':'<div class="note">Bạn không cần ghi hành trình 15 phút. Vị trí chỉ lấy lúc bắt đầu ngày, check-in, kết thúc ngày.</div>')+'<div class="note">Vị trí ghi 15 phút một lần, chỉ khi trang đang mở. Tắt màn hình hoặc chuyển sang ứng dụng khác lâu thì điện thoại sẽ dừng lấy vị trí, quản lý sẽ thấy đoạn bị mất. Check-in và ảnh luôn có giờ, vị trí.</div></div>';
 }
 function bindSetup(){
- const n=$("#bNtf"); if(n) n.onclick=async()=>{ try{ await Notification.requestPermission(); }catch(e){} await regSW(); paintToday(); };
+ const n=$("#bNtf"); if(n) n.onclick=async()=>{ n.disabled=true; await regSW(); try{ await pushOn(false); toast("Đã bật nhận thông báo"); }catch(e){ toast(e.message||"Chưa bật được thông báo"); } paintToday(); };
  const a=$("#cAwake"); if(a) a.onchange=()=>{ LS.set("awake",a.checked); const d=dayState(); keepAwake(a.checked&&d&&!d.end); };
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ const d=dayState(); if(d&&!d.end){ stopWatch(); startWatch(); } sync(); remind(); } });
@@ -618,7 +636,7 @@ function openRoute(p){
 async function vHistory(ymd){
  $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="hDay" value="'+ymd+'" max="'+today()+'"></div><div id="hBody" class="sub">Đang tải…</div>';
  $("#hDay").onchange=e=>location.hash="#lich-su/"+e.target.value;
- const r=await dayData([ME.id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
+ const r=await dayData([ME.id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track&&(r.track.length||gpsNeed(ME.id))?r.track:null); TASKS_VIEW=r.tasks;
  $("#hBody").innerHTML=summaryCard(x)+issuesHtml(x)+'<h2>Nhật ký</h2>'+(ymd>=FW.addDays(today(),1-FW.LATE_DAYS)?'<div class="sub" style="margin-bottom:6px">Quên check-in? Bấm "Check-in bổ sung" ở điểm vị trí máy đã tự ghi (chỉ hôm nay và hôm qua).</div>':'')+timeline(r.logs,r.track,false,true);
  lateBind(r.track,()=>vHistory(ymd)); photosLoad();
 }
@@ -647,16 +665,79 @@ function issuesHtml(x){
  return h;
 }
 
+// ---------- Cài đặt (owner): ai ghi GPS, lịch nhắc việc, ai đã bật, ai nhận, ai mở ----------
+const NK=[["tasks","Việc hôm nay","Liệt kê việc đến hạn, quá hạn, đang làm của từng người. Không có việc thì không gửi."],["report","Nhắc báo cáo trong ngày","Chỉ gửi người chưa gửi báo cáo nhanh hoặc chưa kết thúc ngày thực địa."],["start","Nhắc bắt đầu ngày","Chỉ gửi người chưa bấm Bắt đầu ngày ở trang thực địa."],["custom","Nội dung tự viết","Gửi đúng nội dung anh viết."]];
+const NDAY=[[1,"T2"],[2,"T3"],[3,"T4"],[4,"T5"],[5,"T6"],[6,"T7"],[0,"CN"]];
+const NPRE=[{kind:"tasks",name:"",times:["07:30"],days:[1,2,3,4,5,6],text:""},{kind:"report",name:"",times:["16:00","17:30"],days:[1,2,3,4,5,6],text:""},{kind:"start",name:"",times:["08:30"],days:[1,2,3,4,5,6],text:""}];
+let NSET=null;
+async function saveSetting(key,value){ const {error}=await SB.from("sales_settings").upsert({key,value,updated_at:new Date().toISOString(),updated_by:ME.id}); if(error) toast("Chưa lưu được: "+error.message); return !error; }
+async function vSettings(){
+ $("#app").innerHTML='<div class="bar"><a class="btn" href="#giam-sat">‹ Giám sát</a><b style="align-self:center">Nhắc việc, GPS</b></div><div id="sBody" class="sub">Đang tải…</div>';
+ const since=new Date(Date.now()-7*864e5).toISOString();
+ const [st,subs,log]=await Promise.all([SB.from("sales_settings").select("key,value").in("key",["fw_notify","fw_gps"]),SB.from("push_subs").select("user_id,ua,created_at,last_ok_at"),SB.from("notify_log").select("id,user_id,rule_id,kind,title,body,status,sent_at,delivered_at,opened_at").gte("sent_at",since).order("sent_at",{ascending:false}).limit(500)]);
+ const g=k=>((st.data||[]).find(r=>r.key===k)||{}).value||{};
+ NSET={rules:Array.isArray(g("fw_notify").rules)?g("fw_notify").rules:[],gps:Array.isArray(g("fw_gps").users)?g("fw_gps").users:[],subs:subs.data||[],log:log.data||[],noTbl:!!(subs.error||log.error)};
+ paintSettings();
+}
+function paintSettings(){
+ const S=NSET, ppl=Object.values(PEOPLE).filter(p=>p.role!=="owner"||p.id===ME.id).sort((a,b)=>a.name.localeCompare(b.name,"vi"));
+ const nm=id=>PEOPLE[id]?PEOPLE[id].name:"Người khác", hm=t=>t?FW.hm(t)+" "+dmy(FW.vnDay(t)):"";
+ let h='<h2>Ai cần ghi vị trí 15 phút</h2><div class="card"><div class="sub" style="margin-bottom:6px">Chọn người phải ghi hành trình. Không chọn ai là tất cả. Người không chọn vẫn có vị trí lúc bắt đầu ngày, check-in, kết thúc ngày.</div><div class="chips">'
+  +ppl.map(p=>'<button type="button" class="chip'+(S.gps.includes(p.id)?" on":"")+'" data-gps="'+esc(p.id)+'">'+esc(p.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:6px">'+(S.gps.length?S.gps.length+' người ghi GPS':'Đang để tất cả ghi GPS')+'</div></div>';
+ h+='<h2>Lịch nhắc qua thông báo <span class="n">'+S.rules.length+'</span></h2>'+(S.noTbl?'<div class="msg bad">Máy chủ chưa bật phần thông báo. Lịch vẫn lưu được, sẽ gửi khi máy chủ bật.</div>':'')
+  +S.rules.map((r,i)=>{ const k=NK.find(x=>x[0]===r.kind)||NK[3]; return '<div class="card" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-ron="'+i+'"'+(r.on!==false?" checked":"")+' style="width:22px;height:22px;flex:none" aria-label="Bật lịch này"><div style="flex:1;min-width:0"><b>'+esc(r.name||k[1])+'</b><div class="sub">'+esc((r.times||[]).join(", "))+' · '+(r.days&&r.days.length&&r.days.length<7?NDAY.filter(d=>r.days.includes(d[0])).map(d=>d[1]).join(" "):"Mọi ngày")+' · '+(r.users&&r.users.length?r.users.map(nm).join(", "):"Tất cả nhân sự")+'</div>'+(r.text?'<div class="sub" style="white-space:pre-wrap">'+esc(r.text)+'</div>':'')+'</div><button class="btn sm" data-redit="'+i+'">Sửa</button></div>'; }).join("")
+  +'<div class="chips"><button class="btn pri" id="rAdd">＋ Thêm lịch nhắc</button>'+(S.rules.length?'':'<button class="btn" id="rPre">Dùng 3 lịch gợi ý</button>')+'</div><div class="note">Máy chủ kiểm tra 15 phút một lần, nên giờ nhắc làm tròn theo mốc 15 phút (7:30, 7:45…). Nhân sự phải bấm Bật nhận thông báo trên điện thoại (trang Thực địa › Hôm nay, hoặc Công việc đơn vị). iPhone cần thêm trang ra màn hình chính trước.</div>';
+ const by={}; S.subs.forEach(x=>(by[x.user_id]=by[x.user_id]||[]).push(x));
+ const L=S.log.filter(l=>l.rule_id!=="test"||true), cnt=id=>{ const a=L.filter(l=>l.user_id===id); return [a.length,a.filter(l=>l.delivered_at).length,a.filter(l=>l.opened_at).length]; };
+ h+='<h2>Ai nhận, ai xem (7 ngày)</h2><div class="card" style="padding:0 6px;overflow-x:auto"><table class="tbl"><tr><th>Người</th><th>Máy bật</th><th>Gửi</th><th>Nhận</th><th>Mở</th><th></th></tr>'
+  +ppl.map(p=>{ const c=cnt(p.id), d=by[p.id]||[]; return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+(d.length?'<span class="pill ok">'+d.length+'</span>':'<span class="pill bad">Chưa</span>')+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td><button class="btn sm" data-test="'+esc(p.id)+'"'+(d.length?'':' disabled')+'>Thử</button></td></tr>'; }).join("")+'</table></div>';
+ h+='<h2>Nhật ký gửi <span class="n">'+L.length+'</span></h2>'+(L.length?L.slice(0,150).map(l=>'<div class="card" style="padding:8px 10px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(l.user_id))+'</b><span class="sub">'+hm(l.sent_at)+'</span><span style="margin-left:auto">'
+   +(l.status==="nosub"?'<span class="pill bad">Chưa bật máy</span>':l.status==="failed"?'<span class="pill bad">Gửi lỗi</span>':l.opened_at?'<span class="pill ok">Đã mở '+FW.hm(l.opened_at)+'</span>':l.delivered_at?'<span class="pill warn">Đã nhận '+FW.hm(l.delivered_at)+', chưa mở</span>':'<span class="pill">Đã gửi, chưa báo nhận</span>')
+   +'</span></div><div class="sub">'+esc(l.title||"")+(l.body?' · '+esc(String(l.body).slice(0,140)):'')+'</div></div>').join(""):'<div class="empty">Chưa gửi thông báo nào trong 7 ngày.</div>');
+ $("#sBody").innerHTML=h;
+ $$("[data-gps]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.gps, a=S.gps.includes(id)?S.gps.filter(x=>x!==id):S.gps.concat(id); if(await saveSetting("fw_gps",{users:a})){ S.gps=a; GPS_USERS=a; paintSettings(); toast("Đã lưu"); } });
+ $$("[data-ron]").forEach(c=>c.onchange=async()=>{ const r=S.rules[+c.dataset.ron]; r.on=c.checked; if(!await saveSetting("fw_notify",{rules:S.rules})) c.checked=!c.checked; else toast(c.checked?"Đã bật lịch":"Đã tắt lịch"); });
+ $$("[data-redit]").forEach(b=>b.onclick=()=>openRule(+b.dataset.redit));
+ $("#rAdd").onclick=()=>openRule(-1);
+ if($("#rPre")) $("#rPre").onclick=async()=>{ const a=NPRE.map((x,i)=>Object.assign({id:"r"+Date.now().toString(36)+i,on:true,users:[]},x)); if(await saveSetting("fw_notify",{rules:a})){ S.rules=a; paintSettings(); toast("Đã thêm 3 lịch gợi ý"); } };
+ $$("[data-test]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ const {data:{session}}=await SB.auth.getSession(); const r=await fetch(PUSH_FN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({test:b.dataset.test})}); const j=await r.json(); toast(j.result==="sent"?"Đã gửi thử":j.result==="nosub"?"Người này chưa bật thông báo":"Gửi lỗi, máy có thể đã tắt thông báo"); setTimeout(vSettings,1500); }catch(e){ toast("Chưa gửi được"); b.disabled=false; } });
+}
+function openRule(i){
+ const S=NSET, r=i>=0?Object.assign({},S.rules[i]):{id:"r"+Date.now().toString(36),on:true,kind:"tasks",name:"",times:["07:30"],days:[1,2,3,4,5,6],users:[],text:""};
+ const ppl=Object.values(PEOPLE).filter(p=>p.role!=="owner"||p.id===ME.id).sort((a,b)=>a.name.localeCompare(b.name,"vi"));
+ SH={kind:"rule"}; const F=(l,x)=>'<div class="f"><label>'+l+'</label>'+x+'</div>'; $("#sheet").innerHTML='<div class="sh-h"><b>'+(i>=0?"Sửa lịch nhắc":"Thêm lịch nhắc")+'</b><button class="btn sm" id="rX" aria-label="Đóng">✕</button></div>'
+  +F("Loại nhắc",'<select class="in" id="rK">'+NK.map(k=>'<option value="'+k[0]+'"'+(k[0]===r.kind?" selected":"")+'>'+k[1]+'</option>').join("")+'</select><div class="sub" id="rKd" style="margin-top:4px"></div>')
+  +F("Tiêu đề (để trống dùng mặc định)",'<input class="in" id="rN" maxlength="80" value="'+esc(r.name||"")+'">')
+  +F("Giờ nhắc trong ngày (tần suất), cách nhau dấu phẩy",'<input class="in" id="rT" inputmode="numeric" placeholder="07:30, 11:30, 16:00" value="'+esc((r.times||[]).join(", "))+'">')
+  +F("Ngày nhắc",'<div class="chips">'+NDAY.map(d=>'<button type="button" class="chip'+((r.days||[]).includes(d[0])?" on":"")+'" data-rd="'+d[0]+'">'+d[1]+'</button>').join("")+'</div>')
+  +F("Người nhận (không chọn là tất cả nhân sự, trừ owner)",'<div class="chips">'+ppl.map(p=>'<button type="button" class="chip'+((r.users||[]).includes(p.id)?" on":"")+'" data-ru="'+esc(p.id)+'">'+esc(p.name)+'</button>').join("")+'</div>')
+  +F("Nội dung nhắc (ghi thêm trên đầu thông báo)",'<textarea class="in" id="rTx" rows="3" maxlength="500" placeholder="Ví dụ: Nhớ cập nhật tiến độ hồ sơ vùng trồng trước 17h">'+esc(r.text||"")+'</textarea>')
+  +'<div class="row2" style="margin-top:12px"><button class="btn pri" id="rS">Lưu</button>'+(i>=0?'<button class="btn" id="rD" style="color:var(--bad)">Xóa lịch</button>':'')+'<span class="sub" id="rM"></span></div>';
+ const kd=()=>{ $("#rKd").textContent=(NK.find(k=>k[0]===$("#rK").value)||[])[2]||""; }; kd(); $("#rK").onchange=kd;
+ $$("#sheet [data-rd],#sheet [data-ru]").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
+ $("#rX").onclick=closeSheet; embedPlace(); $("#sheet").classList.add("open"); $("#sheetBg").classList.add("on"); $("#sheet").scrollTop=0;
+ $("#rS").onclick=async()=>{
+  const times=[...new Set($("#rT").value.split(/[,;\s]+/).map(t=>{ const m=t.match(/^(\d{1,2})(?:[:hg.](\d{2})?)?$/i); if(!m||+m[1]>23||+(m[2]||0)>59) return null; return String(+m[1]).padStart(2,"0")+":"+(m[2]||"00"); }).filter(Boolean))].sort();
+  if(!times.length){ $("#rM").textContent="Nhập ít nhất một giờ, ví dụ 07:30"; return; }
+  const kind=$("#rK").value, text=$("#rTx").value.trim(); if(kind==="custom"&&!text&&!$("#rN").value.trim()){ $("#rM").textContent="Viết nội dung nhắc"; return; }
+  Object.assign(r,{kind,name:$("#rN").value.trim(),times,text,days:$$("#sheet [data-rd].on").map(b=>+b.dataset.rd),users:$$("#sheet [data-ru].on").map(b=>b.dataset.ru)});
+  if(!r.days.length){ $("#rM").textContent="Chọn ít nhất một ngày"; return; }
+  const a=S.rules.slice(); if(i>=0) a[i]=r; else a.push(r);
+  if(await saveSetting("fw_notify",{rules:a})){ S.rules=a; closeSheet(); paintSettings(); toast("Đã lưu lịch nhắc"); }
+ };
+ if($("#rD")) $("#rD").onclick=async()=>{ if(!confirm("Xóa lịch nhắc này?")) return; const a=S.rules.filter((_,j)=>j!==i); if(await saveSetting("fw_notify",{rules:a})){ S.rules=a; closeSheet(); paintSettings(); toast("Đã xóa"); } };
+}
+
 // ---------- Giám sát (owner, quản lý) ----------
 async function vMonitor(ymd){
  LS.set("mday",ymd);
- $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="mDay" value="'+ymd+'"><button class="btn pri" id="mAssign">＋ Giao việc</button>'+(DMS?'<button class="btn" id="mRoute">Xếp tuyến</button>':'')+'</div><div id="mBody" class="sub">Đang tải…</div>';
+ $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="mDay" value="'+ymd+'"><button class="btn pri" id="mAssign">＋ Giao việc</button>'+(DMS?'<button class="btn" id="mRoute">Xếp tuyến</button>':'')+(isOwner()?'<a class="btn" href="#cai-dat">⚙ Nhắc việc, GPS</a>':'')+'</div><div id="mBody" class="sub">Đang tải…</div>';
  $("#mDay").onchange=e=>vMonitor(e.target.value);
  $("#mAssign").onclick=()=>openTask({due:ymd,after:()=>vMonitor(ymd)});
  if($("#mRoute")) $("#mRoute").onclick=()=>openRoute({due:ymd,after:()=>vMonitor(ymd)});
  const r=await dayData(null,ymd); if(!r) return;
  const ids=new Set(Object.keys(PEOPLE)); r.tasks.forEach(t=>ids.add(t.assignee)); r.logs.forEach(l=>ids.add(l.by));
- const rows=[...ids].map(id=>{ const x=FW.review(r.tasks.filter(t=>t.assignee===id),r.logs.filter(l=>l.by===id),r.track.filter(p=>p.by===id)); return {id,name:PEOPLE[id]?PEOPLE[id].name:"Người khác",x}; })
+ const rows=[...ids].map(id=>{ const tr=r.track?r.track.filter(p=>p.by===id):null, x=FW.review(r.tasks.filter(t=>t.assignee===id),r.logs.filter(l=>l.by===id),tr&&(tr.length||gpsNeed(id))?tr:null); return {id,name:PEOPLE[id]?PEOPLE[id].name:"Người khác",x}; })
   .filter(o=>o.x.tasks||o.x.checkins||o.x.start||o.x.notes||(PEOPLE[o.id]&&["staff","ctv"].includes(PEOPLE[o.id].role)))
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
@@ -728,7 +809,7 @@ async function vPerson(id,ymd){
  const nm=PEOPLE[id]?PEOPLE[id].name:"Người khác";
  $("#app").innerHTML='<div class="bar"><a class="btn sm" href="#giam-sat">‹ Tất cả</a><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">'+esc(nm)+'</b><input class="in" type="date" id="pDay" value="'+ymd+'" style="flex:none;width:150px"></div><div id="pBody" class="sub">Đang tải…</div>';
  $("#pDay").onchange=e=>location.hash="#giam-sat/"+id+"@"+e.target.value;
- const r=await dayData([id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
+ const r=await dayData([id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track&&(r.track.length||gpsNeed(id))?r.track:null); TASKS_VIEW=r.tasks;
  HIDELOC=!isOwner()&&id!==ME.id;
  $("#pBody").innerHTML=summaryCard(x)+(HIDELOC?'<div class="note">Bản đồ, hành trình và địa chỉ chỉ owner xem được.</div><div style="display:none">':'')+'<div id="map"></div><div class="sub">Ghim số là check-in, ghi việc theo thứ tự (viền đỏ là có cảnh báo). Ngôi sao là điểm việc giao, vòng nét đứt là vùng check-in. Chấm tròn là vị trí 15 phút một lần. Bấm vào ghim, chấm hoặc một dòng nhật ký để xem giờ, địa chỉ, ảnh.</div>'+(HIDELOC?'</div>':'')
   +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+(r.logs.length+(r.track||[]).length)+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
