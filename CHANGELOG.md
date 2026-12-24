@@ -7,7 +7,7 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
-## 1.8.0 (24/12/2026)
+## 1.9.0 (24/12/2026)
 
 Thêm:
 - Công việc đơn vị: Báo cáo nhanh trong ngày. Sau 15h30 chưa báo cáo thì khung đỏ nhắc. Tick nhanh việc đã xong hôm nay, ghi hôm nay làm gì, cần hỗ trợ gì, mai dự kiến làm gì, mai làm ở đâu (tự điền sẵn việc xong, việc đến hạn mai). Lưu chung với Báo cáo cuối ngày.
@@ -16,6 +16,10 @@ Thêm:
 
 Sửa:
 - Giám sát thực địa của quản lý (không phải owner) không còn lỗi khi không có hành trình.
+
+## 1.8.0 (24/12/2026)
+
+Thêm:
 - Trang **Sự kiện công ty** (nhóm Đơn vị, luôn hiện): lịch sự kiện của công ty, lọc Sắp tới, Đã qua, Thiếu báo cáo.
 - Sự kiện có thêm chủ đề, đối tác đồng hành, số người dự kiến; báo cáo có thêm mục đánh giá, rút kinh nghiệm.
 - Checklist công việc theo giai đoạn (trước, tại, sau sự kiện), giao người làm, tích xong lưu ngay. Sự kiện mới tự có checklist mẫu.
