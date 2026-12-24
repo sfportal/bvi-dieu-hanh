@@ -4,6 +4,19 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
+## 1.2.0 (24/12/2026)
+
+Thêm mới:
+- Quản lý nhiều doanh nghiệp trên cùng một hệ thống. Mỗi doanh nghiệp có dữ liệu và owner riêng, không xem được dữ liệu của nhau (bảng `orgs`, cột `org_id`, policy tách doanh nghiệp).
+- Superadmin: bấm tên mình › "Doanh nghiệp (superadmin)" để thêm doanh nghiệp, tạo owner, đổi tên, khóa, mở khóa, vào xem từng doanh nghiệp.
+- Thử kết nối FarmBase API (chỉ đọc, chỉ owner): ô "Kết nối FarmBase" ở trang Tài khoản, hàm `farmbase`.
+- Doanh nghiệp mới dùng được Vùng FarmBase, Công việc, Kết quả tháng, Mục tiêu và tài khoản. Sales, thực địa, thu chi, Drive, tài liệu, API đối tác, Trace3 vẫn chỉ dành cho BVI.
+
+Sửa:
+- Bỏ mã bản dựng khỏi `index.html` (làm kiểm tra tự động báo đỏ mỗi khi ghép 2 PR). Bản dựng nay hiện theo giờ xuất bản; bước "Xác nhận xuất bản" so cả file `index.html`.
+
+Không đổi: dữ liệu và cách dùng của BVI giữ nguyên.
+
 ## 1.1.0 (24/12/2026)
 
 Thêm mới:

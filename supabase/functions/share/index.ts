@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const { data: who } = await db.auth.getUser(jwt);
     if (!who?.user) return json({ error: "not_signed_in" }, 401);
     const { data: me } = await db.from("profiles").select("*").eq("id", who.user.id).single();
-    if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "no_permission" }, 403);
+    if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "no_permission" }, 403); if ((me.org_id || "bvi") !== "bvi") return json({ error: "Doanh nghiệp này chưa dùng tính năng này" }, 403); // nhiều doanh nghiệp: chỉ BVI
     let body: any; try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
     // Bản nháp: mọi nhân sự soạn được (lưu ở đây vì bảng docs không nhận loại "shares").
     if (body.action === "drafts") {

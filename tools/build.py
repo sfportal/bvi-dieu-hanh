@@ -15,6 +15,8 @@ R('$("#meSel").addEventListener("change",e=>{me=e.target.value||null;saveUi();re
 R('try{const s=JSON.parse(localStorage.getItem("bvi-ui")||"{}"); if(s.me)me=s.me;','try{const s=JSON.parse(localStorage.getItem("bvi-ui")||"{}");')
 # libraries
 R('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>','<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\n<script src="sales-core.js"></script>\n<script src="jobs-core.js"></script>\n<script src="jobs-ui.js"></script>\n<script src="kpi-core.js"></script>\n<script src="kq-ui.js"></script>')
+# nhiều doanh nghiệp, superadmin (org-ui.js)
+R('<script src="kq-ui.js"></script>','<script src="kq-ui.js"></script>\n<script src="org-ui.js"></script>')
 # replace claude-based boot + data helpers with core
 a=s.index('/* ---------- db ---------- */'); b=s.index('const stamp=()=>')
 s=s[:a]+core+'\n'+s[b:]
@@ -61,21 +63,20 @@ R('  let sec=0; const H=t=>wH((++sec)+". "+t);\n  b+=H("Tổng quan theo mức �
 R('  return t+"\\nCác mốc là dự kiến; mã nội địa do cơ quan nhà nước xét duyệt, mã GACC do phía Trung Quốc phê duyệt.";','  const f=shFb(); if(f) t+="\\nXem vùng trồng và truy xuất nguồn gốc (TXNG): https://app.farmbase.vn/\\nMã tổ chức: "+f.org+"\\nEmail đăng nhập: "+f.login+"\\nMật khẩu gửi riêng qua Zalo, vui lòng đổi ở lần đăng nhập đầu.\\n";\n  return noBvi(t+"\\nCác mốc là dự kiến; mã nội địa do cơ quan nhà nước xét duyệt, mã GACC do phía Trung Quốc phê duyệt.");')
 # khối FarmBase (đồng bộ từ extension) trong chi tiết hồ sơ vùng
 R('+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)','+bar("Bản cứng",s.hard)+bar("Lên Drive",s.drive)+bar("FarmBase",s.fb)+fbsLine(z)')
-# Hệ thống: phiên bản (file VERSION), mã bản dựng, bắt lỗi giao diện (he-thong.js), mã toàn vẹn cho script ngoài
+# Hệ thống: phiên bản (file VERSION; không ghi mã bản dựng để 2 PR ghép không lệch nhau), bắt lỗi giao diện (he-thong.js), mã toàn vẹn cho script ngoài
 import os, hashlib as _hl
 _root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 _ver=open(os.path.join(_root,'VERSION')).read().strip()
 _JSZIP='<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>'
 assert s.count(_JSZIP)==1, 'thiếu thẻ script jszip'
-s=s.replace(_JSZIP,'<script>window.APP_VER="'+_ver+'";window.APP_BUILD="@@BUILD@@";</script>\n<script src="he-thong.js"></script>\n'+_JSZIP)
+s=s.replace(_JSZIP,'<script>window.APP_VER="'+_ver+'";</script>\n<script src="he-thong.js"></script>\n'+_JSZIP)
 from sri import add_sri
 s=add_sri(s)
-s=s.replace('@@BUILD@@',_hl.md5((s+''.join(open(os.path.join(_root,f),encoding='utf-8').read() for f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js") if os.path.exists(os.path.join(_root,f)))).encode()).hexdigest()[:7])
 import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html')
 # thêm ?v=<mã nội dung> cho các file js riêng để trình duyệt tải bản mới mỗi lần sửa
 import hashlib
-for _f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js"):
+for _f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js"):
     _p=os.path.join(os.path.dirname(os.path.abspath(out)),_f)
     if os.path.exists(_p) and ('src="'+_f+'"') in s:
         s=s.replace('src="'+_f+'"','src="'+_f+'?v='+hashlib.md5(open(_p,'rb').read()).hexdigest()[:8]+'"')

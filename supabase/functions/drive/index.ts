@@ -34,8 +34,8 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who } = await admin.auth.getUser(token);
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
-  const { data: me } = await admin.from("profiles").select("id,role,active,name,email").eq("id", who.user.id).single();
-  if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "no_permission" }, 403);
+  const { data: me } = await admin.from("profiles").select("id,role,active,name,email,org_id").eq("id", who.user.id).single();
+  if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "no_permission" }, 403); if ((me.org_id || "bvi") !== "bvi") return json({ error: "Doanh nghiệp này chưa dùng tính năng này" }, 403); // nhiều doanh nghiệp: chỉ BVI
   const mgr = me.role === "owner" || me.role === "manager";
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }

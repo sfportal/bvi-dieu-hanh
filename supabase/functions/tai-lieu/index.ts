@@ -116,8 +116,8 @@ Deno.serve(async (req) => {
       const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const { data: who } = await db.auth.getUser(jwt);
       if (!who?.user) return json({ error: "not_signed_in" }, 401);
-      const { data: me } = await db.from("profiles").select("role,active").eq("id", who.user.id).single();
-      if (!me || !me.active || me.role !== "owner") return json({ error: "owner_only" }, 403);
+      const { data: me } = await db.from("profiles").select("role,active,org_id").eq("id", who.user.id).single();
+      if (!me || !me.active || me.role !== "owner") return json({ error: "owner_only" }, 403); if ((me.org_id || "bvi") !== "bvi") return json({ error: "Doanh nghiệp này chưa dùng tính năng này" }, 403); // nhiều doanh nghiệp: chỉ BVI
     }
 
     if (body.action === "upload") {

@@ -11,6 +11,7 @@ async function sha256(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 }
+// khóa thuộc một doanh nghiệp (m.org, mặc định bvi), chỉ đọc việc của doanh nghiệp đó
 // dùng chung khóa API của hàm api (app_secrets apikey:<sha256>), cần quyền tasks (Công việc) hoặc fb_jobs
 async function authKey(req: Request) {
   const u = new URL(req.url);
@@ -23,22 +24,22 @@ async function authKey(req: Request) {
   if (m.expires_at && new Date(m.expires_at) < new Date()) return { err: json({ error: "expired_api_key" }, 401) };
   const sc: string[] = m.scopes || [];
   if (!sc.includes("tasks") && !sc.includes("fb_jobs")) return { err: json({ error: "forbidden_resource", message: "Khóa cần quyền Công việc" }, 403) };
-  try { await db.from("activity_log").insert({ action: "api_read", name: "API: " + String(m.name || "").slice(0, 80), summary: "đọc nhắc việc Công việc FarmBase" }); } catch (_) { /* */ }
+  try { await db.from("activity_log").insert({ org_id: m.org || "bvi", action: "api_read", name: "API: " + String(m.name || "").slice(0, 80), summary: "đọc nhắc việc Công việc FarmBase" }); } catch (_) { /* */ }
   return { m };
 }
 
-async function fbReminders(nowIn?: Date) {
+async function fbReminders(nowIn?: Date, org = "bvi") {
   const now = nowIn || new Date(), vn = new Date(now.getTime() + 7 * 36e5), td = vn.toISOString().slice(0, 10), mon = td.slice(0, 7);
   const dd = (a: string, b: string) => Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 864e5);
   const add = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   const dm = (d: string) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
   const wd = vn.getUTCDay(), hr = vn.getUTCHours();
   const COLS = "id,title,fb_unit_name,assignee_id,creator_id,status,start_on,due_on,confirmed_at,last_report_at,created_at,late,memo";
-  const openTasks = (cols: string) => db.from("job_tasks").select(cols).is("parent_id", null).in("status", ["new", "doing"]);
+  const openTasks = (cols: string) => db.from("job_tasks").select(cols).eq("org_id", org).is("parent_id", null).in("status", ["new", "doing"]);
   const [{ data: prof }, tq, { data: kq }] = await Promise.all([
-    db.from("profiles").select("id,name,email,role,active").eq("active", true).in("role", ["owner", "manager", "staff"]),
+    db.from("profiles").select("id,name,email,role,active").eq("org_id", org).eq("active", true).in("role", ["owner", "manager", "staff"]),
     openTasks(COLS + ",support_id"),
-    db.from("kq_months").select("month,data").lte("month", mon).order("month", { ascending: false }).limit(1),
+    db.from("kq_months").select("month,data").eq("org_id", org).lte("month", mon).order("month", { ascending: false }).limit(1),
   ]);
   // chưa chạy SQL thêm người hỗ trợ thì đọc không có cột support_id
   const tasks = tq.error ? (await openTasks(COLS)).data : tq.data;
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return json({ error: "method_not_allowed", message: "Dùng GET" }, 405);
   const a = await authKey(req); if ("err" in a) return a.err as Response; // "as Response" chỉ để deno check qua, chạy như cũ
   try {
-    const out = await fbReminders();
+    const out = await fbReminders(undefined, a.m.org || "bvi");
     if (new URL(req.url).searchParams.get("format") === "text") return new Response(out.text, { headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
     return json(out);
   } catch (e) { return json({ error: "server_error", message: String((e as any)?.message || e).slice(0, 200) }, 500); }
