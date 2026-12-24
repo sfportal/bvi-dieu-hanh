@@ -89,9 +89,14 @@ alter table public.fw_tasks enable row level security;
 alter table public.fw_logs enable row level security;
 alter table public.fw_track enable row level security;
 
+-- Xem việc mọi người, giao việc: owner và tài khoản owner cấp ở trang Tài khoản › "Xem Thực địa, sales"
+-- (sales_settings key 'fw_view' = {"users":[uuid,...]}, theo doanh nghiệp). Từ 24/12/2026 thay cho "owner, manager".
+-- Cấp ban đầu (owner chọn 24/12/2026): Anh Uy, Chị Mẫn, Chị Trinh, Anh Tuấn, Anh Huy; lưu trực tiếp vào sales_settings, sửa sau ở trang Tài khoản.
 create or replace function public.fw_mgr() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(is_active() and my_role() in ('owner','manager'), false)
+  select coalesce(is_active() and (my_role() = 'owner' or exists (
+    select 1 from public.sales_settings s
+    where s.org_id = public.my_org() and s.key = 'fw_view' and coalesce(s.value->'users','[]'::jsonb) ? auth.uid()::text)), false)
 $$;
 create or replace function public.fw_user() returns boolean
 language sql stable security definer set search_path = public as $$

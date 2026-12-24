@@ -102,15 +102,16 @@ textarea.in{min-height:70px;resize:vertical}
 <script src="thuc-dia-core.js"></script>
 <script>
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF", BUCKET="thuc-dia";
+const EMBED=/[?&]embed=1/.test(location.search);
 let TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const isMgr=()=>ME&&["owner","manager"].includes(ME.role);
+let FWMGR=false; const isMgr=()=>!!ME&&FWMGR;
 const today=()=>FW.vnDay(Date.now());
 const dmy=ymd=>ymd?ymd.slice(8,10)+"/"+ymd.slice(5,7):"";
 const LS={get(k,d){ try{ const v=localStorage.getItem("fw_"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem("fw_"+k,JSON.stringify(v)); }catch(e){} }};
 function toast(t){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display="none",2600); }
-function shell(on){ $("#top").style.display=on?"":"none"; $("#bot").style.display=on?"":"none"; }
+function shell(on){ if(EMBED){ on=false; document.body.style.paddingBottom="0"; } $("#top").style.display=on?"":"none"; $("#bot").style.display=on?"":"none"; }
 
 // ---------- Lưu trên máy (IndexedDB): bản ghi chờ gửi kèm ảnh, điểm GPS chờ gửi ----------
 const IDB={db:null,
@@ -201,7 +202,7 @@ async function sync(){
   NPTS=await IDB.count("pts");
  }catch(e){}
  SYNCING=false; paintSync();
- if((location.hash||"#hom-nay").startsWith("#hom-nay")&&!SH) paintToday();
+ if((location.hash||(EMBED?"#giam-sat":"#hom-nay")).startsWith("#hom-nay")&&!SH) paintToday();
 }
 function paintSync(){
  const b=$("#syncBtn"); if(!b) return; const n=QUEUE.length;
@@ -255,7 +256,7 @@ async function start(){
  if(error||!prof){ block("Không đọc được tài khoản. Thử tải lại trang."); return; }
  if(!prof.active){ block("Tài khoản đã bị khóa."); return; }
  if(!["owner","manager","staff","ctv"].includes(prof.role)){ block("Tài khoản này không dùng trang thực địa."); return; }
- ME=prof; shell(true); navBar();
+ ME=prof; try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
  try{ QUEUE=(await IDB.all("q")).filter(Boolean); NPTS=await IDB.count("pts"); }catch(e){ QUEUE=[]; }
  LASTPT=LS.get("lastpt",null);
  await loadPeople(); await loadToday();
@@ -282,9 +283,10 @@ function navBar(){
 }
 function route(){
  if(!ME) return; closeSheet(); if(MAP){ MAP.remove(); MAP=null; }
- const h=(location.hash||"#hom-nay").slice(1), [r,arg]=h.split("/");
+ const h=(location.hash||(EMBED?"#giam-sat":"#hom-nay")).slice(1), [r,arg]=h.split("/");
  $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r));
  if(r==="lich-su") return vHistory(arg||today());
+ if(r==="giam-sat"&&!isMgr()&&EMBED){ $("#app").innerHTML='<div class="empty">Bạn chưa được cấp quyền xem thực địa của mọi người.</div>'; return; }
  if(r==="giam-sat"&&isMgr()) return arg?vPerson(arg.split("@")[0],arg.split("@")[1]||today()):vMonitor(LS.get("mday",today()));
  paintToday();
 }
@@ -486,11 +488,27 @@ async function vMonitor(ymd){
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
  let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+r.tasks.length+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';
+ h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người: đường là hành trình, chấm là check-in, ghi việc (viền đỏ là có cảnh báo). Bấm tên để xem chi tiết.</div>';
  h+='<h2>Từng người <span class="n">'+rows.length+'</span></h2><div class="card" style="padding:0 6px;overflow-x:auto"><table class="tbl"><tr><th>Người</th><th>Giờ</th><th>Check-in</th><th>Việc</th><th>Cảnh báo</th></tr>'
   +rows.map(o=>'<tr data-p="'+esc(o.id)+'"><td><b>'+esc(o.name)+'</b><div class="sub">'+String(o.x.km).replace(".",",")+' km</div></td><td>'+(o.x.start?FW.hm(o.x.start):'<span class="pill bad">Chưa</span>')+(o.x.end?'<br>'+FW.hm(o.x.end):'')+'</td><td>'+o.x.checkins+'</td><td>'+o.x.done+'/'+o.x.tasks+'</td><td>'+(o.x.issues.length?'<span class="pill bad">'+o.x.issues.length+'</span>':'<span class="pill ok">0</span>')+'</td></tr>').join("")+'</table></div>';
  h+='<div class="note">Bấm vào một người để xem bản đồ hành trình, ảnh check-in và đối chiếu từng việc.</div>';
  $("#mBody").innerHTML=h;
  $$("[data-p]").forEach(t=>t.onclick=()=>location.hash="#giam-sat/"+t.dataset.p+"@"+ymd);
+ drawTeam(r);
+}
+const PCOL=["#2f7d4f","#2f5f8a","#c2410c","#7c3aed","#b7791f","#0e7490","#be185d","#4d7c0f","#1d4ed8","#92400e"];
+function pcolor(id){ const ids=Object.keys(PEOPLE).sort(); let i=ids.indexOf(id); if(i<0){ i=0; for(const c of String(id)) i=(i*31+c.charCodeAt(0))>>>0; } return PCOL[i%PCOL.length]; }
+async function drawTeam(r){
+ try{ await loadLeaflet(); }catch(e){ const m=$("#map"); if(m) m.innerHTML='<div class="empty" style="padding:12px">Không tải được bản đồ.</div>'; return; }
+ if(!$("#map")) return; if(MAP){ MAP.remove(); MAP=null; } MAP=L.map("map",{scrollWheelZoom:false});
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
+ const pts=[], by={}; r.track.forEach(p=>(by[p.by]=by[p.by]||[]).push([p.lat,p.lng]));
+ Object.keys(by).forEach(id=>{ if(by[id].length>1) L.polyline(by[id],{color:pcolor(id),weight:4,opacity:.75}).addTo(MAP); by[id].forEach(p=>pts.push(p)); });
+ r.logs.filter(l=>l.lat!=null).forEach(l=>{ const t=l.task_id?r.tasks.find(x=>x.id===l.task_id):null, bad=(l.flags||[]).some(f=>f!=="offline")||(t&&l.dist_m!=null&&l.dist_m>(t.radius_m||300)), nm=PEOPLE[l.by]?PEOPLE[l.by].name:"Người khác";
+  L.circleMarker([l.lat,l.lng],{radius:7,color:bad?"#b83a2e":"#fff",weight:bad?3:2,fillColor:pcolor(l.by),fillOpacity:1}).addTo(MAP)
+   .bindPopup("<b>"+esc(nm)+"</b><br>"+FW.hm(l.at)+" "+esc(FW.KINDS[l.kind]||"")+(t?"<br>"+esc(t.title):l.place?"<br>"+esc(l.place):"")+(l.note?"<br>"+esc(l.note.slice(0,160)):""));
+  pts.push([l.lat,l.lng]); });
+ if(pts.length) MAP.fitBounds(pts,{padding:[24,24],maxZoom:15}); else MAP.setView([12.67,108.04],8);
 }
 async function vPerson(id,ymd){
  const nm=PEOPLE[id]?PEOPLE[id].name:"Người khác";
