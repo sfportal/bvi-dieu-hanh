@@ -133,11 +133,11 @@ create policy fwk_ins on public.fw_track for insert to authenticated
 grant select, insert, update, delete on public.fw_tasks to authenticated;
 grant select, insert on public.fw_logs, public.fw_track to authenticated;
 
--- 6. Tên người cho trang thực địa (quản lý thấy mọi người, người khác chỉ thấy mình)
+-- 6. Tên người cho trang thực địa (quản lý thấy mọi người cùng doanh nghiệp, người khác chỉ thấy mình; my_org() từ nhieu-doanh-nghiep.sql)
 create or replace function public.fw_people() returns table(id uuid, name text, role text)
 language sql stable security definer set search_path = public as $$
   select p.id, coalesce(nullif(p.name,''), split_part(p.email,'@',1)), p.role from public.profiles p
-  where p.active and p.role in ('owner','manager','staff','ctv') and (fw_mgr() or p.id = auth.uid())
+  where p.active and p.role in ('owner','manager','staff','ctv') and p.org_id = public.my_org() and (fw_mgr() or p.id = auth.uid())
   order by 2
 $$;
 revoke all on function public.fw_people() from public, anon;
