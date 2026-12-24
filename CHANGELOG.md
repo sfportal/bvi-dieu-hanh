@@ -7,6 +7,14 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.6.0 (24/12/2026)
+
+Thêm:
+- Công việc đơn vị: khối Hôm nay ở đầu trang, gồm số việc hạn hôm nay, quá hạn, người đang thực địa, báo cáo hôm nay; danh sách việc hạn hôm nay, ai đang ở điểm nào (không hiện tọa độ), báo cáo mới. Thu gọn được, nhớ trên máy.
+- Thực địa: check-in bổ sung từ nhật ký. Ở điểm vị trí máy tự ghi (hôm nay, hôm qua) có nút Check-in bổ sung, giờ và vị trí lấy theo điểm đó, ảnh chọn từ thư viện được. Quản lý thấy nhãn "Check-in bổ sung sau".
+- Thực địa, DMS đợt 1: danh bạ điểm (tab Điểm, thêm điểm tại chỗ đứng, tự lấy địa chỉ); check-in tự chọn điểm gần nhất, chọn loại ghé (chào mới, chăm sóc, khảo sát vườn, thu hồ sơ, thu tiền), hẹn lần sau có ngày thì tự thêm việc nhắc; check-out tay hoặc tự khi rời điểm quá 300 m; Kết thúc ngày tự soạn sẵn báo cáo; quản lý xếp tuyến (bấm các điểm theo thứ tự ghé), giao việc chọn điểm trong danh bạ, thứ tự tuyến; KPI đúng tuyến, phút ở điểm, loại ghé.
+- Đồng bộ thực địa với Công việc đơn vị: việc đang mở có khung Thực địa và nút Gửi đi thực địa; giao việc thực địa gắn được việc ở Công việc đơn vị. Check-in, ghi việc, check-out tại điểm tự thành báo cáo tiến độ của việc đó (ghi "báo cáo từ thực địa"); kết quả Xong chờ quản lý xác nhận.
+
 ## 1.5.0 (24/12/2026)
 
 Thêm:

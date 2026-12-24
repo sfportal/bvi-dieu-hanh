@@ -1,7 +1,10 @@
 // Logic trang thực địa (thuc-dia.html). Không phụ thuộc DOM, kiểm thử bằng node tools/thuc-dia-core.test.js
 (function (root) {
   const TZ = "Asia/Ho_Chi_Minh";
-  const KINDS = { start: "Bắt đầu ngày", checkin: "Check-in", note: "Ghi việc", end: "Kết thúc ngày" };
+  const KINDS = { start: "Bắt đầu ngày", checkin: "Check-in", note: "Ghi việc", out: "Check-out", end: "Kết thúc ngày" };
+  const VISITS = [["moi", "Chào mới"], ["cham", "Chăm sóc"], ["khaosat", "Khảo sát vườn"], ["hoso", "Thu hồ sơ"], ["thutien", "Thu tiền"], ["khac", "Khác"]];
+  const PKINDS = [["khach", "Khách hàng"], ["htx", "HTX"], ["daily", "Đại lý"], ["vuon", "Vườn"], ["khac", "Khác"]];
+  const OUT_M = 300; // rời điểm quá 300 m thì tự check-out
   const RESULTS = [["done", "Xong"], ["partial", "Làm một phần"], ["fail", "Không làm được"]];
   const FLAGS = {
     old_photo: "Ảnh chọn từ thư viện, chụp trước đó",
@@ -10,9 +13,11 @@
     far: "Xa địa điểm của việc",
     no_photo: "Thiếu ảnh",
     offline: "Gửi chậm (mất mạng)",
+    late: "Check-in bổ sung sau",
   };
   const OLD_PHOTO_MS = 15 * 60e3; // ảnh cũ hơn 15 phút so với lúc ghi
   const LOW_ACC_M = 150;
+  const LATE_DAYS = 2; // check-in bổ sung: chỉ cho hôm nay và hôm qua
 
   // ngày YYYY-MM-DD theo giờ Việt Nam
   function vnDay(d) {
@@ -143,7 +148,55 @@
       photos: logs.reduce((n, l) => n + (l.photos || []).length, 0),
       tasks: tasks.length, done: tasks.filter(t => t.status === "done").length,
       km: noTrack ? null : trackKm(track), points: track.length, rows, issues,
+      route: rows.filter(r => r.task.seq != null).length, routeOk: rows.filter(r => r.task.seq != null && r.ok).length,
+      stayMin: stays(logs).reduce((n, s) => n + s.min, 0), visits: VISITS.map(v => [v[0], checkins.filter(c => c.visit === v[0]).length]).filter(v => v[1]),
     };
+  }
+
+  // thời gian ở từng điểm: từ check-in đến check-out (hoặc bản ghi check-in, kết thúc ngày kế tiếp), tối đa 8 giờ
+  function stays(logs) {
+    const L = (logs || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at)), out = [];
+    L.forEach((c, i) => {
+      if (c.kind !== "checkin") return;
+      const nx = L.slice(i + 1).find(l => l.kind === "out" || l.kind === "checkin" || l.kind === "end");
+      if (!nx) return;
+      const min = Math.round((new Date(nx.at) - new Date(c.at)) / 60e3);
+      if (min >= 0 && min <= 480) out.push({ log: c, min, closed: nx.kind === "out" });
+    });
+    return out;
+  }
+  // lần check-in đang mở (chưa check-out, chưa check-in nơi khác, chưa kết thúc ngày)
+  function openVisit(logs) {
+    const L = (logs || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at));
+    for (let i = L.length - 1; i >= 0; i--) {
+      if (L[i].kind === "checkin") return L[i];
+      if (L[i].kind === "out" || L[i].kind === "end") return null;
+    }
+    return null;
+  }
+  // điểm gần nhất trong danh bạ, trong bán kính max mét
+  function nearPlaces(places, pos, max) {
+    if (!pos) return [];
+    return (places || []).filter(p => p.active !== false && p.lat != null)
+      .map(p => ({ p, d: dist(pos.lat, pos.lng, p.lat, p.lng) })).filter(x => max == null || x.d <= max).sort((a, b) => a.d - b.d);
+  }
+  // báo cáo cuối ngày tự soạn từ các bản ghi
+  function dayReport(logs, tasks, km) {
+    const L = (logs || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at)), T = tasks || [];
+    const ci = L.filter(l => l.kind === "checkin"), st = stays(L), lab = (a, k) => (a.find(x => x[0] === k) || [k, ""])[1];
+    const lines = [];
+    lines.push("Check-in " + ci.length + " điểm" + (km != null ? ", đi khoảng " + String(km).replace(".", ",") + " km" : "") + ".");
+    ci.forEach(c => {
+      const s = st.find(x => x.log === c), t = c.task_id ? T.find(x => x.id === c.task_id) : null;
+      lines.push("- " + hm(c.at) + " " + (c.place || (t && t.place) || (t && t.title) || "Không ghi tên điểm")
+        + (c.visit ? " (" + lab(VISITS, c.visit) + ")" : "") + (s ? ", ở " + s.min + " phút" : "")
+        + (c.result ? ": " + lab(RESULTS, c.result).toLowerCase() : "") + (c.note ? ". " + c.note.split("\n")[0].slice(0, 120) : ""));
+    });
+    const done = T.filter(t => t.status === "done").length;
+    if (T.length) lines.push("Việc xong " + done + "/" + T.length + "." + (T.filter(t => t.status === "open").length ? " Chưa xong: " + T.filter(t => t.status === "open").map(t => t.title).slice(0, 5).join("; ") + "." : ""));
+    const nx = L.filter(l => l.next_step);
+    if (nx.length) lines.push("Hẹn tiếp: " + nx.map(l => l.next_step + (l.next_on ? " (" + l.next_on.slice(8, 10) + "/" + l.next_on.slice(5, 7) + ")" : "")).join("; ") + ".");
+    return lines.join("\n");
   }
 
   // mã bản ghi trên máy
@@ -151,6 +204,6 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
-  const API = { TZ, KINDS, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, TRACK_MS, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, shortAddr, geoKey, trackKm, review, cid };
+  const API = { TZ, KINDS, VISITS, PKINDS, OUT_M, stays, openVisit, nearPlaces, dayReport, RESULTS, FLAGS, OLD_PHOTO_MS, LOW_ACC_M, LATE_DAYS, TRACK_MS, vnDay, dayRange, hm, addDays, dist, fmtDist, parseLatLng, clientFlags, keepPoint, shortAddr, geoKey, trackKm, review, cid };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.FW = API;
 })(typeof window !== "undefined" ? window : this);

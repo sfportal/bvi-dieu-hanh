@@ -70,4 +70,26 @@ assert(r2.issues.some(i => /Thiếu ảnh/.test(i.text)));
 
 const r3 = FW.review(tasks, logs, null);
 is(r3.km, null); assert(!r3.issues.some(i => /Mất tín hiệu/.test(i.text)));
+// DMS: thời gian ở điểm, lần ghé đang mở, điểm gần, báo cáo cuối ngày, tuyến
+const L2 = [
+  { id: 1, kind: "start", at: T(0) },
+  { id: 2, kind: "checkin", at: T(10), place: "HTX A", visit: "cham", result: "done", note: "Chốt 18 hộ" },
+  { id: 3, kind: "out", at: T(55) },
+  { id: 4, kind: "checkin", at: T(70), place: "Vườn B", visit: "khaosat", next_step: "Gửi hồ sơ", next_on: "2026-12-30" },
+];
+eq(FW.stays(L2).map(s => s.min), [45]);
+is(FW.openVisit(L2).id, 4);
+is(FW.openVisit(L2.concat([{ id: 5, kind: "end", at: T(90) }])), null);
+eq(FW.stays(L2.concat([{ id: 5, kind: "end", at: T(90) }])).map(s => s.min), [45, 20]);
+const PL = [{ id: "p1", name: "A", lat: 10, lng: 106 }, { id: "p2", name: "B", lat: 10.002, lng: 106 }, { id: "p3", name: "C", lat: 11, lng: 106, active: false }];
+eq(FW.nearPlaces(PL, { lat: 10.0019, lng: 106 }, 300).map(x => x.p.id), ["p2", "p1"]);
+eq(FW.nearPlaces(PL, { lat: 10.0019, lng: 106 }, 50).map(x => x.p.id), ["p2"]);
+const rep = FW.dayReport(L2, [{ id: "a", title: "Gặp HTX A", status: "done" }, { id: "b", title: "Gọi đại lý", status: "open" }], 12.5);
+assert(/Check-in 2 điểm, đi khoảng 12,5 km/.test(rep));
+assert(/HTX A \(Chăm sóc\), ở 45 phút: xong\. Chốt 18 hộ/.test(rep));
+assert(/Việc xong 1\/2\. Chưa xong: Gọi đại lý/.test(rep));
+assert(/Hẹn tiếp: Gửi hồ sơ \(30\/12\)/.test(rep));
+const r4 = FW.review([{ id: "a", title: "A", seq: 1, lat: 10, lng: 106, radius_m: 300 }, { id: "b", title: "B", seq: 2 }, { id: "c", title: "C" }],
+  [{ id: 1, kind: "start", at: T(0) }, { id: 2, kind: "checkin", task_id: "a", at: T(5), dist_m: 20, photos: ["x"], visit: "cham" }, { id: 3, kind: "out", at: T(35) }], []);
+is(r4.route, 2); is(r4.routeOk, 1); is(r4.stayMin, 30); eq(r4.visits, [["cham", 1]]);
 console.log("OK: thuc-dia-core");

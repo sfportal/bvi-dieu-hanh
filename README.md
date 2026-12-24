@@ -156,6 +156,8 @@ Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng t
 - Quyền: owner, manager, staff, ctv dùng được; mỗi người chỉ đọc của mình; owner, manager đọc tất cả, giao việc. Nhân viên không sửa được việc quản lý giao (trạng thái đổi qua trigger khi check-in).
 - Ghi trên máy trước (IndexedDB), có mạng tự gửi; ảnh đóng dấu giờ, tọa độ, tên người. Cờ tự gắn: ảnh cũ, không có vị trí, sai số lớn, gửi chậm.
 - Hành trình chỉ ghi khi trang đang mở (giới hạn của trình duyệt). Thông báo nhắc việc chạy khi trang đang mở hoặc còn chạy nền; chưa có Web Push từ máy chủ.
+- DMS (SQL `supabase/thuc-dia-dms.sql`, chạy sau các file trên; trang tự bật khi có bảng `fw_places`): danh bạ điểm `fw_places` (tab Điểm), check-in tự chọn điểm gần nhất trong 300 m, loại ghé, hẹn lần sau (tự tạo việc nhắc), check-out tay hoặc tự khi rời điểm quá 300 m (`fw_logs.kind = 'out'`), báo cáo cuối ngày tự soạn, xếp tuyến (`fw_tasks.seq`), KPI đúng tuyến, phút ở điểm. Check-in bổ sung từ điểm vị trí trong nhật ký (hôm nay, hôm qua), cờ `late`.
+- Đồng bộ với Công việc đơn vị: `fw_tasks.job_id`. Ở Công việc đơn vị, việc đang mở có khung Thực địa, nút "Gửi đi thực địa" (hàm `fw_task_from_job`). Check-in, ghi việc, check-out ở việc có `job_id` tự thành `job_logs` báo cáo tiến độ (`diff.src = 'field'`, trigger `fw_logs_job`); kết quả Xong chỉ ghi đề nghị, quản lý xác nhận hoàn thành. Trang Công việc đơn vị có khối Hôm nay (hạn hôm nay, quá hạn, đang thực địa, báo cáo hôm nay).
 
 ---
 
