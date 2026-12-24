@@ -1264,7 +1264,40 @@ window.kqClaimsMini=function(){ if(typeof S==="undefined"||!S.people) return "";
    +(act.length?act.slice(0,3).map(c=>'<div class="tl"><b>'+esc(c.name)+'</b> · '+esc(pname(c.person)||"")+' · còn '+clLeft(c)+' ngày</div>').join(""):'<div class="tl sub">Chưa ai ghi nhận. Bảo lưu '+CL_DAYS+' ngày.</div>')
    +(soon?'<div class="tl" style="color:var(--warn)">'+soon+' khách sắp hết bảo lưu (≤ 7 ngày)</div>':'')
    +(me||userCan?'<button class="kbtn sm" id="kqClaim">+ Ghi nhận khách</button>':'')+'</div>'; };
-window.kqTileOpen=function(kind){ const h=kind==="today"?kqToday():kqClaims(); showDrawer('<div class="dh"><div style="min-width:0"><h2>'+(kind==="today"?"Hôm nay ở công ty":"Khách, lead, đối tác đang giữ")+'</h2></div><button class="btn sm" data-close>Đóng</button></div><div class="db kq kqfull">'+h+'</div>'); kqTodayBind(document.querySelector("#layer .drawer")); };
+window.kqTileOpen=function(kind){ if(kind==="claims"&&navOk("khach-giu")){ location.hash="#khach-giu"; return; } const h=kind==="today"?kqToday():kqClaims(); showDrawer('<div class="dh"><div style="min-width:0"><h2>'+(kind==="today"?"Hôm nay ở công ty":"Khách, lead, đối tác đang giữ")+'</h2></div><button class="btn sm" data-close>Đóng</button></div><div class="db kq kqfull">'+h+'</div>'); kqTodayBind(document.querySelector("#layer .drawer")); };
+/* ---------- Tab Khách đang giữ (#khach-giu, nhóm Đơn vị): mọi tài khoản xem ai đang follow khách, lead, đối tác nào, ghi nhận hoa hồng gì, bảo lưu đến ngày nào. Dữ liệu docs col "claims". ---------- */
+let CLF={p:"",st:"act",t:"",r:""};
+const clSt=c=>{ const L=clLeft(c); return L<=0?"old":L<=7?"soon":"act"; };
+function vClaimsPage(){ if(typeof S==="undefined"||!S.people) return "";
+  const C=Object.entries(RAW.claims||{});
+  const act=C.filter(([,c])=>clLeft(c)>0), soon=act.filter(([,c])=>clLeft(c)<=7);
+  const by={}; act.forEach(([,c])=>{ const k=c.person||""; const o=by[k]||(by[k]={n:0,dt:0,gt:0,soon:0}); o.n++; c.rec==="gioithieu"?o.gt++:o.dt++; if(clLeft(c)<=7) o.soon++; });
+  const lab=(L,k)=>(L.find(x=>x[0]===k)||[,""])[1];
+  const L=C.filter(([,c])=>{ const st=clSt(c); return (!CLF.p||c.person===CLF.p)&&(!CLF.t||c.type===CLF.t)&&(!CLF.r||c.rec===CLF.r)&&(CLF.st==="all"||(CLF.st==="act"?st!=="old":st===CLF.st)); })
+   .sort((a,b)=>{ const x=clLeft(a[1]),y=clLeft(b[1]); return (x>0&&y>0)?x-y:(y>0)-(x>0)||(b[1].until||"").localeCompare(a[1].until||""); });
+  const sel=(id,v,opts)=>'<select id="'+id+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?" selected":"")+'>'+esc(l)+'</option>').join("")+'</select>';
+  const ppl=Object.entries(S.people||{}).filter(([k])=>isReporter(k)||by[k]||C.some(([,c])=>c.person===k)).sort((a,b)=>(a[1].order||99)-(b[1].order||99));
+  let h='<style>.cg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}.cg-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}.cg-k .tile b{font-size:22px}.cg-pp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}.cg-pp button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit}.cg-pp button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}.cg-f{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}.cg-f select,.cg-f input{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;max-width:100%}.cg-f input{flex:1 1 160px;min-width:0}.cg-c{border:1px solid var(--line);border-left:4px solid #7a4fb3;border-radius:10px;background:var(--surface);padding:10px 12px;margin-top:8px;min-width:0}.cg-c.soon{border-left-color:#e0a920}.cg-c.old{border-left-color:var(--line);opacity:.65}.cg-c .nm{font-weight:700;overflow-wrap:anywhere}.cg-c .ln{font-size:13px;margin-top:3px;overflow-wrap:anywhere}.cg-c .tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}</style>';
+  h+='<div class="cg-h"><div style="min-width:0"><h1 style="margin:0 0 4px">Khách, lead, đối tác đang giữ</h1><div class="sub">Ai đang follow khách nào, ghi nhận hoa hồng gì, bảo lưu đến ngày nào. Bảo lưu '+CL_DAYS+' ngày kể từ ngày ghi, quá hạn chưa chốt thì người khác được nhận.</div></div>'+(me||userCan?'<button class="btn pri" id="cgAdd">+ Ghi nhận khách</button>':'')+'</div>';
+  const k=(n,t,c)=>'<div class="tile"><b'+(c?' style="color:'+c+'"':'')+'>'+n+'</b><span class="sub">'+t+'</span></div>';
+  h+='<div class="cg-k">'+k(act.length,"đang giữ")+k(act.filter(([,c])=>c.rec!=="gioithieu").length,"tính doanh thu bán hàng")+k(act.filter(([,c])=>c.rec==="gioithieu").length,"tính thưởng giới thiệu")+k(soon.length,"sắp hết bảo lưu (≤ 7 ngày)",soon.length?"var(--warn)":"")+'</div>';
+  const pk=Object.keys(by).sort((a,b)=>by[b].n-by[a].n);
+  h+='<div class="panel"><b>Theo người đang giữ</b> <span class="sub">Bấm để lọc</span>'+(pk.length?'<div class="cg-pp">'+pk.map(p=>{ const o=by[p]; return '<button data-cgp="'+esc(p)+'" class="'+(CLF.p===p?"on":"")+'"><b>'+esc(pname(p)||"Chưa rõ")+'</b><div class="sub">'+o.n+' đang giữ · '+o.dt+' doanh thu · '+o.gt+' giới thiệu'+(o.soon?' · <span style="color:var(--warn)">'+o.soon+' sắp hết</span>':'')+'</div></button>'; }).join("")+'</div>':'<div class="sub" style="margin-top:6px">Chưa ai đang giữ khách nào.</div>')+'</div>';
+  h+='<div class="cg-f">'+sel("cgP",CLF.p,[["","Mọi người"],...ppl.map(([k,p])=>[k,p.name])])+sel("cgS",CLF.st,[["act","Còn bảo lưu"],["soon","Sắp hết (≤ 7 ngày)"],["old","Đã hết bảo lưu"],["all","Tất cả"]])+sel("cgT",CLF.t,[["","Mọi loại"],...CL_T])+sel("cgR",CLF.r,[["","Mọi ghi nhận"],...CL_R])+'<input id="cgQ" type="search" placeholder="Tìm tên khách, dịch vụ, ghi chú"></div>';
+  h+='<div class="sub" id="cgN">'+L.length+' dòng</div>';
+  h+=L.length?L.map(([id,c])=>{ const Lf=clLeft(c), st=clSt(c), mine=c.person===me;
+    return '<div class="cg-c '+st+'" data-cgq="'+esc(clNorm([c.name,c.svc,c.note,pname(c.person)].join(" ")))+'"><div class="nm">'+esc(c.name)+'</div>'
+     +'<div class="tg"><span class="pill">'+esc(lab(CL_T,c.type)||"Khách hàng")+'</span><span class="pill info">'+esc(lab(CL_R,c.rec)||"Doanh thu bán hàng")+'</span>'+(c.svc?'<span class="pill">'+esc(c.svc)+'</span>':'')+'<span class="pill '+(st==="old"?"":st==="soon"?"warn":"good")+'">'+(Lf>0?'Còn '+Lf+' ngày':'Hết bảo lưu')+'</span></div>'
+     +'<div class="ln"><b>'+esc(pname(c.person)||c.by||"Chưa rõ")+'</b> đang giữ'+(c.byId&&c.byId!==c.person&&c.by?' <span class="sub">('+esc(c.by)+' ghi giúp)</span>':'')+' · từ '+dmy(c.from)+' đến '+dmy(c.until)+'</div>'
+     +(c.note?'<div class="ln sub">'+esc(c.note)+'</div>':'')
+     +((mine||userCan)?'<div style="margin-top:6px"><button class="btn sm" data-cle="'+esc(id)+'">Sửa'+(userCan?', gia hạn':'')+'</button></div>':'')+'</div>'; }).join(""):'<div class="empty" style="margin-top:8px">Không có khách nào khớp bộ lọc.</div>';
+  return h; }
+function bindClaimsPage(A){ const set=(k,v)=>{ CLF[k]=v; render(); };
+  A.querySelector("#cgAdd")?.addEventListener("click",()=>clEdit(null));
+  A.querySelectorAll("[data-cle]").forEach(b=>b.onclick=()=>clEdit(b.dataset.cle));
+  A.querySelectorAll("[data-cgp]").forEach(b=>b.onclick=()=>set("p",CLF.p===b.dataset.cgp?"":b.dataset.cgp));
+  [["#cgP","p"],["#cgS","st"],["#cgT","t"],["#cgR","r"]].forEach(([s,k])=>A.querySelector(s)?.addEventListener("change",e=>set(k,e.target.value)));
+  const q=A.querySelector("#cgQ"); q?.addEventListener("input",()=>{ const v=clNorm(q.value); let n=0; A.querySelectorAll("[data-cgq]").forEach(c=>{ const ok=!v||c.dataset.cgq.includes(v); c.style.display=ok?"":"none"; if(ok) n++; }); const N=A.querySelector("#cgN"); if(N) N.textContent=n+" dòng"; }); }
 function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqUI) KqUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
@@ -1656,7 +1689,7 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
 /* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm Đơn vị (Vùng, Công việc, Kết quả tháng đơn vị) và Quản trị (owner).
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
-const MENU_CORE=["vung-fb","viec-fb","kq-fb","thuc-dia"];
+const MENU_CORE=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia"];
 let MENU_ON=new Set(), FW_VIEW=new Set();
 // xem mục Thực địa, sales: owner, và tài khoản owner cấp (máy chủ kiểm tra lại bằng fw_mgr())
 function canFw(){ return !!PROFILE&&(PROFILE.role==="owner"||FW_VIEW.has(PROFILE.id)); }
@@ -1671,7 +1704,7 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
   h+='</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';

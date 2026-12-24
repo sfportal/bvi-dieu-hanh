@@ -29,8 +29,8 @@ R('''<input type="number" data-it="'+i+'" data-k="price" value="'+esc(it.price)+
 R('''<input type="checkbox" data-pay="'+i+'"'+(p.paid?" checked":"")+'>''','''<input type="checkbox" data-pay="'+i+'"'+(p.paid?" checked":"")+(canFin()?'':' disabled')+'>''')
 R('''(pm.paid?'<span class="pill good">Đã thu</span>':ok?''','''(pm.paid&&canFin()?'<span class="pill good">Đã thu</span>':ok?''')
 # routes: accounts page
-R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="muc-tieu"||h==="thuc-dia"?h:"tong-quan";')
-R('  else if(v==="thong-ke") el.innerHTML=vStats();','  else if(v==="thong-ke") el.innerHTML=vStats();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="thu-chi") el.innerHTML=vExp();\n  else if(v==="doi-soat") el.innerHTML=vRecon();\n  else if(v==="nhu-cau") el.innerHTML=vSales();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="muc-tieu") el.innerHTML=vGoals();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();')
+R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="thu-chi"||h==="doi-soat"||h==="nhu-cau"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="muc-tieu"||h==="thuc-dia"||h==="khach-giu"?h:"tong-quan";')
+R('  else if(v==="thong-ke") el.innerHTML=vStats();','  else if(v==="thong-ke") el.innerHTML=vStats();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="thu-chi") el.innerHTML=vExp();\n  else if(v==="doi-soat") el.innerHTML=vRecon();\n  else if(v==="nhu-cau") el.innerHTML=vSales();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="muc-tieu") el.innerHTML=vGoals();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();\n  else if(v==="khach-giu") el.innerHTML=vClaimsPage();')
 R('  if(ui.view==="thong-ke") bindStats(A);','''  if(ui.view==="thong-ke") bindStats(A);
   if(ui.view==="nhat-ky") bindLog(A);
   if(ui.view==="api") bindApi(A);
@@ -39,6 +39,7 @@ R('  if(ui.view==="thong-ke") bindStats(A);','''  if(ui.view==="thong-ke") bindS
   if(ui.view==="kq-fb") bindKq();
   if(ui.view==="muc-tieu") bindGoals(A);
   if(ui.view==="thuc-dia") bindFieldWork();
+  if(ui.view==="khach-giu") bindClaimsPage(A);
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);
   if(ui.view==="nhu-cau") bindSales(A);
