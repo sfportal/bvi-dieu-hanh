@@ -7,6 +7,16 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.9.0 (24/12/2026)
+
+Thêm:
+- Công việc đơn vị: Báo cáo nhanh trong ngày. Sau 15h30 chưa báo cáo thì khung đỏ nhắc. Tick nhanh việc đã xong hôm nay, ghi hôm nay làm gì, cần hỗ trợ gì, mai dự kiến làm gì, mai làm ở đâu (tự điền sẵn việc xong, việc đến hạn mai). Lưu chung với Báo cáo cuối ngày.
+- Nhắc việc qua thông báo điện thoại từ máy chủ, gửi cả khi đã đóng trang. Owner đặt lịch ở Thực địa › Giám sát › Nhắc việc, GPS: loại nhắc (việc hôm nay, nhắc báo cáo nếu chưa báo cáo, nhắc bắt đầu ngày, nội dung tự viết), giờ nhắc (nhiều giờ một ngày), ngày trong tuần, người nhận, nội dung. Owner xem ai đã bật thông báo, ai nhận, ai mở, gửi thử từng người.
+- Owner chọn ai cần ghi vị trí 15 phút. Người không chọn chỉ lấy vị trí khi bắt đầu ngày, check-in, kết thúc ngày, không bị cảnh báo mất tín hiệu.
+
+Sửa:
+- Giám sát thực địa của quản lý (không phải owner) không còn lỗi khi không có hành trình.
+
 ## 1.8.0 (24/12/2026)
 
 Thêm:
