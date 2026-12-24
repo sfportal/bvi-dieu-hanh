@@ -103,10 +103,12 @@ textarea.in{min-height:70px;resize:vertical}
 <script>
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF", BUCKET="thuc-dia";
 const EMBED=/[?&]embed=1/.test(location.search);
-let TICK=null, TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
+let TICK=null, HIDELOC=false, TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let FWMGR=false; const isMgr=()=>!!ME&&FWMGR;
+// bản đồ, hành trình, địa chỉ của người khác: chỉ owner (máy chủ cũng chặn fw_track)
+const isOwner=()=>!!ME&&ME.role==="owner";
 const today=()=>FW.vnDay(Date.now());
 const dmy=ymd=>ymd?ymd.slice(8,10)+"/"+ymd.slice(5,7):"";
 const LS={get(k,d){ try{ const v=localStorage.getItem("fw_"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem("fw_"+k,JSON.stringify(v)); }catch(e){} }};
@@ -284,7 +286,7 @@ function navBar(){
  $("#topnav").innerHTML=items.map(i=>'<a href="#'+i[0]+'" data-r="'+i[0]+'">'+i[2]+'</a>').join("");
 }
 function route(){
- if(!ME) return; closeSheet(); if(MAP){ MAP.remove(); MAP=null; }
+ if(!ME) return; closeSheet(); HIDELOC=false; if(MAP){ MAP.remove(); MAP=null; }
  const h=(location.hash||(EMBED?"#giam-sat":"#hom-nay")).slice(1), [r,arg]=h.split("/");
  $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r));
  if(r==="lich-su") return vHistory(arg||today());
@@ -335,7 +337,7 @@ function logItem(l){
   +((t||l.place)?'<div><b>'+esc(t?t.title:l.place)+'</b>'+(t&&l.place&&l.place!==t.title?' · '+esc(l.place):'')+'</div>':'')
   +(res?'<span class="pill '+(l.result==="done"?"ok":l.result==="fail"?"bad":"warn")+'">'+res[1]+'</span> ':'')
   +fl.map(f=>'<span class="pill bad">'+esc(FW.FLAGS[f]||f)+'</span> ').join("")
-  +(l.lat!=null?'<div class="sub" data-addr="'+l.lat+','+l.lng+'">📍 '+esc(addrCached(l.lat,l.lng)||"…")+'</div>':'')
+  +(l.lat!=null&&!HIDELOC?'<div class="sub" data-addr="'+l.lat+','+l.lng+'">📍 '+esc(addrCached(l.lat,l.lng)||"…")+'</div>':'')
   +(l.note?'<div style="white-space:pre-wrap">'+esc(l.note)+'</div>':'')
   +((l.photos||[]).length?'<div class="ph" data-photos="'+esc(l.photos.join("|"))+'"></div>':l._n?'<div class="sub">'+l._n+' ảnh chờ gửi</div>':'')+'</div>';
 }
@@ -480,11 +482,12 @@ async function dayData(ids,ymd){
  // việc ngày khác nhưng check-in hôm nay vẫn đối chiếu
  const extra=[...new Set(r2.data.map(l=>l.task_id).filter(id=>id&&!r1.data.some(t=>t.id===id)))];
  let more=[]; if(extra.length){ const r=await SB.from("fw_tasks").select("*").in("id",extra); more=r.data||[]; }
- return {tasks:r1.data.concat(more),logs:r2.data,track:r3.data};
+ const own=ids&&ids.length===1&&ids[0]===ME.id;
+ return {tasks:r1.data.concat(more),logs:r2.data,track:isOwner()||own?r3.data:null};
 }
 function summaryCard(x){
  return '<div class="card"><div class="stats" style="margin-top:0"><div><b>'+(x.start?FW.hm(x.start):"–")+'</b>Bắt đầu</div><div><b>'+(x.end?FW.hm(x.end):"–")+'</b>Kết thúc</div><div><b>'+x.checkins+'</b>Check-in</div><div><b>'+x.done+'/'+x.tasks+'</b>Việc xong</div></div>'
-  +'<div class="stats"><div><b>'+x.photos+'</b>Ảnh</div><div><b>'+x.notes+'</b>Ghi việc</div><div><b>'+String(x.km).replace(".",",")+'</b>km đi</div><div><b>'+x.issues.length+'</b>Cảnh báo</div></div></div>';
+  +'<div class="stats"><div><b>'+x.photos+'</b>Ảnh</div><div><b>'+x.notes+'</b>Ghi việc</div><div><b>'+(x.km==null?"–":String(x.km).replace(".",","))+'</b>km đi</div><div><b>'+x.issues.length+'</b>Cảnh báo</div></div></div>';
 }
 function issuesHtml(x){
  let h='<h2>Đối chiếu việc được giao</h2>';
@@ -507,13 +510,13 @@ async function vMonitor(ymd){
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
  let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+r.tasks.length+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';
- h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người: chấm nhỏ là vị trí 15 phút một lần, nét đứt là đường đi tương đối (bật tắt ở góc bản đồ), chấm lớn là check-in, ghi việc (viền đỏ là có cảnh báo). Bấm tên để xem chi tiết.</div>';
+ if(isOwner()) h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người: chấm nhỏ là vị trí 15 phút một lần, nét đứt là đường đi tương đối (bật tắt ở góc bản đồ), chấm lớn là check-in, ghi việc (viền đỏ là có cảnh báo). Bấm tên để xem chi tiết.</div>';
  h+='<h2>Từng người <span class="n">'+rows.length+'</span></h2><div class="card" style="padding:0 6px;overflow-x:auto"><table class="tbl"><tr><th>Người</th><th>Giờ</th><th>Check-in</th><th>Việc</th><th>Cảnh báo</th></tr>'
-  +rows.map(o=>'<tr data-p="'+esc(o.id)+'"><td><b>'+esc(o.name)+'</b><div class="sub">'+String(o.x.km).replace(".",",")+' km</div></td><td>'+(o.x.start?FW.hm(o.x.start):'<span class="pill bad">Chưa</span>')+(o.x.end?'<br>'+FW.hm(o.x.end):'')+'</td><td>'+o.x.checkins+'</td><td>'+o.x.done+'/'+o.x.tasks+'</td><td>'+(o.x.issues.length?'<span class="pill bad">'+o.x.issues.length+'</span>':'<span class="pill ok">0</span>')+'</td></tr>').join("")+'</table></div>';
+  +rows.map(o=>'<tr data-p="'+esc(o.id)+'"><td><b>'+esc(o.name)+'</b>'+(o.x.km!=null?'<div class="sub">'+String(o.x.km).replace(".",",")+' km</div>':'')+'</td><td>'+(o.x.start?FW.hm(o.x.start):'<span class="pill bad">Chưa</span>')+(o.x.end?'<br>'+FW.hm(o.x.end):'')+'</td><td>'+o.x.checkins+'</td><td>'+o.x.done+'/'+o.x.tasks+'</td><td>'+(o.x.issues.length?'<span class="pill bad">'+o.x.issues.length+'</span>':'<span class="pill ok">0</span>')+'</td></tr>').join("")+'</table></div>';
  h+='<div class="note">Bấm vào một người để xem bản đồ hành trình, ảnh check-in và đối chiếu từng việc.</div>';
  $("#mBody").innerHTML=h;
  $$("[data-p]").forEach(t=>t.onclick=()=>location.hash="#giam-sat/"+t.dataset.p+"@"+ymd);
- drawTeam(r);
+ if(isOwner()) drawTeam(r);
 }
 // lớp đường đi (nối các điểm 15 phút bằng đường thẳng, là đường tương đối, không theo đường bộ); bật tắt, nhớ trên máy
 function routeLayer(ly){
@@ -542,11 +545,12 @@ async function vPerson(id,ymd){
  $("#app").innerHTML='<div class="bar"><a class="btn sm" href="#giam-sat">‹ Tất cả</a><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">'+esc(nm)+'</b><input class="in" type="date" id="pDay" value="'+ymd+'" style="flex:none;width:150px"></div><div id="pBody" class="sub">Đang tải…</div>';
  $("#pDay").onchange=e=>location.hash="#giam-sat/"+id+"@"+e.target.value;
  const r=await dayData([id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
- $("#pBody").innerHTML=summaryCard(x)+'<div id="map"></div><div class="sub">Chấm trắng nhỏ: vị trí ghi 15 phút một lần (bấm để xem giờ, địa chỉ). Nét đứt: đường đi tương đối nối các điểm, bật tắt ở góc bản đồ. Số tròn: thứ tự check-in, ghi việc (đỏ là có cảnh báo). Ô sao, vòng nét đứt: địa điểm việc được giao. Địa chỉ lấy miễn phí từ OpenStreetMap.</div>'
+ HIDELOC=!isOwner()&&id!==ME.id;
+ $("#pBody").innerHTML=summaryCard(x)+(HIDELOC?'<div class="note">Bản đồ, hành trình và địa chỉ chỉ owner xem được.</div><div style="display:none">':'')+'<div id="map"></div><div class="sub">Chấm trắng nhỏ: vị trí ghi 15 phút một lần (bấm để xem giờ, địa chỉ). Nét đứt: đường đi tương đối nối các điểm, bật tắt ở góc bản đồ. Số tròn: thứ tự check-in, ghi việc (đỏ là có cảnh báo). Ô sao, vòng nét đứt: địa điểm việc được giao. Địa chỉ lấy miễn phí từ OpenStreetMap.</div>'+(HIDELOC?'</div>':'')
   +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+r.logs.length+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
   +(r.logs.length?'<div class="tl">'+r.logs.map(l=>logItem(l).replace('<div class="when">','<div class="when">'+(r.logs.filter(z=>z.lat!=null).indexOf(l)+1||"")+'. ')).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>');
  $("#pAssign").onclick=()=>openTask({assignee:id,due:ymd,after:()=>vPerson(id,ymd)});
- TASKS_VIEW=r.tasks; photosLoad(); drawMap(r,x);
+ TASKS_VIEW=r.tasks; photosLoad(); if(!HIDELOC) drawMap(r,x);
 }
 function loadLeaflet(){
  if(window.L) return Promise.resolve();

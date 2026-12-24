@@ -99,7 +99,9 @@
   }
 
   // đối chiếu một ngày của một người: việc được giao, bản ghi, hành trình -> tóm tắt và cảnh báo
+  // track = null: người xem không được xem hành trình (chỉ owner) -> bỏ km và cảnh báo mất tín hiệu
   function review(tasks, logs, track) {
+    const noTrack = track === null;
     tasks = tasks || []; logs = (logs || []).slice().sort((a, b) => new Date(a.at) - new Date(b.at)); track = track || [];
     const start = logs.find(l => l.kind === "start"), end = logs.slice().reverse().find(l => l.kind === "end");
     const checkins = logs.filter(l => l.kind === "checkin");
@@ -127,7 +129,7 @@
     if (logs.length && !start) issues.push({ kind: "day", text: "Không bấm Bắt đầu ngày, không có hành trình" });
     if (start && !end) issues.push({ kind: "day", text: "Chưa bấm Kết thúc ngày" });
     // khoảng trống hành trình > 60 phút trong lúc làm
-    if (start) {
+    if (start && !noTrack) {
       const t0 = +new Date(start.at), t1 = end ? +new Date(end.at) : null;
       const ts = track.map(p => +new Date(p.at)).filter(t => t >= t0 && (t1 == null || t <= t1)).sort((a, b) => a - b);
       const seq = [t0, ...ts, ...(t1 ? [t1] : [])];
@@ -140,7 +142,7 @@
       checkins: checkins.length, notes: logs.filter(l => l.kind === "note").length,
       photos: logs.reduce((n, l) => n + (l.photos || []).length, 0),
       tasks: tasks.length, done: tasks.filter(t => t.status === "done").length,
-      km: trackKm(track), points: track.length, rows, issues,
+      km: noTrack ? null : trackKm(track), points: track.length, rows, issues,
     };
   }
 
