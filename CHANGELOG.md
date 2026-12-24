@@ -7,7 +7,7 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
-## 1.7.0 (24/12/2026)
+## 1.8.0 (24/12/2026)
 
 Thêm:
 - Trang **Sự kiện công ty** (nhóm Đơn vị, luôn hiện): lịch sự kiện của công ty, lọc Sắp tới, Đã qua, Thiếu báo cáo.
@@ -15,6 +15,11 @@ Thêm:
 - Checklist công việc theo giai đoạn (trước, tại, sau sự kiện), giao người làm, tích xong lưu ngay. Sự kiện mới tự có checklist mẫu.
 - Tải nhiều ảnh một lần; ảnh lớn hơn 1,5 MB tự thu nhỏ trước khi tải (trước đây ảnh trên 3 MB bị từ chối).
 - Dữ liệu dùng chung với sự kiện ở trang Lịch, không thêm bảng mới.
+
+## 1.7.0 (24/12/2026)
+
+Thêm:
+- Tab Khách đang giữ trong nhóm Đơn vị: mọi tài khoản xem được ai đang follow khách hàng, lead, đối tác nào, ghi nhận doanh thu bán hàng hay thưởng giới thiệu, bảo lưu đến ngày nào, còn bao nhiêu ngày. Có số tổng, bảng theo từng người (bấm để lọc), lọc theo người, trạng thái bảo lưu, loại, loại ghi nhận, ô tìm tên. Ghi nhận, sửa, gia hạn ngay trên tab. Ô "Khách, lead, đối tác đang giữ" ở Kết quả tháng đơn vị bấm vào mở tab này.
 
 ## 1.6.0 (24/12/2026)
 
