@@ -29,6 +29,10 @@ export const WRITES: Record<string, string> = { leads_write: "Gửi nhu cầu kh
 const COL_OF: Record<string, string> = {};
 const colOf = (res: string) => COL_OF[res] || res;
 const rowOk = (res: string, d: any) => res === "leads" ? d?.type === "lead" : res === "contacts" ? d?.type !== "lead" : true;
+// nhiều doanh nghiệp: khóa API đối tác, extension FarmBase chỉ thuộc BVI (org "bvi").
+// Phần dùng JWT (Vùng FarmBase, Mục tiêu) lưu app_secrets theo doanh nghiệp: BVI giữ khóa cũ, doanh nghiệp khác thêm tiền tố org:<id>:
+const BVI = "bvi";
+const okey = (org: string, k: string) => (!org || org === BVI ? k : "org:" + org + ":" + k);
 const PFX = "apikey:";
 const USE = "apiuse:";
 
@@ -86,6 +90,7 @@ async function handleAdmin(req: Request) {
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
   const { data: me } = await db.from("profiles").select("*").eq("id", who.user.id).single();
   if (!me || !me.active || me.role !== "owner") return json({ error: "owner_only" }, 403);
+  if ((me.org_id || BVI) !== BVI) return json({ error: "Doanh nghiệp này chưa dùng API đối tác" }, 403);
   let body: any; try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
   const log = async (action: string, title: string, summary: string, id: string) => {
     try { await db.from("activity_log").insert({ user_id: me.id, email: me.email, name: me.name || me.email, action, col: "api_keys", doc_id: id, title, summary }); } catch (_) { /* không chặn */ }
@@ -108,13 +113,13 @@ async function handleAdmin(req: Request) {
     const last = r0 ? JSON.parse(r0.v as string) : null;
     const row = (last?.unmatched || []).find((x: any) => x.id === fbId);
     if (!row) return json({ error: "Không còn vùng này trong danh sách chưa ghép, hãy đồng bộ lại từ extension" }, 404);
-    const { data: zr } = await db.from("docs").select("data").eq("col", "zones").eq("id", zid).maybeSingle();
+    const { data: zr } = await db.from("docs").select("data").eq("org_id", BVI).eq("col", "zones").eq("id", zid).maybeSingle();
     if (!zr) return json({ error: "Không có vùng này trên app" }, 404);
-    const { data: other } = await db.from("docs").select("id").eq("col", "zones").neq("id", zid).filter("data->>fbId", "eq", fbId).limit(1);
+    const { data: other } = await db.from("docs").select("id").eq("org_id", BVI).eq("col", "zones").neq("id", zid).filter("data->>fbId", "eq", fbId).limit(1);
     if (other && other.length) return json({ error: "Vùng FarmBase này đã ghép với vùng khác (" + other[0].id + ")" }, 409);
     const d = zr.data || {};
     const nd = { ...d, fbId, fbs: fbSnap(row, last.ranAt, last.syncedAt, "owner") };
-    const { error } = await db.from("docs").update({ data: nd }).eq("col", "zones").eq("id", zid);
+    const { error } = await db.from("docs").update({ data: nd }).eq("org_id", BVI).eq("col", "zones").eq("id", zid);
     if (error) return json({ error: "Chưa lưu được" }, 500);
     last.unmatched = last.unmatched.filter((x: any) => x.id !== fbId);
     try { const { data: u0 } = await db.from("app_secrets").select("v").eq("k", FBS_UNITS).maybeSingle();
@@ -174,8 +179,9 @@ async function handleFbView(req: Request) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who } = await db.auth.getUser(token);
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
-  const { data: me } = await db.from("profiles").select("role,active").eq("id", who.user.id).single();
+  const { data: me } = await db.from("profiles").select("role,active,org_id").eq("id", who.user.id).single();
   if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "Chỉ owner, quản lý, nhân viên xem được" }, 403);
+  const org = me.org_id || BVI, K_NOTES = okey(org, FBS_NOTES), K_UNITS = okey(org, FBS_UNITS), K_LAST = okey(org, FBS_LAST);
   const body = await req.json().catch(() => ({}));
   if (body && body.action === "note") {
     // ghi chú, ngày vụ, bước tiếp theo của một vùng FarmBase (lưu ở app_secrets fbsync:notes), giữ nguyên tiến độ hồ sơ giấy (prog)
@@ -184,16 +190,16 @@ async function handleFbView(req: Request) {
     const mask = (t: string) => t.replace(/\d{9,}/g, (x) => "*".repeat(x.length));
     const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
     const steps = (Array.isArray(d.steps) ? d.steps : []).slice(0, 60).map((x: any) => ({ d: day(x?.d), act: mask(fbStr(x?.act, 300)), res: mask(fbStr(x?.res, 300)), done: !!x?.done })).filter((x: any) => x.act || x.res);
-    const { data: n0 } = await db.from("app_secrets").select("v").eq("k", FBS_NOTES).maybeSingle();
+    const { data: n0 } = await db.from("app_secrets").select("v").eq("k", K_NOTES).maybeSingle();
     const N = n0 ? JSON.parse(n0.v as string) : {};
     const cur = N[id] || {};
     N[id] = { ...cur, harvest: day(d.harvest), seasonEnd: day(d.seasonEnd), note: mask(String(d.note ?? "").replace(/\u0000/g, "").slice(0, 2000)), steps, name: fbStr(d.name, 160) || cur.name || "", updatedAt: new Date().toISOString(), updatedBy: who.user.id };
-    await db.from("app_secrets").upsert({ k: FBS_NOTES, v: JSON.stringify(N) });
+    await db.from("app_secrets").upsert({ k: K_NOTES, v: JSON.stringify(N) });
     return json({ ok: true, note: N[id] });
   }
-  const { data: u0 } = await db.from("app_secrets").select("v").eq("k", FBS_UNITS).maybeSingle();
-  const { data: n1 } = await db.from("app_secrets").select("v").eq("k", FBS_NOTES).maybeSingle();
-  const { data: l0 } = await db.from("app_secrets").select("v").eq("k", FBS_LAST).maybeSingle();
+  const { data: u0 } = await db.from("app_secrets").select("v").eq("k", K_UNITS).maybeSingle();
+  const { data: n1 } = await db.from("app_secrets").select("v").eq("k", K_NOTES).maybeSingle();
+  const { data: l0 } = await db.from("app_secrets").select("v").eq("k", K_LAST).maybeSingle();
   const U = u0 ? JSON.parse(u0.v as string) : { units: {} }, L = l0 ? JSON.parse(l0.v as string) : null;
   return json({ syncedAt: U.syncedAt || null, units: Object.values(U.units || {}), notes: n1 ? JSON.parse(n1.v as string) : {}, last: L ? { ranAt: L.ranAt, syncedAt: L.syncedAt, sent: L.sent, counts: L.counts, unmatched: (L.unmatched || []).length } : null });
 }
@@ -211,10 +217,11 @@ async function handleGoals(req: Request) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who } = await db.auth.getUser(token);
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
-  const { data: me } = await db.from("profiles").select("id,email,name,role,active").eq("id", who.user.id).single();
+  const { data: me } = await db.from("profiles").select("id,email,name,role,active,org_id").eq("id", who.user.id).single();
   if (!me || !me.active) return json({ error: "no_access" }, 403);
+  const org = me.org_id || BVI, K_GOALS = okey(org, GOALS), K_ACC = okey(org, GOALS_ACC);
   const read = async (k: string, d: any) => { const { data } = await db.from("app_secrets").select("v").eq("k", k).maybeSingle(); try { return data ? JSON.parse(data.v as string) : d; } catch { return d; } };
-  const A = await read(GOALS_ACC, { users: [] });
+  const A = await read(K_ACC, { users: [] });
   const granted: string[] = Array.isArray(A.users) ? A.users : [];
   const owner = me.role === "owner";
   if (!owner && !(me.role === "manager" && granted.includes(me.id))) return json({ error: "no_access" }, 403);
@@ -222,16 +229,16 @@ async function handleGoals(req: Request) {
   const act = String(body?.action || "list");
   const log = async (action: string, summary: string, id: string) => {
     // không ghi nội dung mục tiêu vào nhật ký
-    try { await db.from("activity_log").insert({ user_id: me.id, email: me.email, name: me.name || me.email, action, col: "goals", doc_id: id, title: "Mục tiêu công ty", summary }); } catch (_) { /* không chặn */ }
+    try { await db.from("activity_log").insert({ user_id: me.id, email: me.email, name: me.name || me.email, org_id: org, action, col: "goals", doc_id: id, title: "Mục tiêu công ty", summary }); } catch (_) { /* không chặn */ }
   };
   const mask = (t: string) => t.replace(/\d{9,}/g, (x) => "*".repeat(x.length));
   const txt = (v: unknown, n: number) => mask(String(v ?? "").replace(/\u0000/g, "").trim().slice(0, n));
   const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
-  const G = await read(GOALS, { items: [] });
+  const G = await read(K_GOALS, { items: [] });
   const items: any[] = Array.isArray(G.items) ? G.items : [];
-  const save = async () => { await db.from("app_secrets").upsert({ k: GOALS, v: JSON.stringify({ items }) }); };
+  const save = async () => { await db.from("app_secrets").upsert({ k: K_GOALS, v: JSON.stringify({ items }) }); };
   // danh sách tài khoản quản lý đang hoạt động; chỉ người được cấp quyền mới hiện trong mục tiêu, được giao
-  const managers = async () => { const { data } = await db.from("profiles").select("id,name,email,role,active").in("role", ["manager"]); return (data || []).filter((p: any) => p.active).map((p: any) => ({ id: p.id, name: p.name || p.email })); };
+  const managers = async () => { const { data } = await db.from("profiles").select("id,name,email,role,active").eq("org_id", org).in("role", ["manager"]); return (data || []).filter((p: any) => p.active).map((p: any) => ({ id: p.id, name: p.name || p.email })); };
   if (act === "list") {
     const M = await managers();
     return json({ items, me: { id: me.id, owner }, managers: M.filter((p) => granted.includes(p.id)), access: owner ? granted : undefined });
@@ -287,7 +294,7 @@ async function handleGoals(req: Request) {
     if (!M.some((p) => p.id === uid)) return json({ error: "Chỉ cấp cho tài khoản quản lý" }, 400);
     const set = new Set(granted.filter((x) => M.some((p) => p.id === x)));
     if (body.on) set.add(uid); else set.delete(uid);
-    await db.from("app_secrets").upsert({ k: GOALS_ACC, v: JSON.stringify({ users: [...set] }) });
+    await db.from("app_secrets").upsert({ k: K_ACC, v: JSON.stringify({ users: [...set] }) });
     await log("update", (body.on ? "cấp" : "bỏ") + " quyền xem mục tiêu cho " + ((M.find((p) => p.id === uid) || {}).name || ""), uid);
     return json({ ok: true, access: [...set] });
   }
@@ -343,7 +350,7 @@ async function loadLeads(): Promise<any[]> {
   return all;
 }
 async function ownerNames(): Promise<Record<string, string>> {
-  const { data } = await db.from("profiles").select("id,name");
+  const { data } = await db.from("profiles").select("id,name").eq("org_id", BVI);
   return Object.fromEntries((data || []).map((p: any) => [p.id, p.name]));
 }
 function normPhones(s: string): string[] {
@@ -514,7 +521,7 @@ async function handleData(req: Request, parts: string[]) {
     return json({ resource: res, total: L.length, offset: off, limit: lim, next_offset: off + rows.length < L.length ? off + rows.length : null, data: rows });
   }
   if (id) {
-    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("col", colOf(res)).eq("id", id).maybeSingle();
+    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("org_id", BVI).eq("col", colOf(res)).eq("id", id).maybeSingle();
     if (error) return json({ error: "server_error" }, 500);
     if (!data || !rowOk(res, data.data)) return json({ error: "not_found" }, 404);
     return json({ data: { id: data.id, ...clean(res, data.data), updated_at: lastMod(data) } });
@@ -528,7 +535,7 @@ async function handleData(req: Request, parts: string[]) {
   // Thời điểm sửa thật nằm trong data.updatedAt (cột updated_at chỉ ghi lúc tạo), nên lọc sau khi đọc.
   const all: any[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("col", colOf(res)).order("id").range(from, from + 999);
+    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("org_id", BVI).eq("col", colOf(res)).order("id").range(from, from + 999);
     if (error) return json({ error: "server_error" }, 500);
     all.push(...(data || []).filter((r) => rowOk(res, r.data))); if (!data || data.length < 1000) break;
   }
@@ -546,7 +553,7 @@ async function loadCol(col: string): Promise<Record<string, any>> {
   const out: Record<string, any> = {};
   if (col === "leads") { (await loadLeads()).forEach((x) => (out[x.id as string] = x)); return out; }
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("col", colOf(col)).order("id").range(from, from + 999);
+    const { data, error } = await db.from("docs").select("id,data,updated_at").eq("org_id", BVI).eq("col", colOf(col)).order("id").range(from, from + 999);
     if (error) throw new Error("db");
     (data || []).filter((r) => rowOk(col, r.data)).forEach((r) => (out[r.id] = { ...clean(col, r.data), id: r.id, updated_at: lastMod(r) }));
     if (!data || data.length < 1000) break;

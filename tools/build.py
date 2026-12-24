@@ -15,6 +15,8 @@ R('$("#meSel").addEventListener("change",e=>{me=e.target.value||null;saveUi();re
 R('try{const s=JSON.parse(localStorage.getItem("bvi-ui")||"{}"); if(s.me)me=s.me;','try{const s=JSON.parse(localStorage.getItem("bvi-ui")||"{}");')
 # libraries
 R('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>','<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\n<script src="sales-core.js"></script>\n<script src="jobs-core.js"></script>\n<script src="jobs-ui.js"></script>\n<script src="kpi-core.js"></script>\n<script src="kq-ui.js"></script>')
+# nhiều doanh nghiệp, superadmin (org-ui.js)
+R('<script src="kq-ui.js"></script>','<script src="kq-ui.js"></script>\n<script src="org-ui.js"></script>')
 # replace claude-based boot + data helpers with core
 a=s.index('/* ---------- db ---------- */'); b=s.index('const stamp=()=>')
 s=s[:a]+core+'\n'+s[b:]
@@ -64,7 +66,7 @@ import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html')
 # thêm ?v=<mã nội dung> cho các file js riêng để trình duyệt tải bản mới mỗi lần sửa
 import hashlib
-for _f in ("sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js"):
+for _f in ("sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js"):
     _p=os.path.join(os.path.dirname(os.path.abspath(out)),_f)
     if os.path.exists(_p) and ('src="'+_f+'"') in s:
         s=s.replace('src="'+_f+'"','src="'+_f+'?v='+hashlib.md5(open(_p,'rb').read()).hexdigest()[:8]+'"')

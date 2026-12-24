@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     const { data: who } = await db.auth.getUser(jwt);
     if (!who?.user) return json({ error: "not_signed_in" }, 401);
     const { data: me } = await db.from("profiles").select("*").eq("id", who.user.id).single();
-    if (!me || !me.active) return json({ error: "inactive" }, 403);
+    if (!me || !me.active) return json({ error: "inactive" }, 403); if ((me.org_id || "bvi") !== "bvi") return json({ error: "Doanh nghiệp này chưa dùng tính năng này" }, 403); // nhiều doanh nghiệp: chỉ BVI
     const owner = me.role === "owner";
     let canWrite = owner;
     if (!canWrite && me.person_id) {

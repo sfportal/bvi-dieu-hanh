@@ -45,14 +45,81 @@ Deno.serve(async (req) => {
   const { data: who } = await admin.auth.getUser(token);
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
   const { data: me } = await admin.from("profiles").select("*").eq("id", who.user.id).single();
-  if (!me || !me.active || me.role !== "owner") return json({ error: "owner_only" }, 403);
+  if (!me || !me.active) return json({ error: "owner_only" }, 403);
+  // nhiều doanh nghiệp: owner chỉ quản lý tài khoản doanh nghiệp của mình (profiles.org_id); superadmin (bảng super_admins) quản lý mọi doanh nghiệp
+  const { data: sup } = await admin.from("super_admins").select("user_id").eq("user_id", me.id).maybeSingle();
+  const isSuper = !!sup;
+  const ORG = String(me.org_id || "bvi");
+  if (act === "whoami") {
+    const { data: o } = await admin.from("orgs").select("id,name,active").eq("id", ORG).maybeSingle();
+    return json({ super: isSuper, org: o || { id: ORG, name: ORG, active: true } });
+  }
+  if (me.role !== "owner" && !(isSuper && String(act || "").startsWith("org_"))) return json({ error: "owner_only" }, 403);
   const RL: Record<string, string> = { owner: "Owner", manager: "Quản lý", staff: "Nhân viên", viewer: "Chỉ xem", ctv: "Cộng tác viên" };
   const log = async (summary: string, title: string, docId: string | null) => {
-    try { await admin.from("activity_log").insert({ user_id: me.id, email: me.email, name: me.name || me.email, action: "account", col: "accounts", doc_id: docId, title, summary }); } catch (_) { /* nhật ký lỗi không chặn thao tác */ }
+    try { await admin.from("activity_log").insert({ org_id: ORG, user_id: me.id, email: me.email, name: me.name || me.email, action: "account", col: "accounts", doc_id: docId, title, summary }); } catch (_) { /* nhật ký lỗi không chặn thao tác */ }
   };
 
+  // ---- superadmin: doanh nghiệp ----
+  if (String(act || "").startsWith("org_")) {
+    if (!isSuper) return json({ error: "super_only" }, 403);
+    const slog = async (org: string, summary: string, title: string) => {
+      try { await admin.from("activity_log").insert({ org_id: org, user_id: me.id, email: me.email, name: me.name || me.email, action: "account", col: "orgs", doc_id: org, title, summary }); } catch (_) { /* không chặn */ }
+    };
+    if (act === "org_list") {
+      const { data: orgs, error } = await admin.from("orgs").select("*").order("created_at");
+      if (error) return json({ error: error.message }, 400);
+      const { data: ps } = await admin.from("profiles").select("id,email,name,role,active,org_id");
+      const out = (orgs || []).map((o: any) => {
+        const U = (ps || []).filter((p: any) => p.org_id === o.id);
+        return { ...o, users: U.length, active_users: U.filter((p: any) => p.active).length, owners: U.filter((p: any) => p.role === "owner").map((p: any) => ({ id: p.id, email: p.email, name: p.name })) };
+      });
+      return json({ orgs: out, current: ORG });
+    }
+    if (act === "org_save") {
+      const id = String(body.id || "").trim().toLowerCase();
+      const name = String(body.name || "").trim().slice(0, 200);
+      if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(id)) return json({ error: "Mã doanh nghiệp 2 đến 30 ký tự: chữ thường không dấu, số, dấu gạch ngang" }, 400);
+      if (!name) return json({ error: "Cần tên doanh nghiệp" }, 400);
+      const { data: old } = await admin.from("orgs").select("*").eq("id", id).maybeSingle();
+      const row: Record<string, unknown> = { id, name, note: body.note ? String(body.note).slice(0, 1000) : null };
+      if (typeof body.active === "boolean") { if (id === "bvi" && !body.active) return json({ error: "Không khóa doanh nghiệp BVI" }, 400); row.active = body.active; }
+      if (!old) row.created_by = me.id;
+      const { error } = await admin.from("orgs").upsert(row);
+      if (error) return json({ error: error.message }, 400);
+      await slog(id, old ? "sửa doanh nghiệp" + (typeof body.active === "boolean" && body.active !== old.active ? (body.active ? ", mở khóa" : ", khóa") : "") : "tạo doanh nghiệp", name);
+      return json({ ok: true, id });
+    }
+    if (act === "org_owner") {
+      // tạo tài khoản owner cho một doanh nghiệp
+      const org = String(body.org || "");
+      const { data: o } = await admin.from("orgs").select("id,name").eq("id", org).maybeSingle();
+      if (!o) return json({ error: "Không thấy doanh nghiệp" }, 404);
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Email không hợp lệ" }, 400);
+      const pw = body.password && String(body.password).length >= 8 ? String(body.password) : tempPw();
+      const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true });
+      if (error) return json({ error: error.message }, 400);
+      const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, email, name: String(body.name || ""), role: "owner", can_finance: true, must_change_pw: true, org_id: org });
+      if (e2) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: e2.message }, 400); }
+      await slog(org, "superadmin tạo tài khoản owner", email);
+      return json({ ok: true, id: data.user.id, email, password: pw });
+    }
+    if (act === "org_switch") {
+      // superadmin chuyển sang làm việc trong doanh nghiệp khác (đổi org_id của chính mình, vai trò owner)
+      const org = String(body.org || "");
+      const { data: o } = await admin.from("orgs").select("id,name").eq("id", org).maybeSingle();
+      if (!o) return json({ error: "Không thấy doanh nghiệp" }, 404);
+      const { error } = await admin.from("profiles").update({ org_id: org, role: "owner", active: true }).eq("id", me.id);
+      if (error) return json({ error: error.message }, 400);
+      await slog(org, "superadmin vào doanh nghiệp", o.name);
+      return json({ ok: true, org: o });
+    }
+    return json({ error: "unknown_action" }, 400);
+  }
+
   if (act === "list") {
-    const { data, error } = await admin.from("profiles").select("*").order("created_at");
+    const { data, error } = await admin.from("profiles").select("*").eq("org_id", ORG).order("created_at");
     if (error) return json({ error: error.message }, 400);
     const { data: au } = await admin.auth.admin.listUsers({ perPage: 1000 });
     const last: Record<string, string | null> = {};
@@ -66,14 +133,14 @@ Deno.serve(async (req) => {
     const pw = body.password && String(body.password).length >= 8 ? String(body.password) : tempPw();
     const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true });
     if (error) return json({ error: error.message }, 400);
-    const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, email, name: String(body.name || ""), person_id: body.person_id || null, role, can_finance: !!body.can_finance, must_change_pw: true });
+    const { error: e2 } = await admin.from("profiles").insert({ id: data.user.id, email, name: String(body.name || ""), person_id: body.person_id || null, role, can_finance: !!body.can_finance, must_change_pw: true, org_id: ORG });
     if (e2) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: e2.message }, 400); }
     await log("tạo tài khoản, vai trò " + RL[role] + (body.can_finance ? ", được xem tài chính" : ""), email, data.user.id);
     return json({ ok: true, id: data.user.id, email, password: pw });
   }
   const id = String(body.id || "");
   const { data: target } = await admin.from("profiles").select("*").eq("id", id).single();
-  if (!target) return json({ error: "Không thấy tài khoản" }, 404);
+  if (!target || target.org_id !== ORG) return json({ error: "Không thấy tài khoản" }, 404);
   const self = target.id === me.id;
 
   if (act === "update") {

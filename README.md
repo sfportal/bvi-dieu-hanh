@@ -101,6 +101,12 @@ Quyền tính năng bật theo từng nhân sự (trong `docs` loại people): `
 
 Mục tiêu công ty (`#muc-tieu`, nhóm Tổng quan): chỉ owner và tài khoản **Quản lý** được owner cấp quyền (nút "Người được xem" trên trang, hoặc ô "Mục tiêu công ty" trong trang Tài khoản). Owner thêm, sửa, xóa mục tiêu (chỉ tiêu, kỳ, hạn, ưu tiên, trạng thái, giao cho quản lý nào); quản lý bấm "Ghi nhận, phân công" để ghi cách sắp xếp, rồi "+ Giao việc" tạo công việc gắn mục tiêu. Dữ liệu ở `app_secrets` khóa `goals:data`, danh sách người được xem ở `goals:access`, đọc ghi qua `POST /api/goals` (JWT, máy chủ kiểm tra quyền), nên nhân viên, chỉ xem và API đối tác không đọc được. Công việc chỉ lưu mã mục tiêu (`tasks.data.goal`), không lưu nội dung. Nhật ký chỉ ghi thao tác, không ghi nội dung mục tiêu.
 
+### Nhiều doanh nghiệp, superadmin
+
+File `supabase/nhieu-doanh-nghiep.sql`. Bảng `orgs` (mã, tên, đang dùng hay khóa), `super_admins` (không có policy). Mỗi tài khoản thuộc một doanh nghiệp (`profiles.org_id`, mặc định `bvi`). Các bảng `docs`, `contract_fin`, `activity_log`, `job_tasks`, `job_logs`, `job_perms`, `kq_months`, `sales_settings` có cột `org_id` (mặc định là doanh nghiệp người gọi, hàm `org_default()`) và policy RESTRICTIVE `org_iso` (`org_id = my_org()`), nên không cần sửa policy cũ. Khóa chính `docs` là `(org_id, col, id)`, `kq_months` là `(org_id, month)`. Các bảng `sales_*` khác và tính năng chạy qua Edge Function (API đối tác, extension FarmBase, báo cáo khách, thu chi, Drive, tài liệu PIN, tự đánh giá, Trace3) **chỉ dùng cho BVI**; doanh nghiệp khác gọi sẽ nhận lỗi 403. Vùng FarmBase và Mục tiêu lưu `app_secrets` theo doanh nghiệp: BVI giữ khóa cũ, doanh nghiệp khác thêm tiền tố `org:<mã>:` (hàm SQL `org_key`, hàm `okey` trong `api`).
+
+Superadmin (owner BVI) mở khung tài khoản › **Doanh nghiệp (superadmin)** (`org-ui.js`): thêm, sửa tên, khóa doanh nghiệp, tạo owner, "Vào doanh nghiệp" (hàm `admin-users` action `org_*` đổi `org_id` của chính superadmin rồi tải lại trang). Doanh nghiệp bị khóa thì mọi tài khoản trong đó mất quyền (trừ superadmin). Edge Function dùng service role phải tự lọc `org_id` và ghi `org_id` khi thêm nhật ký.
+
 Storage: bucket `files` (công khai, tệp đính kèm thường), bucket `receipts` (riêng tư, ảnh chứng từ thu chi, chỉ xem qua link ký có hạn).
 
 ### 3.2 Edge Function
