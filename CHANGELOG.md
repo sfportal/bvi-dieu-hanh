@@ -7,6 +7,13 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.5.0 (24/12/2026)
+
+Thêm:
+- Bản đồ thực địa có ghim rõ, dễ bấm. Bản đồ cả đội: ghim to có chữ viết tắt tên là vị trí mới nhất của từng người, ghim nhỏ theo loại (check-in, ghi việc, bắt đầu, kết thúc), viền đỏ là có cảnh báo.
+- Bấm ghim hoặc chấm vị trí mở khung thông tin: người, giờ, việc, khoảng cách tới điểm giao, kết quả, ghi chú, địa chỉ, ảnh check-in, nút xem cả ngày của người đó.
+- Trang từng người: bấm một dòng nhật ký thì bản đồ bay tới chỗ đó; điểm việc giao báo đã hay chưa check-in; nút ⤢ để xem hết; bản đồ cao hơn trên máy tính.
+
 ## 1.4.4 (24/12/2026)
 
 Sửa:
