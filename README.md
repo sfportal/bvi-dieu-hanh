@@ -114,6 +114,7 @@ Tất cả đặt `verify_jwt = false` vì mỗi hàm tự kiểm tra đăng nh�
 | `share` | Bản nháp, phát hành, thu hồi link báo cáo khách; trang công khai đọc bằng `GET ?t=` | không |
 | `expense` | Thu chi: tải ảnh, tự đọc chứng từ, lưu, duyệt | `ANTHROPIC_API_KEY` (đọc ảnh tự động), `OCR_MODEL` (tùy chọn) |
 | `tai-lieu` | Trang `tai-lieu.html`: xem tài liệu bằng mã PIN (ảnh từng trang, không có link file). PIN băm PBKDF2 ở `app_secrets` khóa `tailieu:pin`, danh sách tài liệu `tailieu:docs`, ảnh ở bucket riêng tư `tai-lieu`. Owner đổi PIN, ẩn hiện tài liệu trong trang Tài khoản. Sai PIN 8 lần trong 15 phút thì khóa IP 15 phút. Nạp tài liệu mới: chuyển PDF thành ảnh WebP, gọi `upload` và `docs_save` bằng JWT owner hoặc khóa tạm `tailieu:upkey` (băm sha256, có hạn) | không |
+| `farmbase` | Thử tích hợp FarmBase GraphQL API (`api.farmbase.vn`), chỉ owner, **chỉ đọc**: chỉ gửi các câu query cố định (kiểm tra token `userGetMe`, danh sách vùng trồng `productionUnitList`, một vùng, tra theo mã). Ô "Kết nối FarmBase" ở trang Tài khoản. Token lấy từ secret `PAT_TOKEN`, nếu không có thì lấy token owner dán ở trang Tài khoản, lưu mã hóa AES-GCM ở `app_secrets` khóa `fbpat:enc` (khóa mã hóa dẫn xuất từ service role key, hoặc secret `FB_PAT_KEY` nếu đặt), không bao giờ trả về trình duyệt | `PAT_TOKEN` (tùy chọn) |
 | `drive` | Tải tệp lên Google Drive, đếm tệp hồ sơ qua Apps Script | `DRIVE_GAS_URL`, `DRIVE_GAS_TOKEN` |
 
 Secret đặt ở Supabase Dashboard › Edge Functions › Secrets. **Không bao giờ ghi secret vào repo hay vào chat.**
