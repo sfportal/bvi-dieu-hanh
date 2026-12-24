@@ -97,6 +97,7 @@ async function startSession(){
   PROFILE=prof; if(prof.must_change_pw){ showChangePw(true); return; }
   logEv("open"); if(!window._seenT){ window._seenT=setInterval(()=>{ if(document.visibilityState==="visible") logEv("open"); },15*60e3); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") logEv("open"); }); } userCan=["owner","manager"].includes(prof.role); me=prof.person_id||null; viewerName=prof.name||prof.email;
   if(prof.role!=="viewer") assetsNs=makeAssets();
+  await menuLoad();
   shellAuth(true); renderShell(); $("#app").innerHTML='<div class="empty">Đang tải dữ liệu…</div>';
   try{ await loadAll(); }catch(e){ $("#app").innerHTML='<div class="alert bad">Không đọc được dữ liệu: '+esc(e.message||"")+'. Tải lại trang.</div>'; return; }
   loadedCols=new Set(COLS); ready=true; subscribe(); goalInit(); render();
@@ -134,6 +135,7 @@ function vAccounts(){
   let h='<div class="row between"><div><h1>Tài khoản, phân quyền</h1><div class="sub">'+ACC.length+' tài khoản. Owner: toàn quyền, cấp tài khoản. Quản lý: sửa mọi dữ liệu, duyệt phép, FAQ. Nhân viên: ghi việc, vùng, lịch, báo cáo. Chỉ xem: không sửa. Tài chính bật riêng từng người.</div></div><div class="row"><a class="btn" href="#nhat-ky">Nhật ký</a><button class="btn" id="accBulk">Tạo tài khoản cho nhân sự</button><button class="btn pri" id="accAdd">Thêm tài khoản</button></div></div>';
   h+='<div class="tw panel" style="margin-top:12px"><table><thead><tr><th>Tài khoản</th><th>Nhân sự</th><th>Vai trò</th><th>Tài chính</th><th>Kế hoạch</th><th>Duyệt nghỉ</th><th>Trạng thái</th><th>Vào web gần nhất</th><th>Thao tác nghiệp vụ gần nhất</th><th title="Số lần tạo, sửa, xóa dữ liệu trong 7 ngày">Thao tác 7 ngày</th></tr></thead><tbody>'
    +ACC.map(u=>'<tr data-acc="'+u.id+'" style="cursor:pointer"><td><b>'+esc(u.name||"")+'</b><div class="sub">'+esc(u.email)+'</div></td><td>'+esc(pname(u.person_id)||"—")+'</td><td>'+ROLE_L[u.role]+'</td><td>'+(u.role==="owner"||u.can_finance?'<span class="pill good">Được xem</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.role==="owner"||(u.person_id&&S.people[u.person_id]?.canPlan)?'<span class="pill good">Được dùng</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.role==="owner"||(u.person_id&&S.people[u.person_id]?.canLeave)?'<span class="pill good">Được duyệt</span>':'<span class="pill">Không</span>')+'</td><td>'+(u.active?(u.must_change_pw?'<span class="pill warn">Chờ đổi mật khẩu</span>':'<span class="pill good">Hoạt động</span>'):'<span class="pill bad">Đã khóa</span>')+'</td>'+accSeenCell(u)+'</tr>').join("")+'</tbody></table></div>';
+  h+=vMenus();
   h+=vTl();
   h+='<div class="panel" style="margin-top:12px"><h2>Chuyển dữ liệu từ bản cũ</h2><div class="sub">Ở bản cũ trên Claude, vào Công ty bấm "Xuất toàn bộ dữ liệu (JSON)", rồi chọn file đó ở đây. Bản ghi trùng mã sẽ được ghi đè bằng bản trong file.</div><label class="btn" style="margin-top:8px;cursor:pointer">Chọn file JSON<input type="file" id="impJson" accept=".json,application/json" hidden></label><span class="sub" id="impJmsg" style="margin-left:8px"></span></div>';
   return h;
@@ -1601,3 +1603,32 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
   showDrawer('<div class="dh"><h2>Người được xem mục tiêu</h2><button class="btn sm" data-close>Đóng</button></div><div class="db"><div class="sub">Chỉ cấp cho tài khoản quản lý. Nhân viên, chỉ xem và API đối tác không bao giờ thấy mục tiêu.</div>'
    +(M.length?M.map(p=>'<label class="chk" style="margin-top:6px"><input type="checkbox" class="gAc" value="'+esc(p.id)+'"'+(on.has(p.id)?" checked":"")+'><span>'+esc(p.name||p.email)+'</span></label>').join(""):'<div class="empty">Chưa có tài khoản quản lý.</div>')+'</div>');
   document.querySelectorAll(".gAc").forEach(c=>c.addEventListener("change",async()=>{ c.disabled=true; const ok=await goalAccSet(c.value,c.checked); c.disabled=false; if(!ok) c.checked=!c.checked; else toast(c.checked?"Đã cấp quyền":"Đã bỏ quyền"); })); }
+/* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm FarmBase (Vùng, Công việc, Kết quả tháng FarmBase) và Quản trị (owner).
+   Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
+   Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
+const MENU_CORE=["vung-fb","viec-fb","kq-fb"];
+let MENU_ON=new Set();
+function menuFixed(v){ return MENU_CORE.includes(v)||(typeof NAV!=="undefined"&&(NAV.find(g=>g[0]==="g-qt")||[,,,[]])[3].includes(v)); }
+function menuOff(v){ v=v==="khach"?"cong-ty":v; return !menuFixed(v)&&!MENU_ON.has(v); }
+async function menuLoad(){ try{ const {data}=await SB.from("sales_settings").select("value").eq("key","ui_menus").maybeSingle(); MENU_ON=new Set(Array.isArray(data?.value?.on)?data.value.on:[]); }catch(_){ MENU_ON=new Set(); } }
+function menuFirst(){ return NAV.flatMap(g=>g[3]).find(navOk)||null; }
+function navFix(){ if(!PROFILE) return; const v=ui.view==="khach"?"cong-ty":ui.view;
+  if(v!=="menu-trong"&&navOk(v)) return;
+  const f=menuFirst(); ui.view=f||"menu-trong"; if(f&&location.hash!=="#"+f) history.replaceState(null,"","#"+f); }
+function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa có mục nào được mở. Nhờ owner bật menu trong trang Tài khoản.</div>'; }
+function vMenus(){
+  if(!isOwner()) return "";
+  const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng FarmBase, Công việc FarmBase, Kết quả tháng FarmBase và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
+  gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
+  return h+'</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
+}
+async function menuSave(on){ const m=$("#mnM"); if(m) m.textContent="Đang lưu…";
+  const {error}=await SB.from("sales_settings").upsert({key:"ui_menus",value:{on:[...on]},updated_at:new Date().toISOString(),updated_by:PROFILE.id});
+  if(error){ if(m) m.textContent="Chưa lưu được: "+error.message; return false; }
+  MENU_ON=new Set(on); toast("Đã lưu menu"); renderNav(); if(m) m.textContent="Đã lưu. Người khác thấy sau khi tải lại trang."; return true; }
+function bindMenus(A){
+  A.querySelectorAll(".mnOn").forEach(c=>c.addEventListener("change",async()=>{ const on=new Set(MENU_ON); c.checked?on.add(c.value):on.delete(c.value); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=true); const ok=await menuSave(on); A.querySelectorAll(".mnOn").forEach(x=>x.disabled=false); if(!ok) c.checked=!c.checked; }));
+  $("#mnNone")?.addEventListener("click",async()=>{ if(await menuSave(new Set())) A.querySelectorAll(".mnOn").forEach(x=>x.checked=false); });
+}

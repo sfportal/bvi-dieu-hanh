@@ -39,7 +39,7 @@ R('  if(ui.view==="thong-ke") bindStats(A);','''  if(ui.view==="thong-ke") bindS
   if(ui.view==="thu-chi") bindExp(A);
   if(ui.view==="doi-soat") bindRecon(A);
   if(ui.view==="nhu-cau") bindSales(A);
-  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); bindTl(A); }''')
+  if(ui.view==="tai-khoan"){ $("#accAdd")?.addEventListener("click",()=>openAcc(null)); $("#accBulk")?.addEventListener("click",openBulk); A.querySelectorAll("[data-acc]").forEach(r=>r.addEventListener("click",()=>openAcc(r.dataset.acc))); $("#impJson")?.addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importJson(f); }); bindTl(A); bindMenus(A); }''')
 # texts that referenced claude.ai
 s=s.replace('Hãy mở trang khi đã đăng nhập claude.ai; nếu vẫn vậy, tải lại trang.','Tải lại trang.')
 R('Bạn chưa có quyền tải tệp lên trang này. Nhờ quản lý cấp quyền Contributor trở lên.','Tài khoản chỉ xem không tải tệp lên được.')
@@ -53,6 +53,7 @@ assert 'claude.use' not in s, [m.start() for m in re.finditer('claude.use',s)]
 R("  const {zs,G,ha,multi}=custData();\n  h+='<div class=\"panel custhead\"","  h+=shPanel(); if(ui.shEdit) return h+shEditor();\n  const {zs,G,ha,multi}=custData();\n  h+='<div class=\"panel custhead\"")
 R('    $("#docxRep")?.addEventListener("click",exportCustDocx);','    $("#docxRep")?.addEventListener("click",exportCustDocx); bindShare();')
 R('  if(v==="tong-quan") el.innerHTML=vOverview();','  if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();')
+R('  if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();','  if(v==="menu-trong") el.innerHTML=vMenuNone();\n  else if(v==="tong-quan") el.innerHTML=exQuick()+vOverview();')
 R('  if(ui.view==="tong-quan"){ bindTaskLinks(A); maybeNudge(); }','  if(ui.view==="tong-quan"){ bindTaskLinks(A); maybeNudge(); bindExpFile(A); }')
 # Báo cáo khách: không nhắc BVI, thêm phần đăng nhập FarmBase vào file Word
 R('    const blob=await buildDocx(custDocxBody());','    const blob=await buildDocx(noBvi(custDocxBody()));')
