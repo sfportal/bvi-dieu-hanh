@@ -1689,7 +1689,7 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
 /* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm Đơn vị (Vùng, Công việc, Kết quả tháng đơn vị) và Quản trị (owner).
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
-const MENU_CORE=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia"];
+const MENU_CORE=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
 let MENU_ON=new Set(), FW_VIEW=new Set();
 // xem mục Thực địa, sales: owner, và tài khoản owner cấp (máy chủ kiểm tra lại bằng fw_mgr())
 function canFw(){ return !!PROFILE&&(PROFILE.role==="owner"||FW_VIEW.has(PROFILE.id)); }
@@ -1704,7 +1704,7 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Sự kiện công ty, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
   h+='</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';
@@ -1740,4 +1740,58 @@ function bindFieldWork(){
   const f=document.getElementById("fwFrame"); if(!f) return;
   const fit=()=>{ try{ const d=f.contentDocument; if(!d||!d.body) return; const h=Math.max(d.body.scrollHeight,400); if(Math.abs(f.offsetHeight-h)>4) f.style.height=h+"px"; }catch(_){ } };
   f.addEventListener("load",()=>{ fit(); try{ FW_RO&&FW_RO.disconnect(); FW_RO=new ResizeObserver(fit); FW_RO.observe(f.contentDocument.body); }catch(_){ } });
+}
+
+
+/* ---------- Sự kiện công ty (#su-kien, nhóm Đơn vị): lịch sự kiện, thông tin (chủ đề, đối tác, số người), checklist công việc, báo cáo, nhiều ảnh.
+   Dùng chung dữ liệu docs loại events (kind "sukien") với trang Lịch, mở bằng drawEvent. Checklist lưu ở events.data.checklist = [{k,t,ph,who,done,by,at}]. ---------- */
+const EV_PH=[["truoc","Trước sự kiện"],["tai","Tại sự kiện"],["sau","Sau sự kiện"]];
+const EV_CK_TPL=[["truoc","Chốt chủ đề, chương trình, thời gian"],["truoc","Chốt địa điểm, bàn ghế, âm thanh, máy chiếu"],["truoc","Gửi thư mời, xác nhận khách và đối tác"],["truoc","Banner, backdrop, standee"],["truoc","Tài liệu, quà tặng, phiếu đăng ký"],
+  ["tai","Đón khách, lấy danh sách ký tên"],["tai","Chụp ảnh, quay video"],["tai","Ghi nhận khách quan tâm, nhu cầu"],
+  ["sau","Gửi cảm ơn khách, đối tác"],["sau","Tải ảnh, viết báo cáo sự kiện"],["sau","Giao việc chăm sóc khách quan tâm"]];
+function evCkTpl(){ return EV_CK_TPL.map(([ph,t])=>({k:uid(),t,ph,who:"",done:false})); }
+function evCkN(e){ const c=e.checklist||[]; return [c.filter(x=>x.done).length,c.length]; }
+function evCkBlock(id,e){
+  const c=e.checklist||[], [d,n]=evCkN(e), ro=PROFILE?.role==="viewer";
+  const ppl=Object.entries(S.people).sort((a,b)=>a[1].name.localeCompare(b[1].name,"vi"));
+  let h='<div class="panel"><div class="row between"><h2>Checklist công việc ('+d+'/'+n+')</h2>'+(n?'<span class="pill '+(d===n?"good":"info")+'">'+Math.round(d*100/n)+'%</span>':'')+'</div>';
+  if(n) h+='<div style="height:6px;border-radius:3px;background:var(--line,#e5e5e5);overflow:hidden;margin:4px 0 8px"><div style="height:100%;width:'+Math.round(d*100/n)+'%;background:var(--brand,#2e6b3f)"></div></div>';
+  EV_PH.forEach(([pk,pl])=>{ const it=c.map((x,i)=>[x,i]).filter(([x])=>(x.ph||"truoc")===pk); if(!it.length) return;
+    h+='<div class="sub" style="margin:8px 0 4px"><b>'+pl+'</b></div><div style="display:grid;gap:4px">'+it.map(([x])=>'<div class="row" style="gap:8px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-ck="'+esc(x.k)+'"'+(x.done?" checked":"")+(ro?" disabled":"")+' aria-label="'+esc(x.t)+'" style="margin-top:3px;flex:none"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><span style="'+(x.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(x.t)+'</span>'+(x.who?' <span class="sub">· '+esc(pname(x.who))+'</span>':'')+(x.done&&x.by?'<div class="sub">Xong: '+esc(pname(x.by)||"")+(x.at?' · '+esc(dmy(x.at.slice(0,10))):'')+'</div>':'')+'</div>'+(ro?'':'<button type="button" class="btn sm" data-ckrm="'+esc(x.k)+'" aria-label="Bỏ mục">Bỏ</button>')+'</div>').join("")+'</div>'; });
+  if(!n) h+='<div class="sub">Chưa có mục nào.'+(ro?'':' <button type="button" class="btn sm" id="ck_tpl">Dùng checklist mẫu</button>')+'</div>';
+  if(!ro) h+='<div style="display:grid;gap:6px;margin-top:10px"><input id="ck_t" placeholder="Thêm việc, ví dụ: in 200 tờ rơi" aria-label="Việc cần làm"><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="ck_ph" aria-label="Giai đoạn" style="flex:1;min-width:0">'+EV_PH.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("")+'</select><select id="ck_who" aria-label="Người làm" style="flex:1;min-width:0"><option value="">Người làm</option>'+ppl.map(([k,p])=>'<option value="'+k+'">'+esc(p.name)+'</option>').join("")+'</select><button type="button" class="btn sm" id="ck_add">Thêm</button></div></div>';
+  return h+'</div>';
+}
+function evCkBind(L,id){
+  const cur=()=>[...(S.events[id]?.checklist||[])];
+  L.querySelectorAll("[data-ck]").forEach(b=>b.addEventListener("change",async()=>{ const c=cur().map(x=>x.k===b.dataset.ck?{...x,done:b.checked,by:b.checked?(me||""):"",at:b.checked?new Date().toISOString():""}:x); b.disabled=true; if(!await upd("events",id,{checklist:c,...stamp()})) b.checked=!b.checked; b.disabled=false; }));
+  L.querySelectorAll("[data-ckrm]").forEach(b=>b.addEventListener("click",async()=>{ if(b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent="Bỏ?"; return; } await upd("events",id,{checklist:cur().filter(x=>x.k!==b.dataset.ckrm),...stamp()}); }));
+  L.querySelector("#ck_tpl")?.addEventListener("click",async()=>{ if(await upd("events",id,{checklist:[...cur(),...evCkTpl()],...stamp()})) toast("Đã thêm checklist mẫu"); });
+  const add=async()=>{ const t=$("#ck_t").value.trim(); if(!t){ $("#ck_t").focus(); return; } const it={k:uid(),t:t.slice(0,200),ph:$("#ck_ph").value,who:$("#ck_who").value,done:false};
+    if(await upd("events",id,{checklist:[...cur(),it],...stamp()})){ toast("Đã thêm"); setTimeout(()=>$("#ck_t")?.focus(),200); } };
+  L.querySelector("#ck_add")?.addEventListener("click",add);
+  L.querySelector("#ck_t")?.addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); add(); } });
+}
+function coEvRow(k,e){
+  const d=e.date?new Date(e.date+"T00:00:00"):null, [cd,cn]=evCkN(e), ph=(e.photos||[]).length, att=e.report?.attendees, miss=evNeedsReport(e);
+  const meta=[e.time,e.place].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join("");
+  const line=[e.topic?'Chủ đề: '+e.topic:'',e.partners?'Đồng hành: '+e.partners:''].filter(Boolean).map(x=>'<div class="sub" style="overflow-wrap:anywhere">'+esc(x.length>120?x.slice(0,120)+"…":x)+'</div>').join("");
+  const nums=[cn?'Checklist '+cd+'/'+cn:'',att?att+' người dự'+(e.expect?' / '+e.expect+' dự kiến':''):e.expect?'Dự kiến '+e.expect+' người':'',ph?ph+' ảnh':''].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join("");
+  return '<button class="ev" data-ev="'+esc(k)+'"><span class="dt">'+(d?WD[d.getDay()]:"")+'<b>'+(e.date?e.date.slice(8,10):"?")+'</b>'+(e.date?e.date.slice(5,7):"")+'</span><span style="min-width:0"><div class="nm">'+esc(e.title||"(chưa có tên)")+'</div>'+(meta?'<div class="meta">'+meta+'</div>':'')+line+(nums?'<div class="meta">'+nums+'</div>':'')+'</span><span class="rt">'+(miss?'<span class="pill bad">Thiếu báo cáo</span>':'<span class="pill '+(e.status==="done"?"good":e.status==="cancel"?"":e.status==="draft"?"warn":"info")+'">'+esc(ESTAT[e.status||"plan"])+'</span>')+'</span></button>';
+}
+function vCoEv(){
+  ui.cef=ui.cef||"up"; const f=ui.cef, t=todayStr();
+  const all=Object.entries(S.events||{}).filter(([,e])=>e.kind==="sukien");
+  const missN=all.filter(([,e])=>evNeedsReport(e)).length, upN=all.filter(([,e])=>(e.end||e.date||"")>=t&&e.status!=="cancel").length;
+  let es=f==="up"?all.filter(([,e])=>(e.end||e.date||"")>=t&&e.status!=="cancel"):f==="past"?all.filter(([,e])=>(e.end||e.date||"")<t):f==="miss"?all.filter(([,e])=>evNeedsReport(e)):all;
+  es.sort((a,b)=>(a[1].date+(a[1].time||"")).localeCompare(b[1].date+(b[1].time||""))); if(f!=="up") es.reverse();
+  const ro=PROFILE?.role==="viewer";
+  let h='<div class="row between" style="gap:8px"><div style="min-width:0"><h1>Sự kiện công ty</h1><div class="sub">Lịch sự kiện, thông tin đối tác, checklist việc cần làm, báo cáo và ảnh sau sự kiện. Bấm vào sự kiện để cập nhật.</div></div>'+(ro?'':'<button class="btn pri" id="coEvNew">+ Thêm sự kiện</button>')+'</div>';
+  h+='<div class="filters"><div class="focusbar" role="group" aria-label="Thời gian">'+[["up","Sắp tới · "+upN],["past","Đã qua"],["miss","Thiếu báo cáo · "+missN],["all","Tất cả"]].map(([k,l])=>'<button data-cef="'+k+'" aria-pressed="'+(f===k)+'">'+l+'</button>').join("")+'</div></div>';
+  if(!es.length) return h+'<div class="empty">'+(f==="up"?'Chưa có sự kiện sắp tới.'+(ro?'':' Bấm "+ Thêm sự kiện" để ghi lịch.'):'Không có sự kiện nào ở mục này.')+'</div>';
+  return h+'<div class="list">'+es.map(([k,e])=>'<div style="margin-bottom:8px">'+coEvRow(k,e)+'</div>').join("")+'</div>';
+}
+function bindCoEv(A){
+  $("#coEvNew")?.addEventListener("click",()=>openEvent(null,{kind:"sukien"}));
+  A.querySelectorAll("[data-cef]").forEach(b=>b.addEventListener("click",()=>{ ui.cef=b.dataset.cef; render(); }));
 }
