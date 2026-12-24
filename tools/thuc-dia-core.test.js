@@ -31,10 +31,12 @@ eq(FW.clientFlags({ kind: "checkin", at, pos: { acc: 10 }, photoTimes: [at - 60e
 // lọc điểm GPS
 const p0 = { lat: 10, lng: 106, acc: 10, at };
 is(FW.keepPoint(null, p0), true);
-is(FW.keepPoint(p0, { lat: 10.0001, lng: 106, acc: 10, at: at + 60e3 }), false); // 11 m, 1 phút
-is(FW.keepPoint(p0, { lat: 10.002, lng: 106, acc: 10, at: at + 60e3 }), true);   // 222 m
-is(FW.keepPoint(p0, { lat: 10, lng: 106, acc: 10, at: at + 11 * 60e3 }), true);   // đứng yên lâu
-is(FW.keepPoint(p0, { lat: 11, lng: 106, acc: 900, at: at + 60e3 }), false);     // sai số lớn
+is(FW.keepPoint(p0, { lat: 10.002, lng: 106, acc: 10, at: at + 5 * 60e3 }), false);   // chưa đủ 15 phút
+is(FW.keepPoint(p0, { lat: 10, lng: 106, acc: 10, at: at + 14.6 * 60e3 }), true);     // 15 phút (sớm 30 giây được)
+is(FW.keepPoint(p0, { lat: 11, lng: 106, acc: 900, at: at + 20 * 60e3 }), false);    // sai số lớn
+is(FW.shortAddr({ display_name: "Phường Buôn Hồ, Xã Ea Drông, Tỉnh Đắk Lắk, 630000, Việt Nam" }), "Phường Buôn Hồ, Xã Ea Drông, Tỉnh Đắk Lắk");
+is(FW.shortAddr(null), "");
+is(FW.geoKey(12.861234, 108.27), "12.8612,108.2700");
 
 // quãng đường, bỏ bước nhảy vô lý
 const T = m => new Date(at + m * 60e3).toISOString();

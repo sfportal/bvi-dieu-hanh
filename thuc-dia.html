@@ -103,7 +103,7 @@ textarea.in{min-height:70px;resize:vertical}
 <script>
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF", BUCKET="thuc-dia";
 const EMBED=/[?&]embed=1/.test(location.search);
-let TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
+let TICK=null, TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let FWMGR=false; const isMgr=()=>!!ME&&FWMGR;
@@ -135,12 +135,14 @@ function startWatch(){
  if(WATCH!=null||!navigator.geolocation) return;
  WATCH=navigator.geolocation.watchPosition(async p=>{
   const pt={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),at:Date.now()}; POS=pt;
-  if(FW.keepPoint(LASTPT,pt)){ LASTPT=pt; LS.set("lastpt",pt); try{ await IDB.put("pts",pt); NPTS++; }catch(e){} paintSync(); }
+  await savePt(pt);
   const g=$("#gpsLine"); if(g) g.innerHTML=gpsText();
  },()=>{ const g=$("#gpsLine"); if(g) g.innerHTML='<span class="dot"></span>Không lấy được vị trí. Bật GPS và cho phép trang dùng vị trí.'; },{enableHighAccuracy:true,maximumAge:20000,timeout:30000});
  keepAwake(LS.get("awake",false));
+ if(!TICK) TICK=setInterval(async()=>{ if(LASTPT&&Date.now()-LASTPT.at<FW.TRACK_MS-30e3) return; const p=POS&&Date.now()-POS.at<120e3?Object.assign({},POS,{at:Date.now()}):await getPos(15000); if(p) await savePt(p); },60e3);
 }
-function stopWatch(){ if(WATCH!=null){ navigator.geolocation.clearWatch(WATCH); WATCH=null; } keepAwake(false); }
+async function savePt(pt){ if(!FW.keepPoint(LASTPT,pt)) return; LASTPT=pt; LS.set("lastpt",pt); try{ await IDB.put("pts",pt); NPTS++; }catch(e){} paintSync(); }
+function stopWatch(){ if(WATCH!=null){ navigator.geolocation.clearWatch(WATCH); WATCH=null; } if(TICK){ clearInterval(TICK); TICK=null; } keepAwake(false); }
 async function keepAwake(on){
  try{ if(on&&"wakeLock" in navigator&&document.visibilityState==="visible"){ if(!WAKE) WAKE=await navigator.wakeLock.request("screen"); WAKE.addEventListener&&WAKE.addEventListener("release",()=>{ WAKE=null; }); }
   else if(!on&&WAKE){ await WAKE.release(); WAKE=null; } }catch(e){ WAKE=null; }
@@ -148,7 +150,7 @@ async function keepAwake(on){
 function gpsText(){
  const d=dayState(); if(!d||d.end) return '<span class="dot"></span>Chưa ghi hành trình';
  if(!POS) return '<span class="dot on"></span>Đang tìm vị trí…';
- return '<span class="dot on"></span>Đang ghi hành trình · sai số '+POS.acc+' m · '+FW.hm(POS.at);
+ return '<span class="dot on"></span>Đang ghi vị trí 15 phút một lần · sai số '+POS.acc+' m'+(LASTPT?' · lần cuối '+FW.hm(LASTPT.at):'');
 }
 
 // ---------- Ảnh: nén, đóng dấu giờ và vị trí ----------
@@ -333,10 +335,26 @@ function logItem(l){
   +((t||l.place)?'<div><b>'+esc(t?t.title:l.place)+'</b>'+(t&&l.place&&l.place!==t.title?' · '+esc(l.place):'')+'</div>':'')
   +(res?'<span class="pill '+(l.result==="done"?"ok":l.result==="fail"?"bad":"warn")+'">'+res[1]+'</span> ':'')
   +fl.map(f=>'<span class="pill bad">'+esc(FW.FLAGS[f]||f)+'</span> ').join("")
+  +(l.lat!=null?'<div class="sub" data-addr="'+l.lat+','+l.lng+'">📍 '+esc(addrCached(l.lat,l.lng)||"…")+'</div>':'')
   +(l.note?'<div style="white-space:pre-wrap">'+esc(l.note)+'</div>':'')
   +((l.photos||[]).length?'<div class="ph" data-photos="'+esc(l.photos.join("|"))+'"></div>':l._n?'<div class="sub">'+l._n+' ảnh chờ gửi</div>':'')+'</div>';
 }
+// ---------- Đổi tọa độ ra địa chỉ: OpenStreetMap Nominatim, miễn phí, tối đa 1 lần/giây, lưu đệm trên máy ----------
+const GEO=LS.get("geo",{}), GEOQ=[]; let GEOBUSY=false;
+function addrCached(lat,lng){ return GEO[FW.geoKey(lat,lng)]||""; }
+function addr(lat,lng){ const k=FW.geoKey(lat,lng); if(GEO[k]!=null) return Promise.resolve(GEO[k]);
+ return new Promise(res=>{ GEOQ.push({lat,lng,k,res}); geoRun(); }); }
+async function geoRun(){
+ if(GEOBUSY) return; GEOBUSY=true;
+ while(GEOQ.length){ const q=GEOQ.shift();
+  if(GEO[q.k]!=null){ q.res(GEO[q.k]); continue; }
+  let a=""; try{ const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=vi&lat="+q.lat+"&lon="+q.lng); if(r.ok) a=FW.shortAddr(await r.json()); }catch(e){}
+  if(a){ GEO[q.k]=a; const ks=Object.keys(GEO); if(ks.length>3000) ks.slice(0,500).forEach(k=>delete GEO[k]); LS.set("geo",GEO); }
+  q.res(a); await new Promise(r=>setTimeout(r,1100)); }
+ GEOBUSY=false; }
+function addrFill(){ $$("[data-addr]").forEach(async e=>{ if(e.dataset.done) return; e.dataset.done=1; const [la,ln]=e.dataset.addr.split(","); const a=await addr(+la,+ln); e.textContent="📍 "+(a||(+la).toFixed(5)+", "+(+ln).toFixed(5)); }); }
 async function photosLoad(){
+ addrFill();
  const boxes=$$("[data-photos]"); if(!boxes.length) return;
  const all=[...new Set(boxes.flatMap(b=>b.dataset.photos.split("|")))];
  const {data}=await SB.storage.from(BUCKET).createSignedUrls(all,3600); const m={}; (data||[]).forEach(x=>{ if(x.signedUrl) m[x.path]=x.signedUrl; });
@@ -355,7 +373,7 @@ function setupCard(){
   +'<div class="row2" style="justify-content:space-between;margin-bottom:8px"><div><b>Nhận thông báo nhắc việc</b><div class="sub">'+(np==="granted"?"Đã bật":np==="denied"?"Đã chặn, mở cài đặt trình duyệt để bật lại":np==="na"?(ios&&!standalone?"iPhone: thêm trang ra màn hình chính trước":"Máy không hỗ trợ"):"Nhắc bắt đầu ngày, việc chưa check-in, kết thúc ngày")+'</div></div>'+(np==="default"?'<button class="btn sm" id="bNtf">Bật</button>':'')+'</div>'
   +'<div class="row2" style="justify-content:space-between;margin-bottom:8px"><div><b>Giữ màn hình sáng khi đi</b><div class="sub">Ghi hành trình liền mạch hơn, tốn pin hơn</div></div><input type="checkbox" id="cAwake" '+(LS.get("awake",false)?"checked":"")+' style="width:22px;height:22px"></div>'
   +(!standalone?'<div class="note">Thêm trang ra màn hình chính để mở nhanh như ứng dụng: '+(ios?'Safari › nút Chia sẻ › "Thêm vào MH chính".':'Chrome › menu ⋮ › "Thêm vào màn hình chính".')+'</div>':'')
-  +'<div class="note">Hành trình chỉ ghi khi trang đang mở. Tắt màn hình hoặc chuyển sang ứng dụng khác lâu thì điện thoại sẽ dừng lấy vị trí, quản lý sẽ thấy đoạn bị mất. Check-in và ảnh luôn có giờ, vị trí.</div></div>';
+  +'<div class="note">Vị trí ghi 15 phút một lần, chỉ khi trang đang mở. Tắt màn hình hoặc chuyển sang ứng dụng khác lâu thì điện thoại sẽ dừng lấy vị trí, quản lý sẽ thấy đoạn bị mất. Check-in và ảnh luôn có giờ, vị trí.</div></div>';
 }
 function bindSetup(){
  const n=$("#bNtf"); if(n) n.onclick=async()=>{ try{ await Notification.requestPermission(); }catch(e){} await regSW(); paintToday(); };
@@ -383,10 +401,11 @@ function openSheet(p){
  const me=SH;
  $("#shX").onclick=closeSheet;
  const paintGeo=()=>{ if(SH!==me) return; const g=$("#sGeo"), t=TASKS.find(x=>x.id===me.task);
-  if(!me.pos){ g.innerHTML=me.posTried?'⚠ Không lấy được vị trí. <button type="button" class="btn sm" id="sReGeo">Thử lại</button>':'📍 Đang lấy vị trí…'; const r=$("#sReGeo"); if(r) r.onclick=()=>{ me.posTried=false; paintGeo(); getPos().then(v=>{ me.pos=v; me.posTried=true; paintGeo(); }); }; return; }
+  if(!me.pos){ g.innerHTML=me.posTried?'⚠ Không lấy được vị trí. <button type="button" class="btn sm" id="sReGeo">Thử lại</button>':'📍 Đang lấy vị trí…'; const r=$("#sReGeo"); if(r) r.onclick=()=>{ me.posTried=false; paintGeo(); getPos().then(v=>{ me.pos=v; me.posTried=true; me.addrAsked=false; paintGeo(); }); }; return; }
   const dd=t&&t.lat!=null?FW.dist(me.pos.lat,me.pos.lng,t.lat,t.lng):null, far=dd!=null&&dd>(t.radius_m||300);
-  g.innerHTML=(far?'⚠ ':'📍 ')+'Vị trí '+me.pos.lat.toFixed(5)+', '+me.pos.lng.toFixed(5)+' · sai số '+me.pos.acc+' m'+(dd!=null?'<br><b style="color:var(--'+(far?"bad":"good")+')">Cách địa điểm của việc '+FW.fmtDist(dd)+(far?' (ngoài vùng '+(t.radius_m||300)+' m)':'')+'</b>':''); };
- paintGeo(); getPos().then(v=>{ if(v) me.pos=v; me.posTried=true; paintGeo(); });
+  if(!me.addrAsked){ me.addrAsked=true; addr(me.pos.lat,me.pos.lng).then(a=>{ me.addr=a; paintGeo(); }); }
+  g.innerHTML=(far?'⚠ ':'📍 ')+(me.addr?esc(me.addr)+'<br><span class="sub">':'')+me.pos.lat.toFixed(5)+', '+me.pos.lng.toFixed(5)+' · sai số '+me.pos.acc+' m'+(me.addr?'</span>':'')+(dd!=null?'<br><b style="color:var(--'+(far?"bad":"good")+')">Cách địa điểm của việc '+FW.fmtDist(dd)+(far?' (ngoài vùng '+(t.radius_m||300)+' m)':'')+'</b>':''); };
+ paintGeo(); getPos().then(v=>{ if(v){ me.pos=v; me.addrAsked=false; } me.posTried=true; paintGeo(); });
  const sel=$("#sTask"); if(sel) sel.onchange=()=>{ me.task=sel.value; $("#sResW").style.display=me.task?"":"none"; if(me.task&&!me.result){ me.result="done"; $$("[data-res]").forEach(b=>b.classList.toggle("on",b.dataset.res==="done")); } const t=TASKS.find(x=>x.id===me.task); if(t&&t.place&&!$("#sPlace").value) $("#sPlace").value=t.place; paintGeo(); };
  if(SH.task){ const t=TASKS.find(x=>x.id===SH.task); if(t&&t.place) $("#sPlace").value=t.place; }
  $$("[data-res]").forEach(b=>b.onclick=()=>{ me.result=me.result===b.dataset.res?"":b.dataset.res; $$("[data-res]").forEach(x=>x.classList.toggle("on",x.dataset.res===me.result)); });
@@ -488,13 +507,21 @@ async function vMonitor(ymd){
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
  let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+r.tasks.length+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';
- h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người: đường là hành trình, chấm là check-in, ghi việc (viền đỏ là có cảnh báo). Bấm tên để xem chi tiết.</div>';
+ h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người: chấm nhỏ là vị trí 15 phút một lần, nét đứt là đường đi tương đối (bật tắt ở góc bản đồ), chấm lớn là check-in, ghi việc (viền đỏ là có cảnh báo). Bấm tên để xem chi tiết.</div>';
  h+='<h2>Từng người <span class="n">'+rows.length+'</span></h2><div class="card" style="padding:0 6px;overflow-x:auto"><table class="tbl"><tr><th>Người</th><th>Giờ</th><th>Check-in</th><th>Việc</th><th>Cảnh báo</th></tr>'
   +rows.map(o=>'<tr data-p="'+esc(o.id)+'"><td><b>'+esc(o.name)+'</b><div class="sub">'+String(o.x.km).replace(".",",")+' km</div></td><td>'+(o.x.start?FW.hm(o.x.start):'<span class="pill bad">Chưa</span>')+(o.x.end?'<br>'+FW.hm(o.x.end):'')+'</td><td>'+o.x.checkins+'</td><td>'+o.x.done+'/'+o.x.tasks+'</td><td>'+(o.x.issues.length?'<span class="pill bad">'+o.x.issues.length+'</span>':'<span class="pill ok">0</span>')+'</td></tr>').join("")+'</table></div>';
  h+='<div class="note">Bấm vào một người để xem bản đồ hành trình, ảnh check-in và đối chiếu từng việc.</div>';
  $("#mBody").innerHTML=h;
  $$("[data-p]").forEach(t=>t.onclick=()=>location.hash="#giam-sat/"+t.dataset.p+"@"+ymd);
  drawTeam(r);
+}
+// lớp đường đi (nối các điểm 15 phút bằng đường thẳng, là đường tương đối, không theo đường bộ); bật tắt, nhớ trên máy
+function routeLayer(ly){
+ const on=LS.get("route",true), m=MAP; if(on) setTimeout(()=>{ if(MAP===m) ly.addTo(m); },0);
+ const C=L.Control.extend({onAdd(){ const d=L.DomUtil.create("label","leaflet-bar"); d.style.cssText="background:#fff;padding:4px 8px;font:600 12px sans-serif;color:#17201a;cursor:pointer;display:flex;gap:4px;align-items:center";
+  d.innerHTML='<input type="checkbox"'+(on?" checked":"")+' style="margin:0"> Hiện đường đi'; L.DomEvent.disableClickPropagation(d);
+  d.firstChild.onchange=e=>{ LS.set("route",e.target.checked); e.target.checked?ly.addTo(MAP):ly.remove(); }; return d; }});
+ new C({position:"topright"}).addTo(MAP);
 }
 const PCOL=["#2f7d4f","#2f5f8a","#c2410c","#7c3aed","#b7791f","#0e7490","#be185d","#4d7c0f","#1d4ed8","#92400e"];
 function pcolor(id){ const ids=Object.keys(PEOPLE).sort(); let i=ids.indexOf(id); if(i<0){ i=0; for(const c of String(id)) i=(i*31+c.charCodeAt(0))>>>0; } return PCOL[i%PCOL.length]; }
@@ -503,7 +530,7 @@ async function drawTeam(r){
  if(!$("#map")) return; if(MAP){ MAP.remove(); MAP=null; } MAP=L.map("map",{scrollWheelZoom:false});
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
  const pts=[], by={}; r.track.forEach(p=>(by[p.by]=by[p.by]||[]).push([p.lat,p.lng]));
- Object.keys(by).forEach(id=>{ if(by[id].length>1) L.polyline(by[id],{color:pcolor(id),weight:4,opacity:.75}).addTo(MAP); by[id].forEach(p=>pts.push(p)); });
+ const ly=L.layerGroup(); Object.keys(by).forEach(id=>{ if(by[id].length>1) L.polyline(by[id],{color:pcolor(id),weight:3,opacity:.75,dashArray:"6 6"}).addTo(ly); by[id].forEach(p=>{ L.circleMarker(p,{radius:3,color:pcolor(id),weight:1,fillColor:"#fff",fillOpacity:1}).addTo(MAP); pts.push(p); }); }); routeLayer(ly);
  r.logs.filter(l=>l.lat!=null).forEach(l=>{ const t=l.task_id?r.tasks.find(x=>x.id===l.task_id):null, bad=(l.flags||[]).some(f=>f!=="offline")||(t&&l.dist_m!=null&&l.dist_m>(t.radius_m||300)), nm=PEOPLE[l.by]?PEOPLE[l.by].name:"Người khác";
   L.circleMarker([l.lat,l.lng],{radius:7,color:bad?"#b83a2e":"#fff",weight:bad?3:2,fillColor:pcolor(l.by),fillOpacity:1}).addTo(MAP)
    .bindPopup("<b>"+esc(nm)+"</b><br>"+FW.hm(l.at)+" "+esc(FW.KINDS[l.kind]||"")+(t?"<br>"+esc(t.title):l.place?"<br>"+esc(l.place):"")+(l.note?"<br>"+esc(l.note.slice(0,160)):""));
@@ -515,7 +542,7 @@ async function vPerson(id,ymd){
  $("#app").innerHTML='<div class="bar"><a class="btn sm" href="#giam-sat">‹ Tất cả</a><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">'+esc(nm)+'</b><input class="in" type="date" id="pDay" value="'+ymd+'" style="flex:none;width:150px"></div><div id="pBody" class="sub">Đang tải…</div>';
  $("#pDay").onchange=e=>location.hash="#giam-sat/"+id+"@"+e.target.value;
  const r=await dayData([id],ymd); if(!r) return; const x=FW.review(r.tasks,r.logs,r.track); TASKS_VIEW=r.tasks;
- $("#pBody").innerHTML=summaryCard(x)+'<div id="map"></div><div class="sub">Đường xanh: hành trình. Số tròn: thứ tự check-in, ghi việc (đỏ là có cảnh báo). Ô sao, vòng nét đứt: địa điểm việc được giao.</div>'
+ $("#pBody").innerHTML=summaryCard(x)+'<div id="map"></div><div class="sub">Chấm trắng nhỏ: vị trí ghi 15 phút một lần (bấm để xem giờ, địa chỉ). Nét đứt: đường đi tương đối nối các điểm, bật tắt ở góc bản đồ. Số tròn: thứ tự check-in, ghi việc (đỏ là có cảnh báo). Ô sao, vòng nét đứt: địa điểm việc được giao. Địa chỉ lấy miễn phí từ OpenStreetMap.</div>'
   +issuesHtml(x)+'<h2>Nhật ký <span class="n">'+r.logs.length+'</span><span style="flex:1"></span><button class="btn sm" id="pAssign">＋ Giao việc</button></h2>'
   +(r.logs.length?'<div class="tl">'+r.logs.map(l=>logItem(l).replace('<div class="when">','<div class="when">'+(r.logs.filter(z=>z.lat!=null).indexOf(l)+1||"")+'. ')).join("")+'</div>':'<div class="empty">Không có bản ghi.</div>');
  $("#pAssign").onclick=()=>openTask({assignee:id,due:ymd,after:()=>vPerson(id,ymd)});
@@ -530,7 +557,8 @@ async function drawMap(r){
  try{ await loadLeaflet(); }catch(e){ $("#map").innerHTML='<div class="empty" style="padding:12px">Không tải được bản đồ.</div>'; return; }
  if(!$("#map")) return; MAP=L.map("map",{scrollWheelZoom:false});
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
- const pts=[]; const line=r.track.map(p=>[p.lat,p.lng]); if(line.length>1){ L.polyline(line,{color:"#2f7d4f",weight:4,opacity:.8}).addTo(MAP); } line.forEach(p=>pts.push(p));
+ const pts=[], line=r.track.map(p=>[p.lat,p.lng]); const ly=L.layerGroup(); if(line.length>1) L.polyline(line,{color:"#2f7d4f",weight:3,opacity:.75,dashArray:"6 6"}).addTo(ly); routeLayer(ly);
+ r.track.forEach(p=>{ L.circleMarker([p.lat,p.lng],{radius:4,color:"#2f7d4f",weight:1,fillColor:"#fff",fillOpacity:1}).addTo(MAP).bindPopup(()=>{ const d=document.createElement("div"); d.innerHTML="<b>"+FW.hm(p.at)+"</b><br><span>…</span>"; addr(p.lat,p.lng).then(a=>d.lastChild.textContent=a||(p.lat.toFixed(5)+", "+p.lng.toFixed(5))); return d; }); pts.push([p.lat,p.lng]); });
  r.tasks.filter(t=>t.lat!=null).forEach(t=>{ L.circle([t.lat,t.lng],{radius:t.radius_m||300,color:"#2f5f8a",weight:2,dashArray:"6 6",fillOpacity:.05}).addTo(MAP);
   L.marker([t.lat,t.lng],{icon:L.divIcon({className:"",html:'<div class="mk tk">★</div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(MAP).bindPopup("<b>Việc: "+esc(t.title)+"</b><br>"+esc(t.place||"")); pts.push([t.lat,t.lng]); });
  let n=0; r.logs.filter(l=>l.lat!=null).forEach(l=>{ n++; const fl=(l.flags||[]).filter(f=>f!=="offline").length||(l.task_id&&l.dist_m!=null&&(()=>{ const t=r.tasks.find(t=>t.id===l.task_id); return t&&l.dist_m>(t.radius_m||300); })());

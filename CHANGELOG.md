@@ -4,6 +4,13 @@ Ghi theo phiên bản trong file `VERSION` (dạng `lớn.vừa.nhỏ`). Mỗi l
 
 Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung Hệ thống.
 
+
+## 1.4.0 (24/12/2026)
+
+Thay đổi trang thực địa:
+- Vị trí ghi đều 15 phút một lần khi đã bắt đầu ngày (trước đây theo quãng di chuyển), đỡ tốn pin và dữ liệu.
+- Bản đồ có ô "Hiện đường đi" ở góc: nét đứt nối các điểm 15 phút (đường tương đối, không theo đường bộ); chấm nhỏ bấm vào xem giờ, địa chỉ.
+- Đổi tọa độ ra địa chỉ (xã, huyện, tỉnh) miễn phí bằng OpenStreetMap, lưu đệm trên máy; hiện trong khung check-in và nhật ký.
 ## 1.3.0 (24/12/2026)
 
 Thêm mới:
