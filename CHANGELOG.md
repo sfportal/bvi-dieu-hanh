@@ -7,6 +7,14 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 1.10.0 (25/12/2026)
+
+Thêm:
+- Trang **Hướng dẫn đơn vị** (nhóm Đơn vị, luôn hiện với mọi tài khoản): Bắt đầu (một ngày làm việc, đăng nhập, đổi mật khẩu lần đầu, mở nhanh trên điện thoại), Từng trang (các bước có hình cho Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty), Thao tác (15 việc hay làm, có ô tìm).
+- Hướng dẫn nhanh ngay trên trang: nút **?** góc dưới các trang Đơn vị, chỉ từng nút bằng khung sáng kèm giải thích, Tiếp, Quay lại, Bỏ qua. Lần đầu mở một trang thì gợi ý xem (nhớ trên từng máy).
+- Nút Hướng dẫn ở Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị mở đúng phần trong trang mới.
+- Hình hướng dẫn chụp từ dữ liệu mẫu (`tools/anh-huong-dan/`), không có dữ liệu thật.
+
 ## 1.9.0 (24/12/2026)
 
 Thêm:

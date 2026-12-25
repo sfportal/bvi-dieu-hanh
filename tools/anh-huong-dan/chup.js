@@ -1,0 +1,71 @@
+// Chụp ảnh cho trang Hướng dẫn đơn vị (hd-ui.js) từ dữ liệu mẫu, lưu vào huong-dan/don-vi/*.jpg.
+// Chạy: node tools/anh-huong-dan/chup.js [tên ảnh ...]   (không ghi tên thì chụp hết)
+// Cần python3 và playwright (có Chromium). Không gọi Supabase thật.
+const L = require("./lib");
+const fs = require("fs");
+const path = require("path");
+const OUT = path.join(L.ROOT, "huong-dan", "don-vi");
+fs.mkdirSync(OUT, { recursive: true });
+const only = process.argv.slice(2);
+
+// gắn id tạm cho phần tử tìm bằng hàm, để đánh dấu
+const tag = (page, fn, id = "hdx") => page.evaluate(([f, id]) => { document.querySelectorAll("#" + id).forEach(x => x.removeAttribute("id")); const el = (0, eval)(f)(); if (el) el.id = id; return !!el; }, [fn.toString(), id]);
+async function snap(page, name, o = {}) {
+  const vp = page.viewportSize();
+  // đầu trang dính (sticky) và nút ? làm lệch ảnh chụp cả trang
+  await page.evaluate(fab => { let st = document.getElementById("hdShotCss"); if (!st) { st = document.createElement("style"); st.id = "hdShotCss"; document.head.appendChild(st); } st.textContent = "header.top{position:static!important}" + (fab ? "" : "#hdFab,#hdHint{display:none!important}"); }, !!o.fab);
+  let clip = null;
+  if (o.sel) {
+    const r = await page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); const b = e.getBoundingClientRect(); return { y: b.top + scrollY, h: b.height }; }, o.sel);
+    await page.waitForTimeout(250);
+    if (r) { const y = Math.max(0, r.y - (o.before ?? 60)); clip = { x: 0, y, width: vp.width, height: o.h || Math.min(Math.max(r.h + (o.before ?? 60) + (o.after ?? 40), 240), vp.height * 1.6) }; }
+  } else if (o.y != null || o.h) clip = { x: 0, y: o.y || 0, width: vp.width, height: o.h || vp.height };
+  const file = path.join(OUT, name + ".jpg");
+  if (clip) await page.screenshot({ path: file, type: "jpeg", quality: 78, clip, fullPage: true });
+  else await page.screenshot({ path: file, type: "jpeg", quality: 78 });
+  console.log("đã chụp", name, Math.round(fs.statSync(file).size / 1024) + " KB");
+}
+const drawerTo = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: "center" }); }, sel);
+
+const SHOTS = {
+  "b-dang-nhap": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => { showLogin(); document.getElementById("subnav").style.display = "none"; }); await p.waitForTimeout(300); await snap(p, "b-dang-nhap", { h: 620 }); } },
+  "b-doi-mat-khau": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => { showChangePw(true); document.getElementById("subnav").style.display = "none"; }); await p.waitForTimeout(300); await snap(p, "b-doi-mat-khau", { h: 680 }); } },
+  "b-menu": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await L.mark(p, ["#subnav"], 2); await snap(p, "b-menu", { h: 360 }); } },
+  "b-nut-hoi": { o: { mobile: true, hash: "viec-fb", quiet: false }, run: async p => { await p.waitForTimeout(2600); await snap(p, "b-nut-hoi", { y: 844 - 470, h: 470, fab: 1 }); } },
+  "cv-tab": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await L.mark(p, ["#vjRoot .vnav"]); await snap(p, "cv-tab", { h: 640 }); } },
+  "cv-hom-nay": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await L.mark(p, ["#tdB"]); await snap(p, "cv-hom-nay", { sel: "#tdB" }); } },
+  "cv-mau": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await tag(p, () => [...document.querySelectorAll("#vjRoot details")].find(d => /Trễ hạn/.test(d.querySelector("summary")?.textContent || ""))); await L.mark(p, ["#hdx"]); await snap(p, "cv-mau", { sel: "#hdx" }); } },
+  "cv-danh-sach": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-view=list]"); await p.waitForTimeout(500); await L.mark(p, ["[data-view=list]"]); await snap(p, "cv-danh-sach", { sel: "[data-view=list]", h: 900 }); } },
+  "vu-o-so": { o: { hash: "vung-fb" }, run: async p => { await tag(p, () => document.querySelector("[data-fbk^='d:']").parentElement); await L.mark(p, ["#hdx", "#fbuCrit"]); await snap(p, "vu-o-so", { y: 150, h: 720 }); } },
+  "vu-the": { o: { mobile: true, hash: "vung-fb" }, run: async p => { await tag(p, () => { let e = document.querySelector("[data-fbd=fb1]"); while (e && !/Hồ sơ scan/.test(e.textContent)) e = e.parentElement; return e; }); await L.mark(p, ["#hdx"]); await snap(p, "vu-the", { sel: "#hdx", before: 30 }); } },
+  "vu-chi-tiet": { o: { mobile: true, hash: "vung-fb" }, run: async p => { await p.click("[data-fbd=fb1]"); await p.waitForTimeout(600); await snap(p, "vu-chi-tiet"); } },
+  "vu-lich": { o: { mobile: true, hash: "vung-fb" }, run: async p => { await p.click("[data-fbv=cal]"); await p.waitForTimeout(600); await snap(p, "vu-lich", { sel: "[data-fbv=cal]", h: 1000 }); } },
+  "kq-dau-trang": { o: { hash: "kq-fb" }, run: async p => { await snap(p, "kq-dau-trang", { y: 150, h: 590 }); } },
+  "kq-van-phong": { o: { hash: "kq-fb" }, run: async p => { await tag(p, () => document.querySelector("#kqRoot .desk").closest("section,.office,.vp") || document.querySelector("#kqRoot .desk").parentElement.parentElement); await snap(p, "kq-van-phong", { sel: "#hdx", before: 50, h: 640 }); } },
+  "kq-bao-vang": { o: { mobile: true, hash: "kq-fb" }, run: async p => { await p.click("#kqAway"); await p.waitForTimeout(600); await snap(p, "kq-bao-vang"); } },
+  "kg-trang": { o: { mobile: true, hash: "khach-giu" }, run: async p => { await L.mark(p, ["#cgAdd"]); await snap(p, "kg-trang"); } },
+  "kg-ghi-nhan": { o: { mobile: true, hash: "khach-giu" }, run: async p => { await p.click("#cgAdd"); await p.waitForTimeout(600); await snap(p, "kg-ghi-nhan"); } },
+  "td-bat-dau": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay", hour: "07:20", fx: f => { f.tables.fw_logs = []; f.tables.fw_tasks.forEach(t => t.status = "open"); } }, run: async p => { await p.waitForTimeout(1200); await L.mark(p, ["#bStart"]); await snap(p, "td-bat-dau", { h: 760 }); } },
+  "td-check-in": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay" }, run: async p => { await p.waitForTimeout(1500); await L.mark(p, ["#bCi"]); await snap(p, "td-check-in", { h: 900 }); } },
+  "td-giam-sat": { o: { mobile: true, file: "thuc-dia.html", hash: "giam-sat", as: "dung" }, run: async p => { await p.waitForTimeout(1800); await snap(p, "td-giam-sat"); } },
+  "sk-danh-sach": { o: { mobile: true, hash: "su-kien" }, run: async p => { await L.mark(p, ["#coEvNew"]); await snap(p, "sk-danh-sach", { h: 760 }); } },
+  "sk-checklist": { o: { mobile: true, hash: "su-kien" }, run: async p => { await p.click("[data-ev=e1]"); await p.waitForTimeout(700); await drawerTo(p, "#ck_t"); await p.waitForTimeout(200); await snap(p, "sk-checklist"); } },
+  "tt-xac-nhan": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j6]"); await p.waitForTimeout(700); await drawerTo(p, "#eConf"); await L.mark(p, ["#eConf"]); await snap(p, "tt-xac-nhan"); } },
+  "tt-them-viec": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-new]"); await p.waitForTimeout(700); await snap(p, "tt-them-viec"); } },
+  "tt-bao-cao-tien-do": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j1]"); await p.waitForTimeout(700); await p.fill("#eP", "Đã thu thêm 2 hộ, còn 2 hộ hẹn chiều mai"); await drawerTo(p, "#eP"); await L.mark(p, ["#ePS"]); await snap(p, "tt-bao-cao-tien-do"); } },
+  "tt-bao-cao-nhanh": { o: { mobile: true, hash: "viec-fb", hour: "16:10" }, run: async p => { await L.mark(p, ["#dqB"]); await snap(p, "tt-bao-cao-nhanh-nut", { sel: "#dqB", before: 140, h: 300 }); await L.unmark(p); await p.click("#dqB"); await p.waitForTimeout(700); await snap(p, "tt-bao-cao-nhanh"); } },
+  "tt-viec-con": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j1]"); await p.waitForTimeout(700); await drawerTo(p, "#eSubIn"); await L.mark(p, ["#eSubIn"]); await snap(p, "tt-viec-con"); } },
+  "tt-buoc-tiep": { o: { mobile: true, hash: "vung-fb" }, run: async p => { await p.click("[data-fbn=fb1]"); await p.waitForTimeout(700); await snap(p, "tt-buoc-tiep"); } }
+};
+
+(async () => {
+  const srv = await L.serve(); const b = await L.chromium.launch();
+  try {
+    for (const [k, s] of Object.entries(SHOTS)) {
+      if (only.length && !only.includes(k)) continue;
+      const { ctx, page } = await L.open(b, s.o);
+      try { await page.waitForTimeout(800); await s.run(page); } catch (e) { console.log("LỖI", k, e.message.split("\n")[0]); }
+      await ctx.close();
+    }
+  } finally { await b.close(); srv.kill(); }
+})();
