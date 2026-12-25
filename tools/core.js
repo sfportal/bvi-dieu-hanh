@@ -1552,7 +1552,7 @@ function bindFbUnits(A){
   $("#fbuPdf")?.addEventListener("click",()=>fbPdf(fbuList()));
   setTimeout(()=>fbStickyHead(A),0);
   $("#fbuRe")?.addEventListener("click",()=>{ FBU=null; render(); });
-  $("#fbuHelp")?.addEventListener("click",()=>{ window.open("huong-dan/vung-farmbase.html","_blank"); });
+  $("#fbuHelp")?.addEventListener("click",()=>{ if(window.HdUI) HdUI.open("vung-fb"); else window.open("huong-dan/vung-farmbase.html","_blank"); });
   const set=(id,k,ev)=>$(id)?.addEventListener(ev||"change",e=>{ FBF[k]=e.target.value; FBF.n=60; if(ev==="input"){ clearTimeout(set.t); set.t=setTimeout(()=>{ render(); const q=$("#fbuQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },250); } else render(); });
   set("#fbuQ","q","input"); set("#fbuSt","st"); set("#fbuVen","ven"); set("#fbuHs","hs"); set("#fbuDp","dp"); set("#fbuCrit","crit");
   A.querySelectorAll("[data-fbk]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.fbk; FBF.crit=FBF.crit===k?"":k; FBF.n=60; render(); }));
@@ -1689,7 +1689,7 @@ async function openGoalAcc(){ const L=ACC||(await callAdmin({action:"list"})).us
 /* ---------- Menu tinh gọn: mặc định chỉ hiện nhóm Đơn vị (Vùng, Công việc, Kết quả tháng đơn vị) và Quản trị (owner).
    Các menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại trong trang Tài khoản. Ẩn menu không xóa dữ liệu.
    Lưu ở sales_settings key "ui_menus" = {on:[mã trang được bật]} (mọi tài khoản đang hoạt động đọc được, chỉ owner ghi). ---------- */
-const MENU_CORE=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
+const MENU_CORE=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien","hd-don-vi"];
 let MENU_ON=new Set(), FW_VIEW=new Set();
 // xem mục Thực địa, sales: owner, và tài khoản owner cấp (máy chủ kiểm tra lại bằng fw_mgr())
 function canFw(){ return !!PROFILE&&(PROFILE.role==="owner"||FW_VIEW.has(PROFILE.id)); }
@@ -1704,7 +1704,7 @@ function vMenuNone(){ return '<div class="empty">Tài khoản của bạn chưa 
 function vMenus(){
   if(!isOwner()) return "";
   const gs=NAV.map(g=>[g,g[3].filter(v=>!menuFixed(v))]).filter(([,v])=>v.length);
-  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Sự kiện công ty, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
+  let h='<div class="panel" style="margin-top:12px"><h2 style="margin:0">Menu hiển thị</h2><div class="sub">Luôn hiện: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Sự kiện công ty, Hướng dẫn đơn vị, Thực địa (owner và người được cấp ở khung "Xem Thực địa, sales") và Quản trị. Các menu khác mặc định ẩn với mọi tài khoản (kể cả owner). Tích để bật. Ẩn menu không xóa dữ liệu; quyền theo vai trò vẫn giữ như cũ.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px;margin-top:8px">';
   gs.forEach(([g,vs])=>{ h+='<div><div class="sub" style="margin-top:6px"><b>'+esc(g[1])+'</b></div>'+vs.map(v=>'<label class="chk"><input type="checkbox" class="mnOn" value="'+esc(v)+'"'+(MENU_ON.has(v)?" checked":"")+'><span>'+esc(navLabel(v))+'</span></label>').join("")+'</div>'; });
   h+='</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="mnNone">Ẩn hết</button><span class="sub" id="mnM"></span></div></div>';

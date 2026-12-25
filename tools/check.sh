@@ -27,6 +27,7 @@ node --check /tmp/bvi_quote_check.js && echo "OK: bao-gia.html hợp lệ"
 node --check ../jobs-ui.js && node --check ../jobs-core.js && echo "OK: jobs-ui.js hợp lệ"
 node --check ../kq-ui.js && node --check ../kpi-core.js && echo "OK: kq-ui.js hợp lệ"
 node --check ../org-ui.js && echo "OK: org-ui.js hợp lệ"
+node --check ../hd-ui.js && echo "OK: hd-ui.js hợp lệ"
 # trang tài liệu có mã PIN
 python3 - <<'PY'
 import re
