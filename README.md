@@ -1,6 +1,6 @@
 # BVI Điều hành
 
-Ứng dụng quản lý nội bộ của Công ty CP BVI: mã số vùng trồng, công việc, lịch công tác, hồ sơ, hợp đồng, nhân sự, nghỉ phép, thu chi, báo cáo cho khách, API cho đối tác.
+Ứng dụng quản lý nội bộ của Công ty CP BVI. Bản 2.0 (tinh gọn) gồm: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị, và phần quản trị (tài khoản, nhật ký, API đối tác). Bản đầy đủ có thêm công việc cũ, lịch, hồ sơ, hợp đồng, nhân sự, thu chi, sales, báo cáo khách… là tag `v1.10.0` (mục 2.2).
 
 | Thành phần | Địa chỉ |
 |---|---|
@@ -87,6 +87,14 @@ extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng tr
 
 Thêm một trang mới: thêm mã trang vào `NAV`, `VLAB` và `navOk` trong `source.html`, thêm route trong `build.py` (xem các dòng có `"api"` và `"thu-chi"` làm mẫu), viết `vTenTrang()` và `bindTenTrang(A)` trong `core.js`.
 
+### 2.2 Bản đầy đủ (1.10.0) và bản tinh gọn (2.0)
+
+- Từ 2.0.0, `main` là **bản tinh gọn**: chỉ giữ mã các trang đang hiện. Các trang đã ẩn từ 24/12/2026 (Tổng quan, Mục tiêu, Đối soát việc, Thu chi, Công việc cũ, Kế hoạch, Lịch, Hỗ trợ, Báo cáo, Thống kê, Vùng trồng, Hồ sơ, Hợp đồng, Công ty và soạn báo cáo khách, Sales, Nhân sự, Liên hệ, Hướng dẫn cũ, FAQ) chỉ còn ở **bản đầy đủ**: tag `v1.10.0` (trang Releases của repo), commit `1ef04be`.
+- **Dữ liệu không bị xóa**: mọi bảng và mọi loại `docs` cũ vẫn trên Supabase. Bản tinh gọn chỉ đọc `people, daily, events, leaves, claims, away, zones, units` (hằng `COLS` trong `tools/core.js`). Edge Function, `sales.html`, `thuc-dia.html`, `bao-cao.html`, API, extension không đổi, nên vẫn dùng được dữ liệu cũ.
+- Dùng lại một tính năng cũ: lấy mã từ tag (`git show v1.10.0:tools/source.html`, `git show v1.10.0:tools/core.js`, `git show v1.10.0:tools/build.py`), chép phần cần dùng (hàm `vTenTrang`, `bindTenTrang`, dòng `R(...)` liên quan) vào bản hiện tại, thêm vào `NAV`, `navOk`, route trong `build.py`, thêm loại dữ liệu vào `COLS` nếu cần, chạy `bash tools/check.sh`.
+- Quay lại toàn bộ bản đầy đủ (khi thật cần): tạo nhánh từ `v1.10.0`, chép đè `index.html` và `tools/` của tag lên `main` qua PR. Dữ liệu vẫn còn nên mở ra thấy đủ như cũ.
+- Kiểm tra nhanh mọi trang bằng dữ liệu mẫu: `node tools/anh-huong-dan/thu-trang.js` (báo lỗi JavaScript, cuộn ngang ở 390px).
+
 ---
 
 ## 3. Máy chủ (Supabase)
@@ -114,9 +122,9 @@ Quyền ghi `docs`: owner, manager ghi mọi loại; staff ghi mọi loại tr�
 
 Quyền tính năng bật theo từng nhân sự (trong `docs` loại people): `canPlan` (kế hoạch tuần), `canLeave` (duyệt nghỉ phép), `canExpense` (ghi thu chi), `canRecon` (trang Đối soát việc; quản lý luôn có). Owner bật trong trang Tài khoản.
 
-Menu tinh gọn (từ 24/12/2026): mặc định chỉ hiện nhóm **FarmBase** (Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị) và nhóm **Quản trị** (owner). Mọi menu khác ẩn với mọi tài khoản, kể cả owner; owner bật lại ở ô "Menu hiển thị" trong trang Tài khoản. Ẩn menu không xóa dữ liệu, vào thẳng địa chỉ trang bị ẩn sẽ được chuyển về trang FarmBase đầu tiên. Danh sách trang được bật lưu ở bảng `sales_settings`, key `ui_menus` = `{on:[mã trang]}`. Logic ở cuối `tools/core.js` (`menuOff`, `navFix`, `vMenus`). Trang mới thêm vào nhóm Quản trị (`g-qt`) luôn hiện (vẫn theo quyền riêng của trang); thêm vào nhóm khác thì mặc định ẩn cho tới khi owner bật. Trang `sales.html` riêng cho cộng tác viên không bị ảnh hưởng.
+Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** (Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị) và nhóm **Quản trị** (Tài khoản, Nhật ký, API đối tác; chỉ owner). Các trang cũ đã bỏ khỏi mã, không còn ô bật/tắt menu; key `ui_menus` trong `sales_settings` không còn dùng. Vào địa chỉ trang không còn sẽ được chuyển về trang đầu tiên được phép. Danh sách trang ở `NAV` trong `tools/source.html`, quyền từng trang ở `navOk`. Thêm trang mới: thêm vào `NAV`, `navOk`, route trong `build.py`. Bản đầy đủ có mọi trang cũ: xem mục 2.2.
 
-Mục tiêu công ty (`#muc-tieu`, nhóm Tổng quan): chỉ owner và tài khoản **Quản lý** được owner cấp quyền (nút "Người được xem" trên trang, hoặc ô "Mục tiêu công ty" trong trang Tài khoản). Owner thêm, sửa, xóa mục tiêu (chỉ tiêu, kỳ, hạn, ưu tiên, trạng thái, giao cho quản lý nào); quản lý bấm "Ghi nhận, phân công" để ghi cách sắp xếp, rồi "+ Giao việc" tạo công việc gắn mục tiêu. Dữ liệu ở `app_secrets` khóa `goals:data`, danh sách người được xem ở `goals:access`, đọc ghi qua `POST /api/goals` (JWT, máy chủ kiểm tra quyền), nên nhân viên, chỉ xem và API đối tác không đọc được. Công việc chỉ lưu mã mục tiêu (`tasks.data.goal`), không lưu nội dung. Nhật ký chỉ ghi thao tác, không ghi nội dung mục tiêu.
+*(Chỉ có ở bản đầy đủ 1.10.0)* Mục tiêu công ty (`#muc-tieu`, nhóm Tổng quan): chỉ owner và tài khoản **Quản lý** được owner cấp quyền (nút "Người được xem" trên trang, hoặc ô "Mục tiêu công ty" trong trang Tài khoản). Owner thêm, sửa, xóa mục tiêu (chỉ tiêu, kỳ, hạn, ưu tiên, trạng thái, giao cho quản lý nào); quản lý bấm "Ghi nhận, phân công" để ghi cách sắp xếp, rồi "+ Giao việc" tạo công việc gắn mục tiêu. Dữ liệu ở `app_secrets` khóa `goals:data`, danh sách người được xem ở `goals:access`, đọc ghi qua `POST /api/goals` (JWT, máy chủ kiểm tra quyền), nên nhân viên, chỉ xem và API đối tác không đọc được. Công việc chỉ lưu mã mục tiêu (`tasks.data.goal`), không lưu nội dung. Nhật ký chỉ ghi thao tác, không ghi nội dung mục tiêu.
 
 ### Nhiều doanh nghiệp, superadmin
 
