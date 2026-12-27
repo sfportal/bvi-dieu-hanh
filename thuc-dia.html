@@ -210,7 +210,7 @@ async function record(o){
  const at=o.at||Date.now(), pos=o.pos===undefined?POS:o.pos;
  const item={cid:FW.cid(),at,kind:o.kind,task_id:o.task_id||null,place:o.place||null,note:o.note||null,result:o.result||null,
   place_id:o.place_id||null,visit:o.visit||null,next_step:o.next_step||null,next_on:o.next_on||null,
-  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,cus:o.cus||null,opp:o.opp||null,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}).filter(f=>!o.late||f!=="old_photo").concat(o.late?["late"]:[]),photos:[]};
+  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,cus:o.cus||null,opp:o.opp||null,day:!!o.day,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}).filter(f=>!o.late||f!=="old_photo").concat(o.late?["late"]:[]),photos:[]};
  item.blobs=[]; for(const f of (o.files||[])){ item.blobs.push(await stamp(f.file,pos,f.time||at)); if(o.prog) o.prog(item.blobs.length); }
  await IDB.put("q",item); QUEUE.push(item); if(item.opp&&CUS[item.cus]) try{ CUS[item.cus]=Object.assign({},CUS[item.cus],cusPatch(CUS[item.cus],item)); }catch(e){} paintSync(); sync(); return item;
 }
@@ -227,12 +227,15 @@ async function sync(){
     if(error&&!/exist|duplicate/i.test(error.message||"")&&String(error.statusCode)!=="409") bad=true; };
    for(let i=0;i<(it.blobs||[]).length&&!bad;i+=3) await Promise.all([i,i+1,i+2].filter(x=>x<it.blobs.length).map(up));
    if(bad) break;
+   if(it.day&&!it.task_id&&!await daySend(it)) break;
    const flags=it.flags.slice(); if(Date.now()-it.at>5*60e3&&!flags.includes("late")) flags.push("offline");
    const row={by:ME.id,client_id:it.cid,at:new Date(it.at).toISOString(),kind:it.kind,task_id:it.task_id,place:it.place,note:it.note,result:it.result,photos:paths,lat:it.lat,lng:it.lng,acc:it.acc,flags};
    if(DMS) Object.assign(row,{place_id:it.place_id||null,visit:it.visit||null,next_step:it.next_step||null,next_on:it.next_on||null});
    const {error}=await SB.from("fw_logs").upsert(row,{onConflict:"by,client_id",ignoreDuplicates:true});
    if(error) break;
    if(it.opp&&await cusSend(it)==="wait") break;
+   const tj=it.task_id&&it.result==="done"&&planTasks().concat(TASKS).find(t=>t.id===it.task_id); if(tj&&tj.job_id&&jobMine(tj.job_id)&&await jobDone(tj.job_id)==="wait") break;
+   if(it.kind==="end"&&canCus()&&await jobDone(await dayId("job",FW.vnDay(it.at)))==="wait") break;
    await IDB.del("q",it.cid); QUEUE=QUEUE.filter(x=>x.cid!==it.cid);
    if(it.task_id&&(it.result==="done"||it.result==="fail")){ const t=TASKS.find(t=>t.id===it.task_id); if(t) t.status=it.result==="done"?"done":"skip"; }
    LOGS.push(Object.assign({},row,{id:it.cid}));
@@ -318,7 +321,7 @@ async function start(){
  try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
  try{ QUEUE=(await IDB.all("q")).filter(Boolean); NPTS=await IDB.count("pts"); }catch(e){ QUEUE=[]; }
  LASTPT=LS.get("lastpt",null);
- await Promise.all([loadPeople(),loadPlaces(),loadGps(),loadToday(),EMBED?null:loadSales()]); navBar();
+ await Promise.all([loadPeople(),loadPlaces(),loadGps(),loadToday(),EMBED?null:loadSales()]); if(!EMBED&&canCus()) try{ await jobsMatch(); }catch(e){} navBar();
  const d=dayState(); if(d&&!d.end) startWatch();
  regSW(); route(); sync(); remind();
 }
@@ -335,7 +338,7 @@ async function loadToday(){
   SB.from("fw_logs").select("*").eq("by",ME.id).gte("at",a).lt("at",b).order("at").limit(500)]);
  const c0=LS.get("today",null); if((r1.error||r2.error)&&c0&&c0.u===ME.id&&c0.d===t&&(OFFSTART||!navigator.onLine)){ TASKS=c0.t; LOGS=c0.l; return true; }
  if(r1.error||r2.error){ $("#app").innerHTML='<div class="msg bad">Chưa tải được dữ liệu'+((r1.error||r2.error).code==="42P01"?" (chưa tạo bảng trên máy chủ)":"")+'. Kiểm tra mạng rồi tải lại trang.</div>'; return false; }
- TASKS=r1.data||[]; LOGS=r2.data||[]; LS.set("today",{u:ME.id,d:t,t:TASKS,l:LOGS});
+ TASKS=(r1.data||[]).filter(t=>t.note!==DAYNOTE); LOGS=r2.data||[]; LS.set("today",{u:ME.id,d:t,t:TASKS,l:LOGS});
  const d=dayState(); if(!d){ const s=LOGS.find(l=>l.kind==="start"), e=LOGS.slice().reverse().find(l=>l.kind==="end"); if(s) LS.set("day",{ymd:t,start:+new Date(s.at),end:e?+new Date(e.at):null}); }
  return true;
 }
@@ -394,6 +397,7 @@ function paintToday(){
 function taskBind(){
  $$("[data-ci]").forEach(b=>b.onclick=()=>{ const t=planTasks().find(x=>x.id===b.dataset.ci); if(t&&!TASKS.includes(t)) TASKS.push(t); openSheet({kind:"checkin",task:b.dataset.ci}); });
  $$("[data-nav]").forEach(b=>b.onclick=()=>{ const t=planTasks().find(x=>x.id===b.dataset.nav); if(t) goMap(t.lat+","+t.lng); });
+ $$("[data-jok]").forEach(b=>b.onclick=async()=>{ if(!b.dataset.ok){ b.dataset.ok=1; b.textContent="Bấm lần nữa"; return; } b.disabled=true; const r=await jobDone(b.dataset.jok); toast(r==="ok"?"Đã xong, Công việc đơn vị cập nhật theo":r==="wait"?"Đang mất mạng, thử lại sau":"Việc này trễ lâu, cần quản lý xác nhận"); repaint(); });
  $$("[data-jgo]").forEach(b=>b.onclick=()=>{ b.disabled=true; jobGo(b.dataset.jgo).finally(()=>b.disabled=false); });
 }
 function taskRow(t){
@@ -553,7 +557,7 @@ function openSheet(p){
    // quên bấm Bắt đầu ngày: check-in đầu tiên tự bắt đầu ngày
    if(me.kind==="checkin"&&!late&&!dayState()){ LS.set("day",{ymd:today(),start:Date.now(),end:null}); await record({kind:"start",pos:me.pos,at:Date.now()-1000}); startWatch(); }
    await record({kind:me.kind,task_id:me.task||null,place:place||(c?cusName(c):null),note,result:me.task?me.result||null:null,files:me.files,pos:me.pos,at:late?late.at:null,late:!!late,
-    place_id:me.place_id||null,visit:me.visit||null,next_step:me.nx&&!end?act||(c?"Liên hệ lại":null):null,next_on:me.nx&&!end?me.nx:null,cus:c?me.cus:null,opp,prog:n=>{ b.textContent="Đang lưu ảnh "+n+"/"+me.files.length; }}); }
+    place_id:me.place_id||null,visit:me.visit||null,next_step:me.nx&&!end?act||(c?"Liên hệ lại":null):null,next_on:me.nx&&!end?me.nx:null,cus:c?me.cus:null,opp,day:!c&&!me.task&&me.kind!=="end"&&canCus(),prog:n=>{ b.textContent="Đang lưu ảnh "+n+"/"+me.files.length; }}); }
   catch(e){ b.disabled=false; b.textContent="Lưu"; return err("Máy không lưu được. Thử lại."); }
   if(me.task&&(me.result==="done"||me.result==="fail")){ const t=T(); if(t) t.status=me.result==="done"?"done":"skip"; }
   if(me.kind==="end"){ const d=dayState()||{ymd:today(),start:Date.now()}; d.end=Date.now(); LS.set("day",d); stopWatch(); }
@@ -567,6 +571,7 @@ function openSheet(p){
 async function followUp(o){
  const pl=o.place_id?PLACES.find(x=>x.id===o.place_id):null;
  const row={title:o.title.slice(0,200),place:o.place||(pl&&pl.name)||null,lat:pl?pl.lat:o.pos?o.pos.lat:null,lng:pl?pl.lng:o.pos?o.pos.lng:null,radius_m:300,due:o.due,assignee:ME.id,need_photo:true,place_id:o.place_id||null,job_id:o.task&&o.task.job_id||null};
+ if(await jobLink([row])){ toast("Chưa thêm được việc nhắc ngày "+dmy(o.due)+". Thêm lại ở Kế hoạch."); return; }
  const {data,error}=await SB.from("fw_tasks").insert(row).select().single();
  if(error){ toast("Chưa thêm được việc nhắc ngày "+dmy(o.due)+". Thêm tay ở Thêm việc."); return; }
  if(data.due<=today()) TASKS.push(data); else PLAN.push(data); toast("Đã thêm việc nhắc ngày "+dmy(o.due));
@@ -583,7 +588,7 @@ function openTask(p){
   +'<div class="f"><label for="tLL">Tọa độ (dán link Google Maps hoặc "vĩ độ, kinh độ")</label><div class="row2"><input class="in" id="tLL" placeholder="12.71, 108.07" style="flex:1"><button type="button" class="btn sm" id="tHere">Chỗ tôi đứng</button></div><div class="sub" id="tLLm"></div></div>'
   +'<div class="row2"><div class="f" style="flex:1"><label for="tDue">Ngày làm</label><input class="in" id="tDue" type="date" value="'+(p.due||today())+'"></div>'
   +'<div class="f" style="flex:1"><label for="tRad">Vùng check-in</label><select class="in" id="tRad"><option value="150">150 m</option><option value="300" selected>300 m</option><option value="1000">1 km</option><option value="3000">3 km</option></select></div></div>'
-  +(DMS?'<div class="row2"><div class="f" style="flex:1"><label for="tSeq">Thứ tự trong tuyến</label><input class="in" id="tSeq" type="number" min="1" max="99" placeholder="Không xếp"></div><div class="f" style="flex:2;min-width:0"><label for="tJob">Gắn việc ở Công việc đơn vị</label><select class="in" id="tJob"><option value="">Không gắn</option></select></div></div>':'')
+  +(DMS?'<div class="row2"><div class="f" style="flex:1"><label for="tSeq">Thứ tự trong tuyến</label><input class="in" id="tSeq" type="number" min="1" max="99" placeholder="Không xếp"></div><div class="f" style="flex:2;min-width:0"><label for="tJob">Gắn việc ở Công việc đơn vị</label><select class="in" id="tJob"><option value="">Tạo việc mới</option></select></div></div>':'')
   +'<div class="f"><label for="tNote">Ghi chú, kết quả cần đạt</label><textarea class="in" id="tNote"></textarea></div>'
   +'<label class="row2" style="margin-bottom:10px"><input type="checkbox" id="tPh" checked style="width:20px;height:20px"> Bắt buộc có ảnh khi check-in</label>'
   +'<div id="tMsg"></div><button class="btn pri full" id="tSave">Lưu việc</button>';
@@ -594,7 +599,7 @@ function openTask(p){
  if($("#tPl")) $("#tPl").onchange=e=>{ const x=PLACES.find(q=>q.id===e.target.value); if(!x) return; $("#tPlace").value=x.name; $("#tLL").value=x.lat.toFixed(6)+", "+x.lng.toFixed(6); ll(); };
  const jobs=async()=>{ const sj=$("#tJob"); if(!sj) return; const who=isMgr()?$("#tWho").value:ME.id;
   const {data}=await SB.from("job_tasks").select("id,title,due_on").eq("assignee_id",who).in("status",["new","doing"]).is("parent_id",null).order("due_on",{nullsFirst:false}).limit(100);
-  sj.innerHTML='<option value="">Không gắn</option>'+(data||[]).map(j=>'<option value="'+esc(j.id)+'"'+(j.id===p.job?" selected":"")+'>'+esc(j.title)+(j.due_on?' · hạn '+dmy(j.due_on):'')+'</option>').join(""); };
+  sj.innerHTML='<option value="">Tạo việc mới</option>'+(data||[]).map(j=>'<option value="'+esc(j.id)+'"'+(j.id===p.job?" selected":"")+'>'+esc(j.title)+(j.due_on?' · hạn '+dmy(j.due_on):'')+'</option>').join(""); };
  jobs(); if($("#tWho")) $("#tWho").onchange=jobs;
  $("#tHere").onclick=async()=>{ $("#tLLm").textContent="Đang lấy vị trí…"; const v=await getPos(); if(v){ $("#tLL").value=v.lat.toFixed(6)+", "+v.lng.toFixed(6); ll(); } else $("#tLLm").textContent="Không lấy được vị trí."; };
  $("#tSave").onclick=async()=>{
@@ -604,6 +609,8 @@ function openTask(p){
    assignee:isMgr()?$("#tWho").value:ME.id,note:$("#tNote").value.trim()||null,need_photo:$("#tPh").checked};
   if(DMS) Object.assign(row,{place_id:$("#tPl")&&$("#tPl").value||null,seq:+$("#tSeq").value||null,job_id:$("#tJob").value||null});
   $("#tSave").disabled=true;
+  const jm=await jobLink([row]); if(jm){ $("#tSave").disabled=false; $("#tMsg").innerHTML='<div class="msg bad">Chưa lưu được: '+esc(jm)+'</div>'; return; }
+  if($("#tJob")&&row.job_id){ $("#tJob").innerHTML='<option value="'+esc(row.job_id)+'">'+esc(title)+'</option>'; } // lưu lỗi rồi bấm lại không tạo việc thứ hai
   const {data,error}=await SB.from("fw_tasks").insert(row).select().single();
   if(error){ $("#tSave").disabled=false; $("#tMsg").innerHTML='<div class="msg bad">Chưa lưu được: '+esc(error.message)+'</div>'; return; }
   if(data.assignee===ME.id&&data.due<=today()) TASKS.push(data);
@@ -674,6 +681,7 @@ function openRoute(p){
   const {data:ex}=await SB.from("fw_tasks").select("seq").eq("assignee",who).eq("due",due).not("seq","is",null).order("seq",{ascending:false}).limit(1);
   const base=(ex&&ex[0]&&+ex[0].seq)||0;
   const rows=pick.map((id,i)=>{ const x=PLACES.find(q=>q.id===id); return {title:"Ghé "+x.name,place:x.name,lat:x.lat,lng:x.lng,radius_m:300,due,assignee:who,need_photo:true,place_id:x.id,seq:base+i+1}; });
+  const jm=await jobLink(rows); if(jm){ $("#rSave").disabled=false; $("#rMsg").innerHTML='<div class="msg bad">Chưa lưu được: '+esc(jm)+'</div>'; return; }
   const {data,error}=await SB.from("fw_tasks").insert(rows).select();
   if(error){ $("#rSave").disabled=false; $("#rMsg").innerHTML='<div class="msg bad">Chưa lưu được: '+esc(error.message)+'</div>'; return; }
   (data||[]).forEach(t=>{ if(t.assignee===ME.id&&t.due<=today()) TASKS.push(t); });
@@ -699,7 +707,7 @@ async function dayData(ids,ymd){
  const extra=[...new Set(r2.data.map(l=>l.task_id).filter(id=>id&&!r1.data.some(t=>t.id===id)))];
  let more=[]; if(extra.length){ const r=await SB.from("fw_tasks").select("*").in("id",extra); more=r.data||[]; }
  const own=ids&&ids.length===1&&ids[0]===ME.id;
- return {tasks:r1.data.concat(more),logs:r2.data,track:isOwner()||own?r3.data:null};
+ return {tasks:r1.data.concat(more).filter(t=>t.note!==DAYNOTE),logs:r2.data,track:isOwner()||own?r3.data:null};
 }
 function summaryCard(x){
  return '<div class="card"><div class="stats" style="margin-top:0"><div><b>'+(x.start?FW.hm(x.start):"–")+'</b>Bắt đầu</div><div><b>'+(x.end?FW.hm(x.end):"–")+'</b>Kết thúc</div><div><b>'+x.checkins+'</b>Check-in</div><div><b>'+x.done+'/'+x.tasks+'</b>Việc xong</div></div>'

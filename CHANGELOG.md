@@ -7,6 +7,15 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.3.0 (28/12/2026)
+
+Đồng bộ thực địa với Công việc đơn vị và khách hàng.
+
+- **Kế hoạch đi thực địa** tạo thẳng việc ở Công việc đơn vị; việc quản lý giao, tuyến đã xếp, hẹn lần sau tại điểm cũng vậy. Dời ngày thì hạn ở Công việc đơn vị đổi theo; việc đã trễ lâu cần quản lý dời.
+- **Xong một nơi, xong cả hai**: việc tự lên kế hoạch check-in xong thì xong ở Công việc đơn vị và ngược lại. Việc người khác giao vẫn chờ quản lý xác nhận.
+- **Check-in không gắn khách hay việc nào** gom vào một việc "Đi thực địa ngày…" ở Công việc đơn vị, mỗi lần ghi là một báo cáo, tự xong khi kết thúc ngày.
+- **Sales**: lịch sử khách ghi rõ lần nào là check-in, bấm xem ảnh ngay tại thẻ khách.
+
 ## 2.2.0 (27/12/2026)
 
 Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm khách.
