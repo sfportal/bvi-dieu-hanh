@@ -500,7 +500,7 @@ const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
 // Trang Điều hành (dh-ui.js): tuần này, việc lớn, mã vùng trồng, sales
 function vDh(){ return canJobs()?'<div id="dhRoot"></div>':'<div class="empty">Tài khoản này chưa xem được trang Điều hành.</div>'; }
 function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,dhOpt()); }
-const dhOpt=()=>({ro:REAL?vaMsg():"",sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,goals:()=>RAW.goals,links:()=>RAW.goal_links,notes:()=>RAW.opp_notes,put,del,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)});
+const dhOpt=()=>({ro:REAL?vaMsg():"",sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,goals:()=>RAW.goals,links:()=>RAW.goal_links,notes:()=>RAW.opp_notes,put,del,people:()=>S.people,reps:()=>REPS,setReps:repSet,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)});
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng đơn vị (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
@@ -912,7 +912,13 @@ function bindFbUnits(A){
 let FW_VIEW=new Set();
 // xem mục Thực địa, sales: owner, và tài khoản owner cấp (máy chủ kiểm tra lại bằng fw_mgr())
 function canFw(){ return !!PROFILE&&(PROFILE.role==="owner"||FW_VIEW.has(PROFILE.id)); }
-async function menuLoad(){ try{ const {data}=await SB.from("sales_settings").select("key,value").eq("key","fw_view"); const v=(data||[])[0]?.value; FW_VIEW=new Set(Array.isArray(v?.users)?v.users:[]); }catch(_){ FW_VIEW=new Set(); } }
+async function menuLoad(){ try{ const {data}=await SB.from("sales_settings").select("key,value").in("key",["fw_view","reporters"]); const v=k=>{ const x=(data||[]).find(r=>r.key===k)?.value; return Array.isArray(x?.users)?x.users:[]; }; FW_VIEW=new Set(v("fw_view")); await repSet(v("reporters")); }catch(_){ FW_VIEW=new Set(); } }
+// ai phải báo cáo công việc (owner chọn ở Điều hành › Tuần này, sales_settings key "reporters" {users}); rỗng là mọi nhân sự
+let REPS=[], REPP=[];
+async function repSet(users){ REPS=users; REPP=[]; if(!users.length) return; if(PROFILE&&PROFILE.role==="staff"){ REPP=users.includes(PROFILE.id)?[PROFILE.person_id]:[]; return; }
+  const {data}=await SB.from("profiles").select("id,person_id").in("id",users); REPP=(data||[]).map(p=>p.person_id).filter(Boolean); }
+window.mustRep=id=>!REPS.length||REPS.includes(id); // theo tài khoản
+window.mustRepP=k=>!REPS.length||REPP.includes(k); // theo mã nhân sự
 function menuFirst(){ return NAV.flatMap(g=>g[3]).find(navOk)||null; }
 function navFix(){ if(!PROFILE) return; const v=ui.view;
   if(v!=="menu-trong"&&navOk(v)) return;

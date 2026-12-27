@@ -107,11 +107,14 @@ async function run(now = new Date()) {
     const rules: Rule[] = (row.value?.rules || []).filter((r: Rule) => r && r.on !== false && r.id);
     if (!rules.length) continue;
     const { data: prof } = await db.from("profiles").select("id,name,person_id,role,org_id").eq("org_id", row.org_id).eq("active", true).in("role", ["owner", "manager", "staff", "ctv"]);
+    // ai phải báo cáo (owner chọn ở Điều hành › Tuần này); rỗng là mọi nhân sự
+    const { data: rp } = await db.from("sales_settings").select("value").eq("org_id", row.org_id).eq("key", "reporters").maybeSingle();
+    const reps: string[] = Array.isArray(rp?.value?.users) ? rp.value.users : [];
     for (const r of rules) {
       if (r.days?.length && !r.days.includes(dow)) continue;
       const hit = (r.times || []).find((t) => { const [h, mi] = String(t).split(":").map(Number); const x = h * 60 + (mi || 0); return x >= s0 && x < s0 + 15; });
       if (!hit) continue;
-      const who = (prof || []).filter((p: any) => r.users?.length ? r.users.includes(p.id) : p.role !== "owner");
+      const who = (prof || []).filter((p: any) => r.users?.length ? r.users.includes(p.id) : p.role !== "owner" && (r.kind !== "report" || !reps.length || reps.includes(p.id)));
       for (const p of who) {
         const msg = await build(r, p, td);
         if (!msg) continue;

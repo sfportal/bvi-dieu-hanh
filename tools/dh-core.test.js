@@ -18,7 +18,7 @@ const d = { today: "2026-12-27", tasks: T, units: U, claims: C, pidOf: p => ({ p
 const W = D.week("2026-12-21", d);
 eq(W.h["2026-12-25"][0].sub, ["con"]); eq(W.h["2026-12-25"][0].late, true); eq(W.h["2026-12-23"].map(x => x.k), ["up"]); eq(W.h["2026-12-26"].map(x => x.k).sort(), ["late", "up"]);
 eq(W.t["2026-12-21"].length, 1, "xong 1h sáng thứ Hai giờ Việt Nam thuộc tuần này"); eq(W.t["2026-12-27"][0].k, "auto"); eq(W.t["2026-12-26"][0].k, "lead");
-eq(D.people(["h", "t"], "2026-12-21", d), [{ id: "h", up: 2, done: 1, on: 0, due: 1, days: 4, late: 2 }, { id: "t", up: 0, done: 1, on: 0, due: 0, days: 2, late: 0 }]);
+eq(D.people(["h", "t"], "2026-12-21", d), [{ id: "h", up: 2, rep: 1, done: 1, on: 0, due: 1, days: 4, late: 2 }, { id: "t", up: 0, rep: 0, done: 1, on: 0, due: 0, days: 2, late: 0 }]);
 eq(D.week("2026-12-28", d).h["2026-12-30"][0].t, "Đồi Mẫu: gặp xã");
 const o = { today: "2026-12-27", at: "x", by: "h", nextOn: "2027-01-05", note: "gọi 0900000000" };
 const r = D.oppApply({}, "quote", o); eq([r.stage, r.nextOn, r.hist[0].n], [2, "2027-01-05", "gọi (số đã che)"]);

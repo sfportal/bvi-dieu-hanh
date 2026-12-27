@@ -21,6 +21,7 @@ Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm 
 - **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; một form cho cả kết quả và lịch hẹn; số điện thoại nằm trong tên khách hiện thành nút Gọi cho người giữ khách và quản lý; ghi số tiền đã thu, thu nhiều lần.
 - Bỏ mục **Ghi việc** ở trang Điều hành: ghi kết quả ngay tại mã, tại khách hoặc ở Công việc đơn vị.
 - Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
+- **Ai phải báo cáo**: owner chọn ở Điều hành › Tuần này. Chỉ người được chọn bị nhắc khi chưa báo cáo và hiện trong bảng tuần, bảng Từng người của Thực địa, đầu bảng Theo người. Bảng tuần có thêm cột Báo cáo ngày; bấm vào tên để xem từng kết quả và việc đang trễ.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
 - Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.

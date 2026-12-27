@@ -729,16 +729,18 @@ function openRule(i){
 }
 
 // ---------- Giám sát (owner, quản lý) ----------
+// ai phải báo cáo (owner chọn ở Điều hành › Tuần này); rỗng là mọi nhân viên
+async function loadReps(){ try{ const {data}=await SB.from("sales_settings").select("value").eq("key","reporters").maybeSingle(); return Array.isArray(data&&data.value&&data.value.users)?data.value.users:[]; }catch(e){ return []; } }
 async function vMonitor(ymd){
  LS.set("mday",ymd);
  $("#app").innerHTML='<div class="bar"><input class="in" type="date" id="mDay" value="'+ymd+'"><button class="btn pri" id="mAssign">＋ Giao việc</button>'+(DMS?'<button class="btn" id="mRoute">Xếp tuyến</button>':'')+(isOwner()?'<a class="btn" href="#cai-dat">⚙ Nhắc việc, GPS</a>':'')+'</div><div id="mBody" class="sub">Đang tải…</div>';
  $("#mDay").onchange=e=>vMonitor(e.target.value);
  $("#mAssign").onclick=()=>openTask({due:ymd,after:()=>vMonitor(ymd)});
  if($("#mRoute")) $("#mRoute").onclick=()=>openRoute({due:ymd,after:()=>vMonitor(ymd)});
- const r=await dayData(null,ymd); if(!r) return;
+ const [r,reps]=await Promise.all([dayData(null,ymd),loadReps()]); if(!r) return;
  const ids=new Set(Object.keys(PEOPLE)); r.tasks.forEach(t=>ids.add(t.assignee)); r.logs.forEach(l=>ids.add(l.by));
  const rows=[...ids].map(id=>{ const tr=r.track?r.track.filter(p=>p.by===id):null, x=FW.review(r.tasks.filter(t=>t.assignee===id),r.logs.filter(l=>l.by===id),tr&&(tr.length||gpsNeed(id))?tr:null); return {id,name:PEOPLE[id]?PEOPLE[id].name:"Người khác",x}; })
-  .filter(o=>o.x.tasks||o.x.checkins||o.x.start||o.x.notes||(PEOPLE[o.id]&&["staff","ctv"].includes(PEOPLE[o.id].role)))
+  .filter(o=>o.x.tasks||o.x.checkins||o.x.start||o.x.notes||(PEOPLE[o.id]&&(reps.length?reps.includes(o.id):["staff","ctv"].includes(PEOPLE[o.id].role))))
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
  let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+r.tasks.length+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';

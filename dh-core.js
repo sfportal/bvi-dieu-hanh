@@ -146,7 +146,7 @@
       const mine = (d.claims || []).filter(c => oppOpen(c, d.today) && d.pidOf(c.person) === id), un = (d.units || []).filter(u => u.owner === id && !u.job && u.s < 6); // u.job: ngày lấy từ việc đang mở, đã đếm ở việc
       const days = new Set((d.daily || []).filter(x => x.pid === id && inW(x.date)).map(x => x.date)); let up = 0;
       Object.entries(W[id] || {}).forEach(([day, L]) => L.forEach(x => { if (x.k === "up") up++; if (!["plan", "late", "auto"].includes(x.k)) days.add(day); }));
-      return { id, up, done: dn.length, on: wd.filter(t => vnDay(t.done_at) <= t.due_on).length, due: wd.length, days: days.size,
+      return { id, up, rep: new Set((d.daily || []).filter(x => x.pid === id && inW(x.date)).map(x => x.date)).size, done: dn.length, on: wd.filter(t => vnDay(t.done_at) <= t.due_on).length, due: wd.length, days: days.size,
         late: m.filter(t => live(t) && t.due_on && t.due_on < d.today).length + un.filter(u => u.next && u.next < d.today).length + mine.filter(c => c.nextOn && c.nextOn < d.today).length };
     });
   }
