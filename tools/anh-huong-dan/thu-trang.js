@@ -3,7 +3,7 @@
 const L = require("./lib");
 const path = require("path");
 const OUT = process.argv[2] || "";
-const PAGES = ["vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-dia", "su-kien", "hd-don-vi", "tai-khoan", "nhat-ky", "api", "tong-quan", "cong-viec", "nhu-cau"];
+const PAGES = ["dieu-hanh", "vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-dia", "su-kien", "hd-don-vi", "tai-khoan", "nhat-ky", "api", "tong-quan", "cong-viec", "nhu-cau"];
 (async () => {
   const srv = await L.serve(); const br = await L.chromium.launch(); let bad = 0;
   for (const as of ["own", "dung", "an"]) for (const mobile of [true, false]) for (const hash of PAGES) {

@@ -37,19 +37,27 @@ type Rule = { id: string; on?: boolean; name?: string; kind: string; times?: str
 async function build(rule: Rule, p: any, td: string): Promise<{ title: string; body: string; url: string } | null> {
   const pre = String(rule.text || "").trim();
   if (rule.kind === "tasks") {
-    const [{ data: jt }, { data: ft }] = await Promise.all([
+    const [{ data: jt }, { data: ft }, { data: mv }, { data: cl }] = await Promise.all([
       db.from("job_tasks").select("title,due_on,status").eq("assignee_id", p.id).is("parent_id", null).in("status", ["new", "doing"]),
       db.from("fw_tasks").select("title,due").eq("assignee", p.id).eq("status", "open").lte("due", td),
+      // hẹn ở trang Điều hành: mã vùng trồng mình phụ trách, khách mình đang giữ
+      db.from("mvt_state").select("unit_name,next_on,next_act").eq("org_id", p.org_id || "bvi").eq("owner_id", p.id).lt("stage", 6).lte("next_on", td),
+      p.person_id ? db.from("docs").select("data").eq("org_id", p.org_id || "bvi").eq("col", "claims").eq("data->>person", p.person_id) : Promise.resolve({ data: [] }),
     ]);
+    const H = [
+      ...(mv || []).map((x: any) => ({ t: String(x.unit_name || "").replace(/^vùng\s+(trồng\s+)?(sầu riêng\s+)?/i, "") + (x.next_act ? ": " + x.next_act : ""), d: x.next_on })),
+      ...(cl || []).map((x: any) => x.data || {}).filter((c: any) => c.nextOn && c.nextOn <= td && !c.lost && (c.stage || 0) < 4)
+        .map((c: any) => ({ t: String(c.name || "").replace(/\d(?:[\s.-]?\d){8,}/g, "***") + (c.nextAct ? ": " + c.nextAct : ""), d: c.nextOn })),
+    ].sort((a, b) => a.d.localeCompare(b.d));
     const L = (jt || []).filter((t: any) => (t.due_on && t.due_on <= td) || t.status === "doing");
-    const over = L.filter((t: any) => t.due_on && t.due_on < td).length;
-    const n = L.length + (ft || []).length;
+    const over = L.filter((t: any) => t.due_on && t.due_on < td).length + H.filter((x) => x.d < td).length;
+    const n = H.length + L.length + (ft || []).length;
     if (!n && !pre) return null;
-    const names = [...L.sort((a: any, b: any) => String(a.due_on || "9").localeCompare(String(b.due_on || "9"))).map((t: any) => short(t.title) + (t.due_on && t.due_on < td ? " (hạn " + dm(t.due_on) + ")" : "")), ...(ft || []).map((t: any) => short(t.title) + " (thực địa)")];
+    const names = [...H.map((x) => short(x.t) + (x.d < td ? " (hẹn " + dm(x.d) + ")" : "")), ...L.sort((a: any, b: any) => String(a.due_on || "9").localeCompare(String(b.due_on || "9"))).map((t: any) => short(t.title) + (t.due_on && t.due_on < td ? " (hạn " + dm(t.due_on) + ")" : "")), ...(ft || []).map((t: any) => short(t.title) + " (thực địa)")];
     return {
       title: rule.name || (n ? "Hôm nay bạn có " + n + " việc" + (over ? ", " + over + " quá hạn" : "") : "Nhắc việc hôm nay"),
       body: [pre, names.slice(0, 4).join("; ") + (names.length > 4 ? "; …" : "")].filter(Boolean).join("\n"),
-      url: SITE + "#viec-fb",
+      url: SITE + (H.length ? "#dieu-hanh" : "#viec-fb"),
     };
   }
   if (rule.kind === "report") {

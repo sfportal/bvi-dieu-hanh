@@ -1,6 +1,6 @@
 # BVI Điều hành
 
-Ứng dụng quản lý nội bộ của Công ty CP BVI. Bản 2.0 (tinh gọn) gồm: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị, và phần quản trị (tài khoản, nhật ký, API đối tác). Bản đầy đủ có thêm công việc cũ, lịch, hồ sơ, hợp đồng, nhân sự, thu chi, sales, báo cáo khách… là tag `v1.10.0` (mục 2.2).
+Ứng dụng quản lý nội bộ của Công ty CP BVI. Bản 2 (tinh gọn) gồm: Điều hành, Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị, và phần quản trị (tài khoản, nhật ký, API đối tác). Bản đầy đủ có thêm công việc cũ, lịch, hồ sơ, hợp đồng, nhân sự, thu chi, sales, báo cáo khách… là tag `v1.10.0` (mục 2.2).
 
 | Thành phần | Địa chỉ |
 |---|---|
@@ -125,6 +125,14 @@ Quyền tính năng bật theo từng nhân sự (trong `docs` loại people): `
 Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** (Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị) và nhóm **Quản trị** (Tài khoản, Nhật ký, API đối tác; chỉ owner). Các trang cũ đã bỏ khỏi mã, không còn ô bật/tắt menu; key `ui_menus` trong `sales_settings` không còn dùng. Vào địa chỉ trang không còn sẽ được chuyển về trang đầu tiên được phép. Danh sách trang ở `NAV` trong `tools/source.html`, quyền từng trang ở `navOk`. Thêm trang mới: thêm vào `NAV`, `navOk`, route trong `build.py`. Bản đầy đủ có mọi trang cũ: xem mục 2.2.
 
 *(Chỉ có ở bản đầy đủ 1.10.0)* Mục tiêu công ty (`#muc-tieu`, nhóm Tổng quan): chỉ owner và tài khoản **Quản lý** được owner cấp quyền (nút "Người được xem" trên trang, hoặc ô "Mục tiêu công ty" trong trang Tài khoản). Owner thêm, sửa, xóa mục tiêu (chỉ tiêu, kỳ, hạn, ưu tiên, trạng thái, giao cho quản lý nào); quản lý bấm "Ghi nhận, phân công" để ghi cách sắp xếp, rồi "+ Giao việc" tạo công việc gắn mục tiêu. Dữ liệu ở `app_secrets` khóa `goals:data`, danh sách người được xem ở `goals:access`, đọc ghi qua `POST /api/goals` (JWT, máy chủ kiểm tra quyền), nên nhân viên, chỉ xem và API đối tác không đọc được. Công việc chỉ lưu mã mục tiêu (`tasks.data.goal`), không lưu nội dung. Nhật ký chỉ ghi thao tác, không ghi nội dung mục tiêu.
+
+### Trang Điều hành (`#dieu-hanh`, từ 2.1.0)
+
+Giao diện `dh-ui.js`, logic `dh-core.js` (kiểm thử `tools/dh-core.test.js`), SQL `supabase/tien-do-ma.sql`.
+
+- `mvt_state`: tình trạng hiện tại mỗi vùng FarmBase (`stage` 0 Thu giấy tờ, 1 Dân ký, 2 Xuất nộp, 3 Chờ xã, 4 Chờ mã nội địa, 5 Chờ mã Trung Quốc, 6 Đã có mã; người phụ trách, ngày và việc kế tiếp, vướng). Trình duyệt không ghi trực tiếp. `mvt_logs`: mỗi lần ghi (`report`, mọi nhân sự, lên tối đa một bước, bắt buộc có ngày kế tiếp) hoặc quản lý sửa (`edit`); trigger `mvt_logs_bi` cập nhật `mvt_state`. `mvt_undo(id)`: tự hoàn tác trong 10 phút. Mã trên FarmBase thắng `stage` (đuôi `CHN` là đã có mã).
+- Cơ hội bán hàng dùng `docs` col `claims`, thêm `stage`, `nextOn`, `nextAct`, `value` (triệu đồng), `src`, `lost`, `hist`.
+- Số ngày dự báo mỗi bước: `sales_settings` key `mvt_days` (`{d:[[nhanh,chậm],…]}`), owner sửa trên trang.
 
 ### Nhiều doanh nghiệp, superadmin
 

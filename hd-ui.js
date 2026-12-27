@@ -28,10 +28,15 @@ const DAY=[
 ];
 // các trang trong menu Đơn vị
 const PAGES=[
+ {v:"dieu-hanh",t:"Điều hành",who:"Mọi nhân sự",d:"Ghi việc bằng vài lần chạm, xem mã vùng trồng đến bước nào, khách nào cần liên hệ, tuần này ai xong gì.",steps:[
+   ["Ghi việc ngay khi xong","Mở <b>Điều hành › Ghi việc</b>. Chọn mã hoặc khách, kết quả, vướng ở đâu, lần tới khi nào rồi bấm <b>Gửi</b>. Bấm nhầm thì bấm <b>Hoàn tác</b> ngay.",null,""],
+   ["Luôn có ngày cho bước kế tiếp","Chưa hẹn được thì chọn <b>Chưa hẹn được</b>, hệ thống đặt ngày hỏi lại sau 7 ngày.",null,""],
+   ["Xem mã đang ở bước nào","Mục <b>Mã vùng trồng</b>: bấm một ô để lọc, bấm một mã để xem lịch sử, ngày dự kiến có mã nội địa.",null,""],
+   ["Theo khách","Mục <b>Sales</b>: mỗi khách có bước kế tiếp và ngày hẹn. Bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp.",null,""]]},
  {v:"viec-fb",t:"Công việc đơn vị",who:"Mọi nhân sự",d:"Nhận việc, giao việc, báo cáo tiến độ và báo cáo nhanh cuối ngày.",steps:[
    ["Chọn danh sách việc","<b>Tất cả</b>: việc cả nhóm. <b>Việc của tôi</b>: việc giao cho bạn. <b>Tôi giao</b>: việc bạn giao người khác. <b>Tôi hỗ trợ</b>: việc bạn cần nắm xong chưa.","cv-tab","Các nút lọc việc"],
    ["Xem khối Hôm nay","Số việc hạn hôm nay, việc quá hạn, ai đang ở thực địa, ai đã báo cáo. Bấm vào việc để mở.","cv-hom-nay","Khối Hôm nay"],
-   ["Hiểu màu của việc","<b>Xanh</b>: còn hạn. <b>Vàng</b>: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. <b>Đỏ</b>: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ. <b>Chờ</b>: chưa xác nhận, sau 2 ngày tự hủy.","cv-mau","Việc trễ hạn hiện đỏ, vàng"],
+   ["Hiểu màu của việc","<b>Xanh</b>: còn hạn. <b>Vàng</b>: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. <b>Đỏ</b>: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ. <b>Chờ</b>: chưa xác nhận nhận việc.","cv-mau","Việc trễ hạn hiện đỏ, vàng"],
    ["Xem theo ngày, tick nhanh","Bấm <b>Danh sách theo ngày</b> để xem việc xếp theo hạn. Tick vào ô để đánh dấu xong.","cv-danh-sach","Danh sách theo ngày"]]},
  {v:"vung-fb",t:"Vùng đơn vị",who:"Mọi nhân sự",d:"Vùng trồng còn thiếu hồ sơ gì, ai thiếu, lô nào thiếu, bước tiếp theo của từng vùng.",steps:[
    ["Xem nhanh bằng ô số","Mỗi ô đỏ là số vùng còn thiếu một mục. Bấm vào ô để chỉ hiện các vùng thiếu mục đó, bấm lần nữa để bỏ lọc.","vu-o-so","Các ô số và bộ lọc"],
@@ -75,6 +80,11 @@ const TASKS=[
 ];
 // hướng dẫn nhanh trên trang: s = chỗ cần chỉ (nhiều lựa chọn cách nhau bằng ||, "#khung >>> chọn" là trong khung nhúng), up = lấy khung cha
 const TOURS={
+ "dieu-hanh":[
+  {s:"#dhRoot [data-tab=ghi]",t:"Ghi việc",d:"Xong việc thì ghi ngay: chọn mã hoặc khách, kết quả, vướng gì, lần tới khi nào. Không cần gõ."},
+  {s:"#dhRoot [data-tab=mvt]",t:"Mã vùng trồng",d:"Mỗi mã đang ở bước nào, chờ ai, ngày hẹn kế tiếp, dự kiến khi nào có mã."},
+  {s:"#dhRoot [data-tab=sales]",t:"Sales",d:"Khách đang theo, bước kế tiếp và ngày hẹn."},
+  {s:"#dhRoot [data-tab=tuan]",t:"Tuần này",d:"Ai xong gì, ngày nào. Bấm Tuần trước, Tuần sau để xem các tuần khác."}],
  "viec-fb":[
   {s:"#vjRoot .vnav",t:"Chọn danh sách việc",d:"Tất cả: việc cả nhóm. Việc của tôi: việc giao cho bạn. Tôi giao: việc bạn giao. Tôi hỗ trợ: việc bạn cần nắm."},
   {s:"#vjRoot [data-new]",t:"Thêm việc",d:"Ai cũng giao việc được, cho mình hoặc người khác. Ghi rõ hạn và kết quả cần đạt."},
@@ -111,7 +121,7 @@ const TOURS={
   {s:"[data-cef]",up:1,t:"Lọc",d:"Sắp tới, Đã qua, Thiếu báo cáo (sự kiện đã qua mà chưa có báo cáo)."},
   {s:"button.ev",t:"Mở sự kiện",d:"Bấm để làm checklist, chia người làm, ghi báo cáo và tải ảnh sau sự kiện."}]
 };
-const DV=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
+const DV=["dieu-hanh","vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
 const pageOf=v=>PAGES.find(p=>p.v===v);
 const lab=v=>(pageOf(v)||{}).t||"";
 

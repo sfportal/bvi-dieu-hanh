@@ -18,15 +18,12 @@ const dtm=iso=>{ if(!iso) return ""; const d=new Date(new Date(iso).getTime()+7*
 
 async function loadAll(){
  const p=await SB.rpc("job_people");
- if(!p.error) await expire();
  if(p.error){ NOTABLE=true; MAIN.innerHTML='<div class="msg warn">'+esc(errText(p.error))+(ME.role==="owner"?' Làm theo <a href="huong-dan/chay-sql.html#cong-viec" target="_blank" rel="noopener"><b>hướng dẫn chạy SQL</b></a> (khoảng 1 phút).':' Báo owner chạy file cập nhật công việc trong Supabase.')+'</div>'; return false; }
  PEOPLE=(p.data||[]).sort((a,b)=>String(a.name).localeCompare(String(b.name),"vi")); PMAP={}; PEOPLE.forEach(x=>PMAP[x.id]=x);
  MGR=!!(PMAP[ME.id]&&PMAP[ME.id].mgr);
  const all=[]; for(let from=0;;from+=1000){ const {data,error}=await SB.from("job_tasks").select("*").order("created_at").range(from,from+999); if(error){ MAIN.innerHTML='<div class="msg bad">'+esc(errText(error))+'</div>'; return false; } all.push(...data); if(data.length<1000) break; }
  TASKS=all; return true;
 }
-let EXPIRED=0;
-async function expire(){ if(Date.now()-EXPIRED<6e5) return 0; EXPIRED=Date.now(); try{ const r=await SB.rpc("job_expire"); return r.error?0:(r.data||0); }catch(e){ return 0; } }
 async function refresh(){ await loadAll(); route(); }
 async function loadFb(){
  if(FBUNITS) return FBUNITS;
@@ -342,7 +339,7 @@ function timeline(items,late,nod,td){
  ks.forEach(k=>{ h+=sec((k===td?'Hôm nay · ':k===tm?'Ngày mai · ':'')+WD[new Date(k+"T00:00:00Z").getUTCDay()]+' '+dm(k)+(k.slice(0,4)!==td.slice(0,4)?'/'+k.slice(0,4):''),by[k],k===td?{b:"var(--brand)"}:null); });
  if(nod.length) h+=sec("Chưa có ngày",nod);
  const done=items.filter(o=>!open(o)&&(o.t?o.t.status==="done"&&String(o.t.done_at||"").slice(0,10)>=cut:(o.d||"")>=cut)).sort((a,b)=>String(b.t?b.t.done_at:b.d).localeCompare(String(a.t?a.t.done_at:a.d)));
- if(done.length) h+='<details class="card" style="padding:8px 10px;margin-top:8px"><summary style="cursor:pointer;font-weight:600">Đã xong 30 ngày qua ('+done.length+')</summary>'+done.map(o=>calItem(o,true)).join("")+'</details>';
+ if(done.length) h+='<details class="card" style="padding:8px 10px;margin-top:8px"><summary style="cursor:pointer;font-weight:600">Đã xong 30 ngày qua ('+done.length+')</summary><div class="sub">Xem ai xong gì theo từng ngày, từng tuần ở trang <a href="#dieu-hanh"><b>Điều hành</b></a>.</div>'+done.map(o=>calItem(o,true)).join("")+'</details>';
  return h||'<div class="card sub" style="margin-top:8px">Chưa có việc nào.</div>';
 }
 // bước tiếp theo Vùng đơn vị: sửa, tích xong ngay trên trang này (lưu vào ghi chú vùng như trang Vùng đơn vị)
@@ -413,7 +410,7 @@ async function openEd(t,pre){
   +(ed&&t.status==="new"&&(isA||MGR)&&!lk?'<div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="eConf">'+(isA?'Chuyển sang đang làm':'Chuyển đang làm thay người làm')+'</button><span class="sub">Cần hạn ở trên. '+esc(st.why)+'.</span></div>':'')
   +(ed&&JC.isOpen(t)&&canEd?'<div style="margin-top:10px"><label class="sub" for="eP">Báo cáo tiến độ (4 ngày chưa báo cáo là cảnh báo vàng)</label><div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="eP" maxlength="4000" placeholder="Đã làm gì, vướng gì" style="'+IN+'"><button class="btn" type="button" id="ePS">Gửi</button></div><div class="sub" style="font-size:12px">Báo cáo gần nhất: '+(t.last_report_at?dtm(t.last_report_at):'chưa có')+'</div></div>':'')
   +(ed&&JC.isOpen(t)&&!t.parent_id?'<div id="eFw" style="margin-top:10px"></div>':'')
-  +'<div class="sub" style="font-size:12px;margin-top:10px">Chờ quá 2 ngày chưa chuyển sang đang làm thì tự hủy, hủy nhiều bị cảnh báo KPI. Quá hạn 1 đến 4 ngày: vàng. Quá hạn hơn 4 ngày: đỏ, tính là trễ việc. Không ghi số CCCD, số điện thoại nông hộ.</div>'
+  +'<div class="sub" style="font-size:12px;margin-top:10px">Việc chờ quá 2 ngày chưa nhận làm hiện "Chờ lâu", không tự hủy. Quá hạn 1 đến 4 ngày: vàng. Quá hạn hơn 4 ngày: đỏ, tính là trễ việc. Không ghi số CCCD, số điện thoại nông hộ.</div>'
   +'<div class="row" style="gap:6px;margin-top:8px">'+(!ro?'<button class="btn pri" type="button" id="eSave">Lưu</button>':'')+(ed?'<button class="btn" type="button" id="eMore">Chi tiết, nhật ký</button>':'')
   +(ed&&(MGR||(isC&&!t.confirmed_at&&!t.late))?'<button class="btn" type="button" id="eDel" style="color:var(--bad)">Xóa</button>':'')+'<span class="sub" id="eM"></span></div></div>';
  drawer(h);
@@ -482,7 +479,7 @@ async function openEd(t,pre){
 function drawPeople(){
  const S=JC.stats(canSeeAll()?TASKS:TASKS.filter(t=>t.assignee_id===ME.id),now()), ppl=canSeeAll()?PEOPLE:PEOPLE.filter(p=>p.id===ME.id);
  const own=ME.role==="owner";
- let h='<h1>Theo người</h1><div class="sub" style="margin:0 2px 8px">Trễ việc gồm việc đang đỏ và việc xong sau khi đã chuyển đỏ. Hủy gồm cả việc chờ quá 2 ngày tự hủy, từ '+JC.CANCEL_WARN+' việc trong 30 ngày là cảnh báo KPI. Chỉ tính việc lớn.</div><div class="tw"><table class="tbl"><thead><tr><th>Người</th><th>Đang mở</th><th>Cảnh báo</th><th>Đỏ</th><th>Xong đúng hạn</th><th>Trễ việc</th><th>Tỉ lệ đúng hạn</th><th>Hủy (30 ngày)</th>'+(own?'<th>Giao việc, duyệt việc trễ</th>':'')+'</tr></thead><tbody>'
+ let h='<h1>Theo người</h1><div class="sub" style="margin:0 2px 8px">Trễ việc gồm việc đang đỏ và việc xong sau khi đã chuyển đỏ. Hủy gồm cả việc tự hủy trước đây, từ '+JC.CANCEL_WARN+' việc trong 30 ngày là cảnh báo KPI. Chỉ tính việc lớn.</div><div class="tw"><table class="tbl"><thead><tr><th>Người</th><th>Đang mở</th><th>Cảnh báo</th><th>Đỏ</th><th>Xong đúng hạn</th><th>Trễ việc</th><th>Tỉ lệ đúng hạn</th><th>Hủy (30 ngày)</th>'+(own?'<th>Giao việc, duyệt việc trễ</th>':'')+'</tr></thead><tbody>'
   +ppl.map(p=>{ const s=S[p.id]||{open:0,yellow:0,red:0,done:0,ontime:0,late:0,cancel:0}, tot=s.ontime+s.late;
    return '<tr><td><b>'+esc(p.name)+'</b>'+(p.mgr?' <span class="pill">quản lý việc</span>':'')+'</td><td>'+s.open+'</td><td'+(s.yellow?' style="color:var(--warn);font-weight:600"':'')+'>'+s.yellow+'</td><td'+(s.red?' style="color:var(--bad);font-weight:600"':'')+'>'+s.red+'</td><td>'+s.ontime+'</td><td>'+s.late+'</td><td>'+(tot?Math.round(s.ontime*100/tot)+'%':'–')+'</td><td'+(s.cancel>=JC.CANCEL_WARN?' style="color:var(--bad);font-weight:600" title="Hủy nhiều, cảnh báo KPI"':'')+'>'+s.cancel+(s.cancel>=JC.CANCEL_WARN?' ⚠':'')+'</td>'
     +(own?'<td>'+(p.role==="owner"?'<span class="sub">Owner</span>':'<label class="row" style="gap:6px"><input type="checkbox" data-perm="'+p.id+'"'+(p.mgr?' checked':'')+'> Được cấp</label>')+'</td>':'')+'</tr>'; }).join("")+'</tbody></table></div>'

@@ -91,7 +91,7 @@ async function boot(){
   if(!window.supabase){ $("#app").innerHTML='<div class="alert bad">Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.</div>'; return; }
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   if(window.HT) HT.init({url:SB_URL,key:SB_KEY,sb:SB}); // nhật ký lỗi giao diện (he-thong.js)
-  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); showLogin(); } });
+  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); if(window.DhUI) DhUI.reset(); showLogin(); } });
   startSession();
 }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
@@ -458,6 +458,9 @@ const FB_DP=[["fNoId","Nông hộ thiếu số CCCD","NH: số CCCD"],["fNoImg",
 // mở một việc trong tab Công việc đơn vị (từ chi tiết vùng, lịch vùng)
 window.vjOpen=p=>{ if(!window.JobsUI) return; JobsUI.pending=p; if(typeof closeDrawer==="function") closeDrawer(); if(location.hash==="#viec-fb"){ JobsUI.pending=""; JobsUI.go(p); } else location.hash="#viec-fb"; };
 const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
+// Trang Điều hành (dh-ui.js): tuần này, mã vùng trồng, sales, ghi việc
+function vDh(){ return canJobs()?'<div id="dhRoot"></div>':'<div class="empty">Tài khoản này chưa xem được trang Điều hành.</div>'; }
+function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)}); }
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng đơn vị (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }

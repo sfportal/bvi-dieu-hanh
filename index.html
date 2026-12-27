@@ -268,17 +268,19 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="2.0.0";</script>
+<script>window.APP_VER="2.1.0";</script>
 <script src="he-thong.js?v=291dad8f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="sales-core.js?v=89950b8d"></script>
-<script src="jobs-core.js?v=3cc8c6a5"></script>
-<script src="jobs-ui.js?v=cdcc8ab6"></script>
+<script src="jobs-core.js?v=2a2de83e"></script>
+<script src="jobs-ui.js?v=102a71d2"></script>
 <script src="kpi-core.js?v=7cf4f3df"></script>
 <script src="kq-ui.js?v=7b9e5d31"></script>
 <script src="org-ui.js?v=2083c719"></script>
-<script src="hd-ui.js?v=ee6e8dc6"></script>
+<script src="hd-ui.js?v=0662d98c"></script>
+<script src="dh-core.js?v=8c9d8e7d"></script>
+<script src="dh-ui.js?v=e8348f84"></script>
 <script>
 "use strict";
 let assetsNs=null, userCan=false;
@@ -400,7 +402,7 @@ async function boot(){
   if(!window.supabase){ $("#app").innerHTML='<div class="alert bad">Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.</div>'; return; }
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   if(window.HT) HT.init({url:SB_URL,key:SB_KEY,sb:SB}); // nhật ký lỗi giao diện (he-thong.js)
-  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); showLogin(); } });
+  SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); if(window.DhUI) DhUI.reset(); showLogin(); } });
   startSession();
 }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
@@ -767,6 +769,9 @@ const FB_DP=[["fNoId","Nông hộ thiếu số CCCD","NH: số CCCD"],["fNoImg",
 // mở một việc trong tab Công việc đơn vị (từ chi tiết vùng, lịch vùng)
 window.vjOpen=p=>{ if(!window.JobsUI) return; JobsUI.pending=p; if(typeof closeDrawer==="function") closeDrawer(); if(location.hash==="#viec-fb"){ JobsUI.pending=""; JobsUI.go(p); } else location.hash="#viec-fb"; };
 const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
+// Trang Điều hành (dh-ui.js): tuần này, mã vùng trồng, sales, ghi việc
+function vDh(){ return canJobs()?'<div id="dhRoot"></div>':'<div class="empty">Tài khoản này chưa xem được trang Điều hành.</div>'; }
+function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)}); }
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng đơn vị (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
@@ -1275,9 +1280,9 @@ document.addEventListener("toggle",e=>taFitIn(e.target),true);
 window.addEventListener("resize",()=>document.querySelectorAll("textarea").forEach(taFit));
 new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(taFitIn)); }).observe(document.documentElement,{childList:true,subtree:true});
 /* ---------- shell ---------- */
-const NAV=[["g-fb","Đơn vị","Đơn vị",["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien","hd-don-vi"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
-const VLAB={"muc-tieu":"Mục tiêu","vung-fb":"Vùng đơn vị","viec-fb":"Công việc đơn vị","kq-fb":"Kết quả tháng đơn vị","khach-giu":"Khách đang giữ","thuc-dia":"Thực địa, sales","hd-don-vi":"Hướng dẫn đơn vị","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-fb":'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function navOk(v){ if(v==="vung-fb"||v==="viec-fb"||v==="kq-fb") return typeof canJobs==="function"&&canJobs(); if(v==="khach-giu") return !!(typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.role!=="ctv"); if(v==="thuc-dia") return typeof canFw==="function"&&canFw(); if(v==="hd-don-vi") return !!(typeof PROFILE!=="undefined"&&PROFILE); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
+const NAV=[["g-fb","Đơn vị","Đơn vị",["dieu-hanh","vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien","hd-don-vi"]],["g-qt","Quản trị","Quản trị",["tai-khoan","nhat-ky","api"]]];
+const VLAB={"dieu-hanh":"Điều hành","muc-tieu":"Mục tiêu","vung-fb":"Vùng đơn vị","viec-fb":"Công việc đơn vị","kq-fb":"Kết quả tháng đơn vị","khach-giu":"Khách đang giữ","thuc-dia":"Thực địa, sales","hd-don-vi":"Hướng dẫn đơn vị","nhu-cau":"Sales","doi-soat":"Đối soát việc","thu-chi":"Thu chi","tai-khoan":"Tài khoản","nhat-ky":"Nhật ký","api":"API đối tác"}; const GICON={"g-fb":'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',"g-qt":'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
+function navOk(v){ if(v==="dieu-hanh"||v==="vung-fb"||v==="viec-fb"||v==="kq-fb") return typeof canJobs==="function"&&canJobs(); if(v==="khach-giu") return !!(typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.role!=="ctv"); if(v==="thuc-dia") return typeof canFw==="function"&&canFw(); if(v==="hd-don-vi") return !!(typeof PROFILE!=="undefined"&&PROFILE); if(v==="tai-khoan"||v==="nhat-ky"||v==="api") return typeof isOwner==="function"&&isOwner(); return VIEWS.some(x=>x[0]===v); }
 function navGroup(v){ return NAV.find(g=>g[3].includes(v))||NAV[0]; }
 function navLabel(v){ return VLAB[v]||(VIEWS.find(x=>x[0]===v)||[,v])[1]; }
 function renderNav(){ ui.navLast=ui.navLast||{}; const cur=ui.view, G=navGroup(cur); ui.navLast[G[0]]=cur;
@@ -1290,7 +1295,7 @@ function renderShell(){
 }
 function route(){
   const h=(location.hash||"").replace("#","");
-  ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"?h:"vung-fb";
+  ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"||h==="dieu-hanh"?h:"dieu-hanh";
   if(typeof navFix==="function") navFix();
   renderNav();
   if(ready) render();
@@ -1304,6 +1309,7 @@ function render(){
   const v=ui.view, el=$("#app");
   if(v==="menu-trong") el.innerHTML=vMenuNone();
   else if(v==="su-kien") el.innerHTML=vCoEv();
+  else if(v==="dieu-hanh") el.innerHTML=vDh();
   else if(v==="tai-khoan") el.innerHTML=vAccounts();
   else if(v==="nhat-ky") el.innerHTML=vLog();
   else if(v==="api") el.innerHTML=vApi();
@@ -1425,6 +1431,7 @@ function bindView(){
   if(ui.view==="vung-fb") bindFbUnits(A);
   if(ui.view==="hd-don-vi"&&window.HdUI) HdUI.bind(A);
   if(window.HdUI) HdUI.after(ui.view);
+  if(ui.view==="dieu-hanh") bindDh();
   if(ui.view==="viec-fb") bindJobs();
   if(ui.view==="kq-fb") bindKq();
   if(ui.view==="thuc-dia") bindFieldWork();

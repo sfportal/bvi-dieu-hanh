@@ -16,7 +16,7 @@ R('try{const s=JSON.parse(localStorage.getItem("bvi-ui")||"{}"); if(s.me)me=s.me
 # libraries
 R('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>','<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\n<script src="sales-core.js"></script>\n<script src="jobs-core.js"></script>\n<script src="jobs-ui.js"></script>\n<script src="kpi-core.js"></script>\n<script src="kq-ui.js"></script>')
 # nhiều doanh nghiệp, superadmin (org-ui.js)
-R('<script src="kq-ui.js"></script>','<script src="kq-ui.js"></script>\n<script src="org-ui.js"></script>\n<script src="hd-ui.js"></script>')
+R('<script src="kq-ui.js"></script>','<script src="kq-ui.js"></script>\n<script src="org-ui.js"></script>\n<script src="hd-ui.js"></script>\n<script src="dh-core.js"></script>\n<script src="dh-ui.js"></script>')
 # replace claude-based boot + data helpers with core
 a=s.index('/* ---------- db ---------- */'); b=s.index('const stamp=()=>')
 s=s[:a]+core+'\n'+s[b:]
@@ -24,14 +24,15 @@ R('function renderMe(){\n  const ps=Object.entries(S.people).sort((a,b)=>a[1].na
 # roles
 R('function canManage(){ const p=S.people[me]; return userCan || !!(p&&(p.team==="lead"||p.team==="dieuphoi")); }','function canManage(){ return !!PROFILE&&["owner","manager"].includes(PROFILE.role); }')
 # routes: accounts page
-R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"?h:"vung-fb";')
-R('  else if(v==="su-kien") el.innerHTML=vCoEv();','  else if(v==="su-kien") el.innerHTML=vCoEv();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();\n  else if(v==="khach-giu") el.innerHTML=vClaimsPage();\n  else if(v==="hd-don-vi") el.innerHTML=window.HdUI?HdUI.view():"";')
+R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"||h==="dieu-hanh"?h:"dieu-hanh";')
+R('  else if(v==="su-kien") el.innerHTML=vCoEv();','  else if(v==="su-kien") el.innerHTML=vCoEv();\n  else if(v==="dieu-hanh") el.innerHTML=vDh();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();\n  else if(v==="khach-giu") el.innerHTML=vClaimsPage();\n  else if(v==="hd-don-vi") el.innerHTML=window.HdUI?HdUI.view():"";')
 R('  if(ui.view==="su-kien") bindCoEv(A);','''  if(ui.view==="su-kien") bindCoEv(A);
   if(ui.view==="nhat-ky") bindLog(A);
   if(ui.view==="api") bindApi(A);
   if(ui.view==="vung-fb") bindFbUnits(A);
   if(ui.view==="hd-don-vi"&&window.HdUI) HdUI.bind(A);
   if(window.HdUI) HdUI.after(ui.view);
+  if(ui.view==="dieu-hanh") bindDh();
   if(ui.view==="viec-fb") bindJobs();
   if(ui.view==="kq-fb") bindKq();
   if(ui.view==="thuc-dia") bindFieldWork();
@@ -56,7 +57,7 @@ import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html')
 # thêm ?v=<mã nội dung> cho các file js riêng để trình duyệt tải bản mới mỗi lần sửa
 import hashlib
-for _f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js","hd-ui.js"):
+for _f in ("he-thong.js","sales-core.js","jobs-core.js","jobs-ui.js","kpi-core.js","kq-ui.js","org-ui.js","hd-ui.js","dh-core.js","dh-ui.js"):
     _p=os.path.join(os.path.dirname(os.path.abspath(out)),_f)
     if os.path.exists(_p) and ('src="'+_f+'"') in s:
         s=s.replace('src="'+_f+'"','src="'+_f+'?v='+hashlib.md5(open(_p,'rb').read()).hexdigest()[:8]+'"')

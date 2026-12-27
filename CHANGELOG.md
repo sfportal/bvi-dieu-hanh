@@ -7,6 +7,18 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.1.0 (27/12/2026)
+
+Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và theo khách.
+
+- **Tuần này**: việc cần quản lý xử lý; bảng từng người (lên bước, việc xong, đúng hạn, đang trễ, ngày có ghi) và lịch người theo ngày, xem được các tuần trước, tuần sau.
+- **Mã vùng trồng**: mỗi mã có bước, người phụ trách, ngày và việc kế tiếp, vướng gì, khoảng ngày dự kiến có mã nội địa. Quản lý xác nhận, sửa bước. Mã đã cấp lấy từ FarmBase.
+- **Sales**: mỗi khách đang giữ có bước, ngày hẹn, giá trị dự kiến, nguồn, lịch sử liên hệ.
+- **Ghi việc**: chọn mã hoặc khách, kết quả, vướng, lần tới; kèm ảnh, vị trí; hoàn tác trong 10 phút. Mã tự chuyển bước, tự vào bảng tuần.
+- Nhắc việc trên điện thoại có thêm hẹn mã và khách đến hạn.
+- Công việc đơn vị: việc Chờ quá 2 ngày hiện "Chờ lâu", không tự hủy nữa.
+- Máy chủ: bảng `mvt_state`, `mvt_logs` (`supabase/tien-do-ma.sql`); khi mở chạy `supabase/dieu-hanh-mo.sql` và triển khai `fw-push`.
+
 ## 2.0.0 (27/12/2026)
 
 Bản tinh gọn: chỉ còn các trang đang dùng.
