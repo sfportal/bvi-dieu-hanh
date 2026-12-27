@@ -137,6 +137,21 @@
     (d.mkt || []).forEach(m => { if ((m.st || 0) >= 2) { if (inW(m.doneOn)) put(m.pid, m.doneOn, { k: "mkt", mk: m.id, t: m.name, u: "", sub: [] }); } else if (inW(m.on)) put(m.pid, m.on, { k: m.on < d.today ? "late" : "plan", mk: m.id, t: m.name, u: "", sub: [] }); });
     return out;
   }
+  // mục hiện ở trang Công việc đơn vị ngoài việc giao tay: hẹn mã vùng trồng, hẹn khách, marketing, bước việc lớn chưa ai nhận.
+  // [{src: ma|kh|mk|vl, id, d: ngày, name, act, pid, done, at, n: ghi chú}]. Mã đang theo hạn của một việc đang mở thì bỏ qua, vì việc đó đã hiện.
+  function agenda(d) {
+    const out = [], from = add(d.today, -30), put = x => out.push({ d: "", act: "", pid: null, done: false, ...x }), un = {};
+    (d.units || []).forEach(u => { un[u.id] = short(u.name); if (u.job || u.s > 5 || (u.s === 5 && !u.next)) return; put({ src: "ma", id: u.id, d: u.next || "", name: un[u.id], act: u.next ? u.act || ST[u.s] : "Chưa có ngày: " + ST[u.s].toLowerCase(), pid: u.owner || null, wait: u.block === "quyet" }); });
+    (d.logs || []).filter(l => l.kind === "report" && vnDay(l.at) >= from).forEach(l => put({ src: "ma", id: l.unit_id, d: vnDay(l.at), at: l.at, done: true, name: un[l.unit_id] || "Vùng trồng", act: l.to_stage > l.from_stage ? "xong " + ST[l.from_stage].toLowerCase() : lab(RES, l.result), n: mask(l.note || ""), pid: l.by }));
+    (d.claims || []).forEach(c => { const name = mask(c.name).replace(/\s*\(số đã che\)/g, "").trim() || "Khách chưa có tên";
+      if (oppOpen(c, d.today)) put({ src: "kh", id: c.id, d: c.nextOn || "", name, act: c.nextOn ? c.nextAct || "Liên hệ lại" : "Chưa hẹn lần tới", pid: d.pidOf(c.person) });
+      (c.hist || []).filter(h => h.r !== "plan" && vnDay(h.at) >= from).forEach(h => put({ src: "kh", id: c.id, d: vnDay(h.at), at: h.at, done: true, name, act: lab(SRES, h.r), n: mask(h.n || ""), pid: h.by })); });
+    (d.mkt || []).forEach(m => { const S = m.steps || [], k = S.filter(s => s.d).length, nx = S.find(s => !s.d), b = { src: "mk", id: m.id, name: mask(m.name), pid: m.pid };
+      if ((m.st || 0) < 2) put({ ...b, d: m.on || "", act: (nx ? nx.t : "Đăng, ghi đã làm xong") + (S.length ? " (xong " + k + "/" + S.length + ")" : "") });
+      else { if (m.doneOn && m.doneOn >= from) put({ ...b, d: m.doneOn, at: m.doneOn + "T05:00:00Z", done: true, act: "Đã đăng, đã làm" }); if (m.st === 2 && !m.reach && m.doneOn) put({ ...b, d: add(m.doneOn, 3), act: "Ghi kết quả: chi phí, số người tiếp cận" }); } });
+    (d.goals || []).filter(g => !g.closed && !g.mau).forEach(g => goal(g, d).steps.forEach((s, i) => { if (!s.row) put({ src: "vl", id: g.id, i, d: s.by, name: g.name, act: s.t }); }));
+    return out;
+  }
   // tổng kết từng người trong tuần
   function people(ids, st, d, W) {
     const en = add(st, 6), inW = x => x >= st && x <= en; W = W || week(st, d);
@@ -149,6 +164,6 @@
         late: m.filter(t => live(t) && t.due_on && t.due_on < d.today).length + un.filter(u => u.next && u.next < d.today).length + mine.filter(c => c.nextOn && c.nextOn < d.today).length + (d.mkt || []).filter(x => x.pid === id && (x.st || 0) < 2 && x.on && x.on < d.today).length };
     });
   }
-  const DH = { GT, MT, GK, MS, CH, paid, paidAll, lags, taskEta, goal, mktRes, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, people };
+  const DH = { GT, MT, GK, MS, CH, paid, paidAll, lags, taskEta, goal, mktRes, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, agenda, people };
   if (typeof module !== "undefined" && module.exports) module.exports = DH; else root.DH = DH;
 })(typeof window !== "undefined" ? window : globalThis);
