@@ -2,7 +2,7 @@
 // Khách lấy từ docs col "claims" (chung với Điều hành › Sales), quy tắc bước và lịch hẹn ở dh-core.js.
 let CUS={}, CT={}, CTL=false, PLAN=[], JOBS=[], CQ="", CF="due", PDAY="";
 const CL_DAYS=45, canAll=()=>!!ME&&["owner","manager"].includes(ME.role), canCus=()=>!!ME&&ME.role!=="ctv"&&!!window.DH;
-const cusMine=c=>!!c&&!!ME.person_id&&c.person===ME.person_id, cusCan=c=>cusMine(c)||canAll();
+const cusMine=c=>!!c&&!!ME.person_id&&c.person===ME.person_id, cusCan=c=>!!c&&(cusMine(c)||canAll());
 const cusName=c=>{ const n=DH.mask(c.name).replace(/\s*\(số đã che\)/g,"").trim()||"Khách chưa có tên"; return n.length>70?n.slice(0,70)+"…":n; };
 const cusAll=()=>Object.entries(CUS).map(([id,c])=>Object.assign({},c,{id}));
 const cusOpen=()=>cusAll().filter(c=>cusMine(c)&&DH.oppOpen(c,today()));
@@ -23,7 +23,7 @@ async function loadSales(){
    SB.from("job_tasks").select("id,title,due_on,status,note,creator_id").eq("assignee_id",ME.id).in("status",["new","doing"]).is("parent_id",null).order("due_on",{nullsFirst:false}).limit(200),
    SB.from("fw_tasks").select("*").eq("assignee",ME.id).eq("status","open").gt("due",today()).lte("due",FW.addDays(today(),30)).order("due").limit(300)]);
   if(!a.error){ CUS={}; (a.data||[]).forEach(r=>CUS[r.id]=r.data); } if(!j.error){ JOBS=(j.data||[]).filter(x=>x.note!==DAYNOTE); jobsTidy(j.data||[]); } if(!p.error) PLAN=p.data||[];
-  CTL=!!b.error&&/crm_contacts|schema cache|does not exist/i.test(b.error.message||""); CT={}; if(CTL){ try{ CT=JSON.parse(localStorage.getItem("dhCrm_"+ME.id)||"{}"); }catch(e){} } else (b.data||[]).forEach(x=>CT[x.claim_id]=x);
+  CTL=!!b.error&&/crm_contacts|schema cache|does not exist/i.test(b.error.message||""); CT={}; if(CTL){ try{ CT=JSON.parse(localStorage.getItem("dhCrm_"+ME.id)||"{}"); }catch(e){} } else (b.data||[]).forEach(x=>{ if(!VIEW||cusCan(CUS[x.claim_id])) CT[x.claim_id]=x; });
   if(!a.error) LS.set("cus",{u:ME.id,c:Object.fromEntries(Object.entries(CUS).filter(([,c])=>cusMine(c))),j:JOBS,p:PLAN});
  }catch(e){}
 }
@@ -166,7 +166,7 @@ function openPlan(p){ const T=today(); let day=p.day||FW.addDays(T,1), act="Gặ
 
 // ---------- tab Thêm ----------
 function vMore(){ const it=[["#lich-su","Lịch sử, check-in bổ sung"]].concat(DMS?[["#diem","Danh bạ điểm"]]:[]).concat(isMgr()?[["#giam-sat","Giám sát cả đội"]]:[]);
- $("#app").innerHTML='<div class="menu">'+it.map(i=>'<a href="'+i[0]+'">'+i[1]+'<span>›</span></a>').join("")+(ME.role!=="ctv"?'<a href="index.html" data-app>Về BVI Điều hành<span>›</span></a>':'')+'</div>'+setupCard()+'<button class="btn full" id="mOut" style="margin-top:12px">Đăng xuất</button>';
+ $("#app").innerHTML='<div class="menu">'+it.map(i=>'<a href="'+i[0]+'">'+i[1]+'<span>›</span></a>').join("")+(ME.role!=="ctv"&&!(VIEW&&window.top!==window)?'<a href="index.html" data-app>Về BVI Điều hành<span>›</span></a>':'')+'</div>'+setupCard()+'<button class="btn full" id="mOut" style="margin-top:12px">Đăng xuất</button>';
  $("#mOut").onclick=logout; bindSetup(); }
 
 // ---------- máy ảnh: chụp liên tiếp nhiều tấm không phải mở lại ----------

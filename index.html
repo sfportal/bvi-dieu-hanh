@@ -270,7 +270,7 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="2.3.0";</script>
+<script>window.APP_VER="2.3.1";</script>
 <script src="he-thong.js?v=291dad8f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -417,10 +417,13 @@ async function vaStart(prof){
     const pa=new Set(T.map(t=>t.parent_id).filter(Boolean)); o.kids=T.filter(t=>pa.has(t.id)&&[t.creator_id,t.assignee_id,t.support_id].includes(id)).map(t=>t.id); }
   SB=vaClient(SB,p,o); vaFetch(); return p; }
 function vaBar(){ let b=$("#vaBar"); if(!REAL) return; if(!b){ b=document.createElement("div"); b.id="vaBar"; $("header.top").prepend(b); }
-  b.innerHTML='<label for="vaSel">Chỉ xem như</label><select id="vaSel">'+VA_L.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===PROFILE.id?' selected':'')+'>'+esc(p.name||p.email)+' ('+ROLE_L[p.role].toLowerCase()+')</option>').join("")+'</select><button class="btn sm" id="vaOut">Thoát</button>';
+  b.innerHTML='<label for="vaSel">Chỉ xem như</label><select id="vaSel">'+VA_L.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===PROFILE.id?' selected':'')+'>'+esc(p.name||p.email)+' ('+ROLE_L[p.role].toLowerCase()+')</option>').join("")+'</select>'+(fwUrl()&&!phone()?'<button class="btn sm" id="vaTd">Đi thực địa</button>':'')+'<button class="btn sm" id="vaOut">Thoát</button>';
+  if($("#vaTd")) $("#vaTd").addEventListener("click",phoneView);
   $("#vaSel").addEventListener("change",e=>window.viewAs(e.target.value)); $("#vaOut").addEventListener("click",()=>window.viewAs("")); }
 // các trang riêng chạy bằng tài khoản owner nên không mở trong lúc xem như người khác
-document.addEventListener("click",e=>{ const a=REAL&&e.target.closest&&e.target.closest('a[href*="thuc-dia.html"],a[href*="sales.html"],a[href*="bao-gia.html"]'); if(a){ e.preventDefault(); e.stopPropagation(); toast("Trang này mở bằng tài khoản của anh. Thoát chế độ xem trước đã."); } },true);
+document.addEventListener("click",e=>{ const a=REAL&&e.target.closest&&e.target.closest('a[href*="thuc-dia.html"]:not([href*="as="]),a[href*="sales.html"],a[href*="bao-gia.html"]'); if(a){ e.preventDefault(); e.stopPropagation(); toast("Trang này mở bằng tài khoản của anh. Thoát chế độ xem trước đã."); } },true);
+// trang thực địa của người đang xem: của mình, hoặc của người được chọn ở Chỉ xem như (trang đó tự chặn ghi, không lấy vị trí)
+const fwUrl=q=>!PROFILE||!["owner","manager","staff"].includes(PROFILE.role)?"":"thuc-dia.html"+(q||REAL?"?":"")+[q,REAL&&"as="+encodeURIComponent(PROFILE.id)].filter(Boolean).join("&");
 async function startSession(){
   const {data:{session}}=await SB.auth.getSession(); if(!session){ showLogin(); return; }
   let {data:prof,error}=await SB.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
@@ -447,7 +450,7 @@ async function boot(){
 }
 // Hai chế độ trên điện thoại: Điều hành (trang này) và Đi thực địa (thuc-dia.html), chung phiên đăng nhập. Máy nhớ chế độ dùng lần cuối (localStorage bvi_mode).
 const phone=()=>matchMedia("(max-width:759px)").matches;
-function fieldBtn(){ return PROFILE&&!REAL&&["owner","manager","staff"].includes(PROFILE.role)?'<a href="thuc-dia.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Đi thực địa</a>':''; }
+function fieldBtn(){ return fwUrl()?'<a href="'+fwUrl()+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Đi thực địa</a>':''; }
 function fieldGo(){ let m=""; try{ m=localStorage.getItem("bvi_mode"); }catch(e){} if(m!=="field"||REAL||location.hash.length>1||!phone()||!["owner","manager","staff"].includes(PROFILE.role)) return false; location.replace("thuc-dia.html"); return true; }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
 function openMe(){
@@ -1298,16 +1301,15 @@ function bindMenus(A){
 /* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Owner và người được cấp (canFw). ---------- */
 function vFieldWork(){
   if(!canFw()) return '<div class="empty">Bạn chưa được cấp quyền xem Thực địa, sales. Nhờ owner cấp trong trang Tài khoản.</div>';
-  if(REAL) return '<div class="empty">'+esc(PROFILE.name||"Người này")+' được mở trang Thực địa, sales. Trang này chạy bằng tài khoản của anh nên không hiện khi đang xem như người khác.</div>';
-  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px"><h1 style="margin:0;flex:1">Thực địa, sales</h1>'+(phone()?'':'<button class="btn" type="button" id="fwPhone">Xem trên khung điện thoại</button>')+'</div><iframe id="fwFrame" src="thuc-dia.html?embed=1#giam-sat" title="Thực địa, sales" scrolling="no" style="width:100%;height:700px;border:0;display:block;background:transparent;overflow:hidden"></iframe>';
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px"><h1 style="margin:0;flex:1">Thực địa, sales</h1>'+(phone()?'':'<button class="btn" type="button" id="fwPhone">Xem trên khung điện thoại</button>')+'</div><iframe id="fwFrame" src="'+fwUrl("embed=1")+'#giam-sat" title="Thực địa, sales" scrolling="no" style="width:100%;height:700px;border:0;display:block;background:transparent;overflow:hidden"></iframe>';
 }
 // khung liền mạch: tự kéo cao theo nội dung, không có thanh cuộn riêng
 let FW_RO=null;
 // khung điện thoại trên máy tính: chạy đúng trang nhân sự dùng, bằng tài khoản đang đăng nhập, ghi là ghi thật
 function phoneView(){
   if(document.getElementById("phView")) return; const d=document.createElement("div"); d.id="phView"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Khung điện thoại");
-  d.style.cssText="position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;gap:16px;align-items:center;justify-content:center;padding:12px";
-  d.innerHTML='<iframe src="thuc-dia.html#hom-nay" title="Đi thực địa trên điện thoại" allow="camera;geolocation" style="width:390px;height:min(844px,100%);border:8px solid #111;border-radius:28px;background:#fff;box-sizing:content-box;flex:none"></iframe><div style="color:#fff;max-width:230px;font-size:14px;line-height:1.5"><button class="btn" type="button" id="phX" style="background:#fff;color:#111">Đóng</button><p><b>Đây là trang thật.</b> Check-in, ghi việc ở đây được lưu bằng tài khoản của bạn.</p><p>Vị trí lấy theo máy tính nên có thể lệch. Chụp ảnh dùng webcam.</p></div>';
+  d.style.cssText="position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.8);display:flex;gap:16px;align-items:center;justify-content:center;padding:12px";
+  d.innerHTML='<iframe src="'+fwUrl()+'#hom-nay" title="Đi thực địa trên điện thoại" allow="camera;geolocation" style="width:390px;height:min(844px,100%);border:8px solid #111;border-radius:28px;background:#fff;box-sizing:content-box;flex:none"></iframe><div style="color:#fff;max-width:230px;font-size:14px;line-height:1.5"><button class="btn" type="button" id="phX" style="background:#fff;color:#111">Đóng</button>'+(REAL?'<p><b>Đang xem như '+esc(PROFILE.name||PROFILE.email)+'.</b> Thấy đúng việc, khách, kế hoạch của người này. Không ghi được, không lấy vị trí.</p>':'<p><b>Đây là trang thật.</b> Check-in, ghi việc ở đây được lưu bằng tài khoản của bạn.</p><p>Vị trí lấy theo máy tính nên có thể lệch. Chụp ảnh dùng webcam.</p>')+'</div>';
   const end=()=>{ d.remove(); removeEventListener("keydown",key); removeEventListener("hashchange",end); }, key=e=>{ if(e.key==="Escape") end(); };
   document.body.appendChild(d); document.getElementById("phX").onclick=end; d.onclick=e=>{ if(e.target===d) end(); }; addEventListener("keydown",key); addEventListener("hashchange",end); document.getElementById("phX").focus();
 }
