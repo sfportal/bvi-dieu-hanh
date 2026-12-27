@@ -7,6 +7,10 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.3.1 (28/12/2026)
+
+- **Chỉ xem như** mở được trang Thực địa: owner thấy đúng Hôm nay, kế hoạch, khách, lịch sử, giám sát của người được chọn. Nút **Đi thực địa** ở thanh vàng mở khung điện thoại. Không ghi được, không lấy vị trí.
+
 ## 2.3.0 (28/12/2026)
 
 Đồng bộ thực địa với Công việc đơn vị và khách hàng.
