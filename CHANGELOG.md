@@ -7,6 +7,12 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.4.0 (28/12/2026)
+
+- **Khách đang giữ** dùng chung thẻ khách với Điều hành › Sales: bước, ngày hẹn, ghi liên hệ, nhiều ghi chú, lịch sử check-in có ảnh, gọi và Zalo. Vẫn giữ hạn bảo lưu 45 ngày, gia hạn, cách tính.
+- **Một form khách** cho thêm mới và sửa: tên, loại, người giữ, liên hệ, địa chỉ, giá trị, nguồn, ghi chú.
+- **Che số điện thoại** lẫn trong tên khách ở trang Khách đang giữ và Kết quả tháng. Khi lưu thông tin, số được chuyển sang ô riêng.
+
 ## 2.3.2 (28/12/2026)
 
 Hướng dẫn, tài liệu theo bản mới.

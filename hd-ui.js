@@ -6,7 +6,7 @@
    Không đọc ghi máy chủ. */
 (function(){
 "use strict";
-const IMG="huong-dan/don-vi/", IV="?v=2";
+const IMG="huong-dan/don-vi/", IV="?v=3";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
 const isMob=()=>window.matchMedia("(max-width:760px)").matches;
@@ -54,9 +54,10 @@ const PAGES=[
    ["Văn phòng đơn vị","<b>Phòng gỡ vướng</b>: người có việc đỏ. <b>Góc chờ việc</b>: người chưa có việc đang làm. Chấm xanh, vàng, đỏ là tình trạng việc. Bấm vào người để xem chi tiết.","kq-van-phong","Văn phòng đơn vị"],
    ["Báo vắng, nghỉ","Bấm <b>Báo vắng, nghỉ</b>, chọn ngày, lý do rồi lưu. Báo trước ít nhất 1 ngày.","kq-bao-vang","Khung báo vắng"],
    ["Cảnh báo, nhắc nhở","Tự tính từ Công việc đơn vị: việc vàng là nhắc nhở, từ 3 việc đỏ nhắc nhở bằng văn bản, từ 5 việc đỏ mất thưởng chung. Không trừ lương.",null,""]]},
- {v:"khach-giu",t:"Khách đang giữ",who:"Mọi nhân sự",d:"Ai đang chăm sóc khách, lead, đối tác nào, bảo lưu đến ngày nào, để không giành khách của nhau.",steps:[
-   ["Xem ai đang giữ khách","Ô số đầu trang, danh sách theo người (bấm để lọc), mỗi khách có hạn bảo lưu. Bảo lưu 45 ngày kể từ ngày ghi.","kg-trang","Trang Khách đang giữ"],
-   ["Ghi nhận khách","Bấm <b>+ Ghi nhận khách</b>: tên khách, loại, tính doanh thu hay thưởng giới thiệu, dịch vụ. Hệ thống báo nếu khách đã có người giữ. Không ghi số điện thoại, CCCD của khách.","kg-ghi-nhan","Khung ghi nhận khách"]]},
+ {v:"khach-giu",t:"Khách đang giữ",who:"Mọi nhân sự",d:"Ai đang chăm sóc khách nào, giữ đến ngày nào. Cùng danh sách khách với Điều hành › Sales và Đi thực địa.",steps:[
+   ["Xem và lọc khách","Bốn nút đầu trang: <b>Đang giữ</b>, <b>Cần gọi</b>, <b>Sắp hết giữ</b>, <b>Hết bảo lưu</b>. Lọc thêm theo người, loại hoặc tìm tên. Mỗi khách được giữ 45 ngày kể từ ngày ghi.","kg-trang","Trang Khách đang giữ"],
+   ["Thêm khách, sửa thông tin","Bấm <b>+ Thêm khách</b>, hoặc <b>Thông tin</b> ở thẻ khách. Số điện thoại ghi đúng ô Số điện thoại, không ghi vào tên: chỉ người giữ khách và quản lý xem được. Hệ thống báo nếu khách đã có người giữ.","kg-ghi-nhan","Khung thông tin khách"],
+   ["Ghi liên hệ, ghi chú","Bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp để đặt ngày hẹn kế tiếp. <b>Ghi chú, lịch sử</b>: ai cũng thêm được, có cả các lần check-in và ảnh.",null,""]]},
  {v:"thuc-dia",t:"Thực địa, sales",who:"Người đi hiện trường; quản lý xem giám sát",d:"Trên điện thoại: xem việc và khách cần gặp hôm nay, lập kế hoạch, check-in có nhiều ảnh và vị trí. Quản lý giao việc thực địa, xem cả đội.",link:"thuc-dia.html",steps:[
    ["Mở trang Thực địa trên điện thoại","Ở thanh dưới của BVI Điều hành bấm <b>Đi thực địa</b>, không cần đăng nhập lại. Cho phép trang dùng vị trí và máy ảnh. Lần sau mở app trên điện thoại sẽ vào thẳng đây; bấm <b>Về Điều hành</b> để quay lại.",null,""],
    ["Bắt đầu ngày","Bấm <b>Bắt đầu ngày</b> khi bắt đầu đi. Giữ trang mở để ghi hành trình.","td-bat-dau","Chưa bắt đầu ngày"],
@@ -82,7 +83,7 @@ const TASKS=[
  ["Vùng trồng","Ghi bước tiếp theo cho vùng",["Ở vùng cần ghi, bấm <b>Ghi kết quả</b>.","Chọn kết quả, điền ngày cho bước kế tiếp rồi gửi.","Cần thêm việc thì bấm vào vùng, chọn <b>+ Thêm việc</b>.","Ngày thu hoạch và ghi chú: bấm <b>Ngày vụ, ghi chú</b>. Không ghi số CCCD, số điện thoại nông hộ."],"tt-buoc-tiep","vung-fb","ghi chu buoc tiep theo thu hoach"],
  ["Vùng trồng","Xin bổ sung giấy tờ qua Zalo",["Mở chi tiết vùng.","Ở mục <b>Tin nhắn Zalo xin bổ sung</b>, chọn nội dung, sửa nếu cần.","Bấm <b>Chép tin nhắn</b>, dán vào Zalo gửi nông hộ."],null,"vung-fb","zalo tin nhan bo sung"],
  ["Nhân sự","Báo vắng, nghỉ",["Mở <b>Kết quả tháng đơn vị</b>.","Bấm <b>Báo vắng, nghỉ</b>.","Chọn từ ngày, đến ngày, lý do, ghi chú, bấm <b>Lưu</b>. Báo trước ít nhất 1 ngày; việc đột xuất nhờ quản lý báo giúp."],"kq-bao-vang","kq-fb","nghi phep vang"],
- ["Khách hàng","Ghi nhận khách đang giữ",["Mở <b>Khách đang giữ</b>, bấm <b>+ Ghi nhận khách</b>.","Ghi tên khách, loại, tính doanh thu hay thưởng giới thiệu, dịch vụ.","Bấm <b>Lưu</b>. Bảo lưu 45 ngày, quá hạn chưa chốt thì người khác được nhận."],"kg-ghi-nhan","khach-giu","khach lead doi tac bao luu"],
+ ["Khách hàng","Ghi nhận khách đang giữ",["Mở <b>Khách đang giữ</b>, bấm <b>+ Thêm khách</b>.","Ghi tên ngắn gọn, loại, dịch vụ, người liên hệ. Số điện thoại ghi vào ô riêng.","Bấm <b>Lưu</b>. Bảo lưu 45 ngày, quá hạn chưa chốt thì người khác được nhận."],"kg-ghi-nhan","khach-giu","khach lead doi tac bao luu"],
  ["Sự kiện","Thêm sự kiện, chia việc",["Mở <b>Sự kiện công ty</b>, bấm <b>+ Thêm sự kiện</b>.","Ghi tên, ngày giờ, địa điểm, chủ đề, đối tác, số người dự kiến, lưu.","Sự kiện mới có sẵn checklist mẫu: chọn người làm cho từng mục, thêm việc riêng nếu cần."],"sk-checklist","su-kien","hoi thao checklist"],
  ["Sự kiện","Báo cáo sau sự kiện",["Mở sự kiện đã qua (lọc <b>Thiếu báo cáo</b>).","Ghi số người dự, kết quả, đánh giá, rút kinh nghiệm.","Tải ảnh (chọn nhiều ảnh một lần), lưu."],null,"su-kien","anh bao cao"],
  ["Thực địa","Bắt đầu ngày, check-in, kết thúc",["Mở trang Thực địa, bấm <b>Bắt đầu ngày</b>.","Đến nơi bấm <b>Check-in</b> ở khách hoặc ở việc, chụp một hay nhiều ảnh, chọn kết quả, ngày hẹn lần sau.","Hết ngày bấm <b>Kết thúc</b>. Mất mạng vẫn ghi được, có mạng tự gửi."],"td-check-in","thuc-dia","gps vi tri anh"],
@@ -122,11 +123,10 @@ const TOURS={
   {s:"#kqAway",t:"Báo vắng, nghỉ",d:"Báo ngày không lên công ty. Báo trước ít nhất 1 ngày."},
   {s:"#kqClaim",t:"Ghi nhận khách",d:"Ghi khách, lead, đối tác bạn đang chăm sóc để được tính doanh thu hoặc thưởng giới thiệu."}],
  "khach-giu":[
-  {s:"#cgAdd",t:"Ghi nhận khách",d:"Ghi khách bạn đang chăm sóc. Hệ thống báo nếu khách đã có người giữ."},
-  {s:".cg-k",t:"Tổng quan",d:"Số khách đang giữ, tính doanh thu, tính giới thiệu, sắp hết bảo lưu."},
-  {s:".cg-pp||.cg-k + .panel",t:"Theo người",d:"Bấm vào tên để chỉ xem khách của người đó."},
-  {s:".cg-f",t:"Lọc, tìm",d:"Lọc theo người, hạn bảo lưu, loại, cách ghi nhận; tìm theo tên khách."},
-  {s:".cg-c",t:"Một khách",d:"Ai đang giữ, từ ngày nào đến ngày nào, còn bao nhiêu ngày bảo lưu. Bấm Sửa để cập nhật."}],
+  {s:"#khRoot [data-newc]",t:"Thêm khách",d:"Ghi khách bạn đang chăm sóc. Hệ thống báo nếu khách đã có người giữ."},
+  {s:"#khRoot .k4",t:"Lọc nhanh",d:"Khách đang giữ, cần gọi, sắp hết giữ trong 7 ngày, đã hết bảo lưu."},
+  {s:"#khRoot .kf",t:"Lọc, tìm",d:"Theo người giữ, loại, cách tính; tìm theo tên khách, dịch vụ."},
+  {s:"#khRoot [data-c]",t:"Một khách",d:"Đang ở bước nào, hẹn khi nào, ai giữ, còn mấy ngày. Bấm Ghi liên hệ, Ghi chú hoặc Thông tin."}],
  "thuc-dia":[
   {s:"#fwPhone",t:"Xem trên khung điện thoại",d:"Mở đúng màn hình nhân sự dùng khi đi thực địa, ngay trên máy tính."},
   {s:"#fwFrame >>> #mDay",t:"Chọn ngày",d:"Xem hoạt động thực địa của cả đội theo ngày."},
