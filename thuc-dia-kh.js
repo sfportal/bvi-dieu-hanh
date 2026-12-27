@@ -20,9 +20,9 @@ async function loadSales(){
  if(!canCus()) return; const c0=LS.get("cus",null); if(c0&&c0.u===ME.id&&!Object.keys(CUS).length){ CUS=c0.c; JOBS=c0.j||[]; PLAN=c0.p||[]; }
  try{
   const [a,b,j,p]=await Promise.all([SB.from("docs").select("id,data").eq("col","claims").limit(1000),SB.from("crm_contacts").select("claim_id,phone,zalo,email"),
-   SB.from("job_tasks").select("id,title,due_on,status").eq("assignee_id",ME.id).in("status",["new","doing"]).is("parent_id",null).order("due_on",{nullsFirst:false}).limit(200),
+   SB.from("job_tasks").select("id,title,due_on,status,note,creator_id").eq("assignee_id",ME.id).in("status",["new","doing"]).is("parent_id",null).order("due_on",{nullsFirst:false}).limit(200),
    SB.from("fw_tasks").select("*").eq("assignee",ME.id).eq("status","open").gt("due",today()).lte("due",FW.addDays(today(),30)).order("due").limit(300)]);
-  if(!a.error){ CUS={}; (a.data||[]).forEach(r=>CUS[r.id]=r.data); } if(!j.error) JOBS=j.data||[]; if(!p.error) PLAN=p.data||[];
+  if(!a.error){ CUS={}; (a.data||[]).forEach(r=>CUS[r.id]=r.data); } if(!j.error){ JOBS=(j.data||[]).filter(x=>x.note!==DAYNOTE); jobsTidy(j.data||[]); } if(!p.error) PLAN=p.data||[];
   CTL=!!b.error&&/crm_contacts|schema cache|does not exist/i.test(b.error.message||""); CT={}; if(CTL){ try{ CT=JSON.parse(localStorage.getItem("dhCrm_"+ME.id)||"{}"); }catch(e){} } else (b.data||[]).forEach(x=>CT[x.claim_id]=x);
   if(!a.error) LS.set("cus",{u:ME.id,c:Object.fromEntries(Object.entries(CUS).filter(([,c])=>cusMine(c))),j:JOBS,p:PLAN});
  }catch(e){}
@@ -42,6 +42,31 @@ async function cusSend(it){ // "ok" xong, "wait" mất mạng thì thử lại s
   let p; try{ p=cusPatch(data.data,it); }catch(e){ toast("Chưa ghi được vào thẻ khách: "+e.message); return "ok"; }
   const r=await SB.rpc("doc_merge",{p_col:"claims",p_id:it.cus,p_patch:p}); if(r.error){ if(/fetch|network|timeout/i.test(r.error.message||"")) return "wait"; toast("Chưa ghi được vào thẻ khách: "+r.error.message); return "ok"; }
   CUS[it.cus]=Object.assign({},data.data,p); return "ok"; }catch(e){ return "wait"; } }
+
+// ---------- đồng bộ với Công việc đơn vị (job_tasks): mọi việc thực địa đều có một việc ở đó ----------
+const DAYNOTE="Tự tạo từ check-in"; // việc gom các lần ghi trong ngày không gắn khách, không gắn việc nào
+const jobWho=id=>!!PEOPLE[id]&&["owner","manager","staff"].includes(PEOPLE[id].role);
+// tạo việc đơn vị cho các dòng việc thực địa chưa gắn; lỗi thì trả câu báo
+async function jobLink(rows){ const R=rows.filter(r=>!r.job_id&&(r.assignee===ME.id?canCus():jobWho(r.assignee))); if(!R.length) return "";
+ const J=R.map(r=>({id:crypto.randomUUID(),title:DH.mask(r.title).slice(0,300),note:r.note?DH.mask(r.note):null,grp:"khac",assignee_id:r.assignee,due_on:r.due,status:r.assignee===ME.id?"doing":"new"}));
+ const {error}=await SB.from("job_tasks").insert(J); if(error) return navigator.onLine?error.message:"đang mất mạng";
+ J.forEach((j,i)=>{ R[i].job_id=j.id; if(j.assignee_id===ME.id) JOBS.push(Object.assign({creator_id:ME.id},j)); }); return ""; }
+const jobMine=id=>{ const j=JOBS.find(x=>x.id===id); return !!j&&j.creator_id===ME.id; };
+// việc tự lên kế hoạch: làm xong ở thực địa thì xong luôn ở Công việc đơn vị; việc người khác giao thì chờ quản lý xác nhận
+async function jobDone(id){ const {error}=await SB.from("job_tasks").update({status:"done"}).eq("id",id); if(error) return /fetch|network|timeout/i.test(error.message||"")?"wait":"no"; JOBS=JOBS.filter(j=>j.id!==id); return "ok"; }
+// việc đã xong, hủy ở Công việc đơn vị thì không còn nằm trong lịch đi
+async function jobsMatch(){ const L=planTasks().filter(t=>t.job_id&&!JOBS.some(j=>j.id===t.job_id)); if(!L.length) return;
+ const {data,error}=await SB.from("job_tasks").select("id,status").in("id",L.map(t=>t.job_id)); if(error) return; const own=[];
+ L.forEach(t=>{ const j=(data||[]).find(x=>x.id===t.job_id); if(j&&["done","cancel"].includes(j.status)){ t.status=j.status==="done"?"done":"skip"; if(t.created_by===ME.id) own.push(t); } });
+ for(const st of ["done","skip"]){ const ids=own.filter(t=>t.status===st).map(t=>t.id); if(ids.length) await SB.from("fw_tasks").update({status:st}).in("id",ids); } }
+function jobsTidy(L){ L.filter(x=>x.note===DAYNOTE&&x.due_on<today()&&!QUEUE.some(q=>q.day&&FW.vnDay(q.at)===x.due_on)).forEach(x=>jobDone(x.id)); }
+async function dayId(k,d){ const h=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k+"|"+ME.id+"|"+d))).slice(0,16); h[6]=h[6]&15|80; h[8]=h[8]&63|128; const s=[...h].map(x=>x.toString(16).padStart(2,"0")).join(""); return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join("-"); }
+// lần ghi không gắn khách, việc: gom vào một việc "Đi thực địa ngày…" để đội vẫn thấy ở Công việc đơn vị. Trả false khi cần thử lại.
+async function daySend(it){ const d=FW.vnDay(it.at), jid=await dayId("job",d), tid=await dayId("fw",d), t="Đi thực địa "+dmy(d), dup=e=>e&&(e.code==="23505"||/duplicate/i.test(e.message||"")), net=e=>/fetch|network|timeout/i.test(e.message||"");
+ const a=await SB.from("job_tasks").insert({id:jid,title:t,note:DAYNOTE,grp:"khac",assignee_id:ME.id,due_on:d,status:"doing"}); if(a.error&&!dup(a.error)) return !net(a.error);
+ if(a.error) await SB.from("job_tasks").update({status:"doing"}).eq("id",jid).eq("status","done"); // ghi thêm sau khi đã kết thúc ngày
+ const b=await SB.from("fw_tasks").insert({id:tid,title:t,note:DAYNOTE,due:d,assignee:ME.id,radius_m:300,need_photo:false,status:"done",job_id:jid}); if(b.error&&!dup(b.error)) return !net(b.error);
+ it.task_id=tid; return true; }
 
 // ---------- thẻ khách ----------
 const step5=c=>'<div class="st5">'+[0,1,2,3,4].map(i=>'<i class="'+(i<(c.stage||0)?"d":i===(c.stage||0)?"n":"")+'"></i>').join("")+'</div>';
@@ -99,16 +124,19 @@ function repaint(){ const r=(location.hash||"#hom-nay").slice(1).split("/")[0]; 
 
 // ---------- tab Kế hoạch ----------
 function dayItems(d){ return {k:canCus()?cusOpen().filter(c=>c.nextOn===d):[],t:planTasks().filter(t=>t.due===d),j:JOBS.filter(j=>j.due_on===d&&!planTasks().some(t=>t.job_id===j.id))}; }
-function lateItems(){ const T=today(); return {k:canCus()?cusOpen().filter(c=>c.nextOn&&c.nextOn<T):[],t:openTasks().filter(t=>t.due<T)}; }
-const jobRow=j=>'<div class="row"><div><div class="t">'+esc(j.title)+'</div><div class="mt"><span class="pill" style="background:#e0ecf7;color:#1e4b73">Công việc đơn vị</span>'+(j.due_on?'<span>hạn '+dmy(j.due_on)+'</span>':'')+'</div></div><button class="btn sm" data-jgo="'+esc(j.id)+'">Check-in</button></div>';
-function vPlan(){ const T=today(); if(!PDAY||PDAY<T) PDAY=T; const days=[...Array(14)].map((_,i)=>FW.addDays(T,i)), L=lateItems(), nl=L.k.length+L.t.length, I=dayItems(PDAY), n=I.k.length+I.t.length+I.j.length;
+function lateItems(){ const T=today(); return {k:canCus()?cusOpen().filter(c=>c.nextOn&&c.nextOn<T):[],t:openTasks().filter(t=>t.due<T),j:JOBS.filter(j=>j.due_on&&j.due_on<T&&!planTasks().some(t=>t.job_id===j.id))}; }
+const jobRow=j=>'<div class="row"><div><div class="t">'+esc(j.title)+'</div><div class="mt"><span class="pill" style="background:#e0ecf7;color:#1e4b73">Công việc đơn vị</span>'+(j.due_on?'<span>hạn '+dmy(j.due_on)+'</span>':'')+'</div></div><div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm" data-jgo="'+esc(j.id)+'">Check-in</button><button class="btn sm" data-jok="'+esc(j.id)+'">Xong</button></div></div>';
+function vPlan(){ const T=today(); if(!PDAY||PDAY<T) PDAY=T; const days=[...Array(14)].map((_,i)=>FW.addDays(T,i)), L=lateItems(), nl=L.k.length+L.t.length+L.j.length, I=dayItems(PDAY), n=I.k.length+I.t.length+I.j.length;
  $("#app").innerHTML='<button class="btn pri full" id="pNew">＋ Lập kế hoạch</button><div class="wk">'+days.map(d=>{ const x=dayItems(d), c=x.k.length+x.t.length+x.j.length; return '<button data-pd="'+d+'" class="'+(d===PDAY?"on":"")+'"><small>'+(d===T?"Nay":wd(d))+'</small><b>'+(+d.slice(8,10))+'</b><i>'+(c||"·")+'</i></button>'; }).join("")+'</div>'
-  +(nl?'<div class="card" style="border-color:var(--bad)"><div class="row2" style="justify-content:space-between"><b>'+nl+' việc trễ</b><button class="btn sm" id="pMv">Dời hết sang '+dayLow(PDAY)+'</button></div><div class="sub" style="margin-top:4px">'+esc(L.k.map(cusName).concat(L.t.map(t=>t.title)).slice(0,4).join("; "))+(nl>4?"…":"")+'</div></div>':'')
+  +(nl?'<div class="card" style="border-color:var(--bad)"><div class="row2" style="justify-content:space-between"><b>'+nl+' việc trễ</b><button class="btn sm" id="pMv">Dời hết sang '+dayLow(PDAY)+'</button></div><div class="sub" style="margin-top:4px">'+esc(L.k.map(cusName).concat(L.t.concat(L.j).map(t=>t.title)).slice(0,4).join("; "))+(nl>4?"…":"")+'</div></div>':'')
   +'<h2>'+dayLab(PDAY)+' <span class="n">'+n+'</span></h2>'+(n?I.k.map(c=>cusCard(c,true)).join("")+I.t.map(taskRow).join("")+I.j.map(jobRow).join(""):'<div class="empty">Chưa có gì. Bấm Lập kế hoạch để chọn khách cần gặp và ghi việc.</div>');
  $("#pNew").onclick=()=>openPlan({day:PDAY}); $$("[data-pd]").forEach(b=>b.onclick=()=>{ const s=$(".wk").scrollLeft; PDAY=b.dataset.pd; vPlan(); $(".wk").scrollLeft=s; });
  if($("#pMv")) $("#pMv").onclick=async e=>{ e.target.disabled=true; let ok=0, no=0; for(const c of L.k) await cusUpd(c.id,{nextOn:PDAY})?ok++:no++;
-  const own=L.t.filter(t=>t.created_by===ME.id||isMgr()); no+=L.t.length-own.length; if(own.length){ const {data,error}=await SB.from("fw_tasks").update({due:PDAY}).in("id",own.map(t=>t.id)).select("id"); if(error) no+=own.length; else own.forEach(t=>{ t.due=PDAY; ok++; }); }
-  toast("Đã dời "+ok+" việc"+(no?", "+no+" việc quản lý giao thì nhờ quản lý dời":"")); vPlan(); };
+  // hạn ở Công việc đơn vị đổi trước, đổi được mới dời lịch đi để hai nơi không lệch nhau
+  const mvJob=async j=>{ const {error}=await SB.from("job_tasks").update({due_on:PDAY}).eq("id",j.id); if(!error) j.due_on=PDAY; return !error; };
+  for(const j of L.j) await mvJob(j)?ok++:no++;
+  for(const t of L.t){ const j=t.job_id&&JOBS.find(x=>x.id===t.job_id); let y=t.created_by===ME.id||isMgr(); if(y&&j&&jobMine(j.id)&&j.due_on===t.due) y=await mvJob(j); if(y){ const {error}=await SB.from("fw_tasks").update({due:PDAY}).eq("id",t.id); y=!error; } if(y){ t.due=PDAY; ok++; } else no++; }
+  toast("Đã dời "+ok+" việc"+(no?", "+no+" việc cần quản lý dời hạn":"")); vPlan(); };
  cusBind($("#app")); taskBind(); }
 // việc ở Công việc đơn vị: tạo việc thực địa gắn kèm rồi mở khung check-in, báo cáo tự về việc đó
 async function jobGo(id){ const j=JOBS.find(x=>x.id===id); let t=planTasks().find(x=>x.job_id===id); if(!t){ const {data,error}=await SB.from("fw_tasks").insert({title:j.title.slice(0,200),due:today(),assignee:ME.id,radius_m:300,need_photo:true,job_id:id}).select().single(); if(error){ toast("Chưa tạo được việc: "+(navigator.onLine?error.message:"đang mất mạng")); return; } t=data; TASKS.push(t); } else if(!TASKS.includes(t)) TASKS.push(t); openSheet({kind:"checkin",task:t.id}); }
@@ -130,8 +158,10 @@ function openPlan(p){ const T=today(); let day=p.day||FW.addDays(T,1), act="Gặ
  if($("#plQ")) $("#plQ").oninput=e=>{ q=e.target.value; paint(); }; if($("#plT")) $("#plT").oninput=lab; paint();
  $("#plS").onclick=async()=>{ const b=$("#plS"); b.disabled=true; b.textContent="Đang lưu…"; let bad=0, ok=0;
   for(const id of [...pick]) if(await cusUpd(id,{nextOn:day,nextAct:act})){ ok++; pick.delete(id); } else bad++;
-  const base={due:day,assignee:ME.id,radius_m:300}, rows=($("#plT")?$("#plT").value.split("\n"):[]).map(x=>x.trim()).filter(Boolean).slice(0,30).map(t=>Object.assign({title:DH.mask(t).slice(0,200),need_photo:false,job_id:null},base)).concat([...jobs].map(id=>Object.assign({title:J.find(j=>j.id===id).title.slice(0,200),need_photo:true,job_id:id},base)));
-  if(rows.length){ const {data,error}=await SB.from("fw_tasks").insert(rows).select(); if(error){ bad+=rows.length; toast("Chưa lưu được: "+(navigator.onLine?error.message:"đang mất mạng")); } else { ok+=rows.length; jobs.clear(); if($("#plT")) $("#plT").value=""; (data||[]).forEach(t=>(t.due<=T?TASKS:PLAN).push(t)); } }
+  const lines=($("#plT")?$("#plT").value.split("\n"):[]).map(x=>x.trim()).filter(Boolean).slice(0,30), base={due:day,assignee:ME.id,radius_m:300}, fail=(n,m)=>{ bad+=n; toast("Chưa lưu được: "+(navigator.onLine?m:"đang mất mạng")); };
+  if(lines.length&&canCus()){ const m=await jobLink(lines.map(t=>Object.assign({title:t},base))); if(m) fail(lines.length,m); else { ok+=lines.length; $("#plT").value=""; } } // việc đơn vị là gốc, lịch đi đọc từ đó
+  const rows=(canCus()?[]:lines.map(t=>Object.assign({title:t.slice(0,200),need_photo:false,job_id:null},base))).concat([...jobs].map(id=>Object.assign({title:J.find(j=>j.id===id).title.slice(0,200),need_photo:true,job_id:id},base)));
+  if(rows.length){ const {data,error}=await SB.from("fw_tasks").insert(rows).select(); if(error) fail(rows.length,error.message); else { ok+=rows.length; jobs.clear(); if($("#plT")&&!canCus()) $("#plT").value=""; (data||[]).forEach(t=>(t.due<=T?TASKS:PLAN).push(t)); } }
   if(SH!==me) return; if(bad){ paint(); return; } PDAY=day; closeSheet(); toast("Đã lên lịch "+ok+" việc, "+dayLow(day)); repaint(); }; }
 
 // ---------- tab Thêm ----------
