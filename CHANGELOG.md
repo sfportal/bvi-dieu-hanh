@@ -7,6 +7,18 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.2.0 (27/12/2026)
+
+Trang Điều hành: việc lớn, marketing, tiền đã thu, team, quy định và chăm khách.
+
+- **Việc lớn**: mục tiêu của công ty đo bằng số việc xong, số mã có mã nội địa, tiền đã thu hoặc số tự nhập; hiện tiến độ, ngày dự kiến xong và nguy cơ trễ. Nhân sự tạo việc ngay trong việc lớn, hoặc chọn **Thuộc việc lớn của công ty** trong form Công việc.
+- **Dự kiến ngày xong** của việc đang mở: theo tốc độ việc con, hoặc hạn cộng số ngày người đó thường trễ.
+- **Marketing**: kế hoạch, lịch đăng, chi phí, tiếp cận, khách mới, tiền thu theo kênh.
+- **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; ghi số tiền đã thu, thu nhiều lần.
+- **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
+- **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
+- Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.
+
 ## 2.1.0 (27/12/2026)
 
 Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và theo khách.

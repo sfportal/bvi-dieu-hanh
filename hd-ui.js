@@ -32,7 +32,9 @@ const PAGES=[
    ["Ghi việc ngay khi xong","Mở <b>Điều hành › Ghi việc</b>. Chọn mã hoặc khách, kết quả, vướng ở đâu, lần tới khi nào rồi bấm <b>Gửi</b>. Bấm nhầm thì bấm <b>Hoàn tác</b> ngay.",null,""],
    ["Luôn có ngày cho bước kế tiếp","Chưa hẹn được thì chọn <b>Chưa hẹn được</b>, hệ thống đặt ngày hỏi lại sau 7 ngày.",null,""],
    ["Xem mã đang ở bước nào","Mục <b>Mã vùng trồng</b>: bấm một ô để lọc, bấm một mã để xem lịch sử, ngày dự kiến có mã nội địa.",null,""],
-   ["Theo khách","Mục <b>Sales</b>: mỗi khách có bước kế tiếp và ngày hẹn. Bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp.",null,""]]},
+   ["Theo khách","Mục <b>Sales</b>: bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp. <b>Thông tin</b>: người liên hệ, chức vụ, số điện thoại. <b>Ghi chú</b>: ai cũng thêm được.",null,""],
+   ["Gắn việc vào việc lớn","Mục <b>Việc lớn</b>: bấm <b>Tạo việc</b>, ghi hạn và các việc con. Việc đang có thì chọn ở <b>Gắn việc đang có</b>.",null,""],
+   ["Ghi marketing","Mục <b>Marketing</b>: thêm hoạt động, đăng xong bấm <b>Đã đăng</b> rồi ghi chi phí, số người tiếp cận.",null,""]]},
  {v:"viec-fb",t:"Công việc đơn vị",who:"Mọi nhân sự",d:"Nhận việc, giao việc, báo cáo tiến độ và báo cáo nhanh cuối ngày.",steps:[
    ["Chọn danh sách việc","<b>Tất cả</b>: việc cả nhóm. <b>Việc của tôi</b>: việc giao cho bạn. <b>Tôi giao</b>: việc bạn giao người khác. <b>Tôi hỗ trợ</b>: việc bạn cần nắm xong chưa.","cv-tab","Các nút lọc việc"],
    ["Xem khối Hôm nay","Số việc hạn hôm nay, việc quá hạn, ai đang ở thực địa, ai đã báo cáo. Bấm vào việc để mở.","cv-hom-nay","Khối Hôm nay"],

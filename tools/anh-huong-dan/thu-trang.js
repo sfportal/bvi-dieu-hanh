@@ -16,7 +16,7 @@ const PAGES = ["dieu-hanh", "vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-di
     }
     await page.waitForTimeout(900);
     if (hash === "su-kien" && await page.$("[data-ev]")) { await page.click("[data-ev]"); await page.waitForTimeout(500); }
-    const r = await page.evaluate(() => ({ view: ui.view, hash: location.hash, ow: document.documentElement.scrollWidth - innerWidth, nav: [...document.querySelectorAll("#tabs a")].map(a => a.textContent.trim()), txt: document.querySelector("#app").innerText.slice(0, 60).replace(/\s+/g, " ") }));
+    const r = await page.evaluate(() => ({ view: ui.view, hash: location.hash, ow: document.documentElement.scrollWidth - (innerWidth >= 1000 ? innerWidth : 390), nav: [...document.querySelectorAll("#tabs a")].map(a => a.textContent.trim()), txt: document.querySelector("#app").innerText.slice(0, 60).replace(/\s+/g, " ") }));
     const flag = errs.length || (mobile && r.ow > 0);
     if (flag) bad++;
     console.log((flag ? "LỖI " : "ok   ") + as + (mobile ? " 390 " : " pc  ") + hash.padEnd(10) + " -> " + r.view.padEnd(10) + " cuộn ngang " + r.ow + " | " + r.nav.join(",") + " | " + r.txt + (errs.length ? "\n     " + errs.join("\n     ") : ""));

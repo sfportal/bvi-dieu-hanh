@@ -22,7 +22,27 @@ eq(D.people(["h", "t"], "2026-12-21", d), [{ id: "h", up: 2, done: 1, on: 0, due
 eq(D.week("2026-12-28", d).h["2026-12-30"][0].t, "Đồi Mẫu: gặp xã");
 const o = { today: "2026-12-27", at: "x", by: "h", nextOn: "2027-01-05", note: "gọi 0900000000" };
 const r = D.oppApply({}, "quote", o); eq([r.stage, r.nextOn, r.hist[0].n], [2, "2027-01-05", "gọi (số đã che)"]);
-eq(D.oppApply({ stage: 3 }, "talk", o).stage, 3, "không lùi bước"); eq(D.oppApply({ stage: 3 }, "paid", { ...o, nextOn: "" }).nextOn, ""); eq(D.oppApply({ stage: 1 }, "lost", { ...o, nextOn: "" }).lost, true);
+eq(D.oppApply({ stage: 3 }, "talk", o).stage, 3, "không lùi bước"); eq(D.oppApply({ stage: 3 }, "paid", { ...o, nextOn: "", amt: 50 }).nextOn, ""); eq(D.oppApply({ stage: 1 }, "lost", { ...o, nextOn: "" }).lost, true);
 assert.throws(() => D.oppApply({}, "talk", { ...o, nextOn: "" })); assert.throws(() => D.oppApply({}, "talk", { ...o, nextOn: "2026-12-01" }));
 eq(D.oppOpen({ until: "2026-12-01" }, "2026-12-27"), false); eq(D.oppOpen({ until: "2026-12-01", nextOn: "2027-01-01" }, "2026-12-27"), true); eq(D.oppOpen({ until: "2027-12-01", stage: 4 }, "2026-12-27"), false);
+// tiền đã thu: thu đủ thì xong, thu một phần thì còn ở Chốt và cần hẹn
+const p1 = D.oppApply({ stage: 2 }, "paid", { ...o, amt: 20.04, part: true }); eq([p1.stage, p1.nextOn, p1.paid], [3, "2027-01-05", [{ on: "2026-12-27", amt: 20 }]]);
+const p2 = D.oppApply(p1, "paid", { ...o, nextOn: "", amt: 30 }); eq([p2.stage, D.paid(p2), D.paid(p2, "2027-01-01")], [4, 50, 0]);
+assert.throws(() => D.oppApply({}, "paid", { ...o, amt: 0 })); assert.throws(() => D.oppApply({}, "paid", { ...o, nextOn: "", amt: 5, part: true })); assert.ok(!("paid" in D.oppApply({}, "talk", o)), "không ghi đè tiền đã thu");
+// dự kiến ngày xong
+const dn = (i, late) => ({ id: "d" + i, status: "done", assignee_id: "h", due_on: "2026-12-10", done_at: "2026-12-" + (10 + late) + "T03:00:00Z" });
+const LG = D.lags([0, 1, 2, 3, 9].map((x, i) => dn(i, x)), "2026-12-27"); eq(LG.h, 2); eq(D.lags([dn(1, 5)], "2026-12-27").h, 0, "ít việc thì không đoán");
+eq(D.taskEta({ assignee_id: "h", due_on: "2026-12-28" }, [], "2026-12-27", LG).d, "2026-12-30"); eq(D.taskEta({ assignee_id: "h", due_on: "2026-12-01" }, [], "2026-12-27", LG).d, "2026-12-27"); eq(D.taskEta({ assignee_id: "h" }, [], "2026-12-27", LG), null);
+eq(D.taskEta({ assignee_id: "h", confirmed_at: "2026-12-23T03:00:00Z" }, [{ status: "done" }, { status: "done" }, { status: "new" }], "2026-12-27", LG).d, "2026-12-29", "4 ngày xong 2 việc con, còn 1");
+// việc lớn
+const G = (g, x) => D.goal({ id: "g", from: "2026-12-01", due: "2027-01-31", ...g }, { today: "2026-12-27", tasks: [], links: {}, units: [], claims: [], ...x });
+const gt = [{ id: "1", status: "done", assignee_id: "h" }, { id: "2", status: "doing", assignee_id: "h", due_on: "2027-01-10" }, { id: "3", status: "cancel", assignee_id: "h" }, { id: "4", status: "new", assignee_id: "h" }], lk = { 1: { goal: "g" }, 2: { goal: "g" }, 3: { goal: "g" } };
+let g1 = G({ kind: "viec" }, { tasks: gt, links: lk }); eq([g1.have, g1.target, g1.pct, g1.eta[1], g1.st], [1, 2, 50, "2027-01-10", "on"]);
+g1 = G({ kind: "viec" }, { tasks: gt, links: { ...lk, 4: { goal: "g" } } }); eq([g1.st, g1.why], ["unk", "1 việc chưa có hạn"]); eq(G({ kind: "viec" }).st, "unk");
+const gu = [{ id: "a", s: 6 }, { id: "b", s: 4 }, { id: "c", s: 0 }];
+g1 = G({ kind: "ma", target: 2, due: "2027-02-01" }, { units: gu }); eq([g1.have, g1.eta, g1.st], [1, ["2027-01-16", "2027-02-17"], "may"]); eq(G({ kind: "ma", target: 9 }, { units: gu }).st, "unk"); eq(G({ kind: "ma", units: ["a"] }, { units: gu }).st, "ok");
+eq(G({ kind: "tien", target: 100 }, { claims: [{ paid: [{ on: "2026-12-05", amt: 50 }, { on: "2026-11-05", amt: 70 }] }] }).eta[0], "2027-01-22", "26 ngày được một nửa"); eq(G({ kind: "tien", target: 100 }).st, "unk");
+eq(G({ kind: "so", target: 10, val: 1, due: "2026-12-31" }).st, "risk"); eq(G({ kind: "so", target: 10, val: 1, due: "2026-12-20" }).st, "late");
+eq(D.mktRes("m", [{ mkt: "m", paid: [{ on: "2026-12-05", amt: 5 }] }, { mkt: "m" }, {}]), { leads: 2, won: 1, money: 5 });
+const wm = D.week("2026-12-21", { today: "2026-12-27", tasks: [], pidOf: x => x, mkt: [{ id: "1", name: "a", pid: "h", st: 2, doneOn: "2026-12-22", on: "2026-12-21" }, { id: "2", name: "b", pid: "h", st: 0, on: "2026-12-26" }] }); eq([wm.h["2026-12-22"][0].k, wm.h["2026-12-26"][0].k, wm.h["2026-12-21"]], ["mkt", "late", undefined]);
 console.log("OK: dh-core");

@@ -2,7 +2,7 @@
 window.__APP=true;
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF";
 // Bản tinh gọn chỉ đọc các loại dữ liệu trang đang dùng. Dữ liệu cũ (tasks, contracts, faqs, supports, contacts) vẫn nằm nguyên trong docs.
-const COLS=["people","daily","events","leaves","claims","away","zones","units"];
+const COLS=["people","daily","events","leaves","claims","away","zones","units","goals","goal_links","mkt","opp_notes"];
 let SB=null, PROFILE=null, RAW={};
 const ROLE_L={owner:"Owner",manager:"Quản lý",staff:"Nhân viên",viewer:"Chỉ xem",ctv:"Cộng tác viên"};
 function canFin(){ return !!PROFILE&&(PROFILE.role==="owner"||PROFILE.can_finance); }
@@ -460,7 +460,7 @@ window.vjOpen=p=>{ if(!window.JobsUI) return; JobsUI.pending=p; if(typeof closeD
 const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
 // Trang Điều hành (dh-ui.js): tuần này, mã vùng trồng, sales, ghi việc
 function vDh(){ return canJobs()?'<div id="dhRoot"></div>':'<div class="empty">Tài khoản này chưa xem được trang Điều hành.</div>'; }
-function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)}); }
+function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,goals:()=>RAW.goals,links:()=>RAW.goal_links,mkt:()=>RAW.mkt,notes:()=>RAW.opp_notes,put,del,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)}); }
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng đơn vị (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
@@ -598,7 +598,7 @@ function bindClaimsPage(A){ const set=(k,v)=>{ CLF[k]=v; render(); };
   [["#cgP","p"],["#cgS","st"],["#cgT","t"],["#cgR","r"]].forEach(([s,k])=>A.querySelector(s)?.addEventListener("change",e=>set(k,e.target.value)));
   const q=A.querySelector("#cgQ"); q?.addEventListener("input",()=>{ const v=clNorm(q.value); let n=0; A.querySelectorAll("[data-cgq]").forEach(c=>{ const ok=!v||c.dataset.cgq.includes(v); c.style.display=ok?"":"none"; if(ok) n++; }); const N=A.querySelector("#cgN"); if(N) N.textContent=n+" dòng"; }); }
 function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqUI) KqUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
-function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE}); }
+function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,goals:()=>RAW.goals||{},links:()=>RAW.goal_links||{},setGoal:(id,g)=>put("goal_links",id,{goal:g,at:new Date().toISOString(),by:PROFILE.id})}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
 window.fbSetNote=(id,n)=>{ FBN[id]=n; }; // trang Công việc đơn vị sửa bước tiếp theo thì cập nhật luôn ở đây
 async function fbPost(body){ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body||{})});

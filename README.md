@@ -130,6 +130,8 @@ Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** 
 
 Giao diện `dh-ui.js`, logic `dh-core.js` (kiểm thử `tools/dh-core.test.js`), SQL `supabase/tien-do-ma.sql`.
 
+Từ 2.2.0, dữ liệu thêm trong `docs`: `goals` (việc lớn), `goal_links` (id là mã việc, trỏ tới việc lớn), `mkt` (marketing), `opp_notes` (ghi chú khách), và `claims.paid` (tiền đã thu, triệu đồng). `sales_settings`: `teams`, `rules`. SĐT, Zalo, email của khách nằm riêng ở bảng `crm_contacts` (`supabase/khach-lien-he.sql`, chỉ người giữ khách và quản lý đọc được); không ghi vào `docs` vì mọi nhân sự đọc được `docs`.
+
 - `mvt_state`: tình trạng hiện tại mỗi vùng FarmBase (`stage` 0 Thu giấy tờ, 1 Dân ký, 2 Xuất nộp, 3 Chờ xã, 4 Chờ mã nội địa, 5 Chờ mã Trung Quốc, 6 Đã có mã; người phụ trách, ngày và việc kế tiếp, vướng). Trình duyệt không ghi trực tiếp. `mvt_logs`: mỗi lần ghi (`report`, mọi nhân sự, lên tối đa một bước, bắt buộc có ngày kế tiếp) hoặc quản lý sửa (`edit`); trigger `mvt_logs_bi` cập nhật `mvt_state`. `mvt_undo(id)`: tự hoàn tác trong 10 phút. Mã trên FarmBase thắng `stage` (đuôi `CHN` là đã có mã).
 - Cơ hội bán hàng dùng `docs` col `claims`, thêm `stage`, `nextOn`, `nextAct`, `value` (triệu đồng), `src`, `lost`, `hist`.
 - Số ngày dự báo mỗi bước: `sales_settings` key `mvt_days` (`{d:[[nhanh,chậm],…]}`), owner sửa trên trang.
