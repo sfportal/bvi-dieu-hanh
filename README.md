@@ -48,7 +48,7 @@
 index.html              Ứng dụng (file DỰNG RA, không sửa tay)
 bao-cao.html            Trang báo cáo công khai cho khách (sửa trực tiếp)
 api.html                Trang hướng dẫn API, MCP cho đối tác (sửa trực tiếp)
-huong-dan/              Tài liệu hướng dẫn sử dụng (PDF); vung-farmbase.html: hướng dẫn có hình trang Vùng đơn vị (ảnh trong vung-farmbase/, chụp từ dữ liệu mẫu)
+huong-dan/              Hướng dẫn cho nhân sự nằm trong app (#hd-don-vi); ba trang *-farmbase.html chỉ chuyển về đó. chay-sql.html: cho owner. PDF 05/11/2026 là bản trước 2.0, đã cũ
                         don-vi/: ảnh cho trang Hướng dẫn đơn vị (hd-ui.js), chụp lại bằng: node tools/anh-huong-dan/chup.js
 hd-ui.js                Trang Hướng dẫn đơn vị (#hd-don-vi), hướng dẫn nhanh trên trang (nút ?); sửa nội dung trong file này
 tools/anh-huong-dan/    Supabase giả + dữ liệu mẫu (HTX Demo) để chụp ảnh hướng dẫn, không gọi máy chủ thật
@@ -66,7 +66,7 @@ supabase/
   functions/            Edge Function (Deno), mỗi thư mục một hàm
   *.sql                 SQL đã chạy cho các bảng phụ (tham khảo)
 apps-script/Code.gs     Apps Script cầu nối Google Drive (dán vào script.google.com)
-extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng trên admin.farmbase.vn, owner đồng bộ một chiều sang app (xem mục 4.1)
+extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng, chỉ còn dự phòng: số liệu đã tự lấy qua API FarmBase (mục 4.1)
 ```
 
 ### 2.0 Kiểm tra tự động, phiên bản, nhật ký lỗi
@@ -90,7 +90,7 @@ Thêm một trang mới: thêm mã trang vào `NAV`, `VLAB` và `navOk` trong `s
 ### 2.2 Bản đầy đủ (1.10.0) và bản tinh gọn (2.0)
 
 - Từ 2.0.0, `main` là **bản tinh gọn**: chỉ giữ mã các trang đang hiện. Các trang đã ẩn từ 24/12/2026 (Tổng quan, Mục tiêu, Đối soát việc, Thu chi, Công việc cũ, Kế hoạch, Lịch, Hỗ trợ, Báo cáo, Thống kê, Vùng trồng, Hồ sơ, Hợp đồng, Công ty và soạn báo cáo khách, Sales, Nhân sự, Liên hệ, Hướng dẫn cũ, FAQ) chỉ còn ở **bản đầy đủ**: tag `v1.10.0` (trang Releases của repo), commit `1ef04be`.
-- **Dữ liệu không bị xóa**: mọi bảng và mọi loại `docs` cũ vẫn trên Supabase. Bản tinh gọn chỉ đọc `people, daily, events, leaves, claims, away, zones, units` (hằng `COLS` trong `tools/core.js`). Edge Function, `sales.html`, `thuc-dia.html`, `bao-cao.html`, API, extension không đổi, nên vẫn dùng được dữ liệu cũ.
+- **Dữ liệu không bị xóa**: mọi bảng và mọi loại `docs` cũ vẫn trên Supabase. Bản tinh gọn chỉ đọc các loại trong hằng `COLS` của `tools/core.js`. Edge Function, `sales.html`, `thuc-dia.html`, `bao-cao.html`, API, extension không đổi, nên vẫn dùng được dữ liệu cũ.
 - Dùng lại một tính năng cũ: lấy mã từ tag (`git show v1.10.0:tools/source.html`, `git show v1.10.0:tools/core.js`, `git show v1.10.0:tools/build.py`), chép phần cần dùng (hàm `vTenTrang`, `bindTenTrang`, dòng `R(...)` liên quan) vào bản hiện tại, thêm vào `NAV`, `navOk`, route trong `build.py`, thêm loại dữ liệu vào `COLS` nếu cần, chạy `bash tools/check.sh`.
 - Quay lại toàn bộ bản đầy đủ (khi thật cần): tạo nhánh từ `v1.10.0`, chép đè `index.html` và `tools/` của tag lên `main` qua PR. Dữ liệu vẫn còn nên mở ra thấy đủ như cũ.
 - Kiểm tra nhanh mọi trang bằng dữ liệu mẫu: `node tools/anh-huong-dan/thu-trang.js` (báo lỗi JavaScript, cuộn ngang ở 390px).
@@ -103,7 +103,7 @@ Thêm một trang mới: thêm mã trang vào `NAV`, `VLAB` và `navOk` trong `s
 
 | Bảng | Nội dung |
 |---|---|
-| `docs` | Mọi dữ liệu nghiệp vụ dạng JSON: cột `col` (loại), `id`, `data`. Các loại `col` được phép: zones, people, tasks, contracts, daily, units, events, leaves, faqs, supports, contacts (ràng buộc `docs_col_check`). Muốn thêm loại mới phải sửa ràng buộc này. |
+| `docs` | Mọi dữ liệu nghiệp vụ dạng JSON: cột `col` (loại), `id`, `data`. Các loại `col` được phép: zones, people, tasks, contracts, daily, units, events, leaves, faqs, supports, contacts, claims, away; trang Điều hành cần thêm goals, goal_links, opp_notes, mở bằng `supabase/viec-lon-ghi-chu.sql` (ràng buộc `docs_col_check`). Muốn thêm loại mới phải sửa ràng buộc này. |
 | `profiles` | Tài khoản đăng nhập: `role` (owner, manager, staff, viewer), `person_id` (gắn nhân sự), `can_finance`, `active`. |
 | `contract_fin` | Số tiền hợp đồng, chỉ owner và người có `can_finance` đọc được. |
 | `app_secrets` | Khóa, giá trị. Không có policy nên chỉ Edge Function (service role) đọc ghi. Tiền tố khóa: `apikey:` khóa API (chỉ lưu sha256), `apiuse:` lượt dùng, `share:` bản báo cáo đã phát hành, `shareview:` lượt xem, `sharedraft:` bản nháp báo cáo, `exp:` phiếu thu chi. |
@@ -162,6 +162,7 @@ Tất cả đặt `verify_jwt = false` vì mỗi hàm tự kiểm tra đăng nh�
 | `nhat-ky-loi` | Nhận lỗi giao diện từ trình duyệt (`report`, không cần đăng nhập), owner xem, xóa (`list`, `clear`). Xem mục 2.0 | không |
 | `farmbase` | Thử tích hợp FarmBase GraphQL API (`api.farmbase.vn`), chỉ owner, **chỉ đọc**: chỉ gửi các câu query cố định (kiểm tra token `userGetMe`, danh sách vùng trồng `productionUnitList`, một vùng, tra theo mã). Ô "Kết nối FarmBase" ở trang Tài khoản. Token lấy từ secret `PAT_TOKEN`, nếu không có thì lấy token owner dán ở trang Tài khoản, lưu mã hóa AES-GCM ở `app_secrets` khóa `fbpat:enc` (khóa mã hóa dẫn xuất từ service role key, hoặc secret `FB_PAT_KEY` nếu đặt), không bao giờ trả về trình duyệt | `PAT_TOKEN` (tùy chọn) |
 | `farmbase-sync` | Tự lấy vùng trồng từ FarmBase vào Vùng đơn vị mỗi giờ (phút 7, `supabase/farmbase-sync.sql`) hoặc khi owner, quản lý bấm "Cập nhật ngay". Chỉ đọc FarmBase. Xem mục 4.1 | `PAT_TOKEN` (token cá nhân FarmBase, chỉ đọc) |
+| `fw-push` | Gửi nhắc việc Web Push theo lịch owner đặt; pg_cron gọi 15 phút một lần (mục Trang thực địa). Khoảng 2.900 lượt mỗi tháng, gói miễn phí Supabase có 500.000 | không (khóa VAPID ở `app_secrets`) |
 | `drive` | Tải tệp lên Google Drive, đếm tệp hồ sơ qua Apps Script | `DRIVE_GAS_URL`, `DRIVE_GAS_TOKEN` |
 
 Secret đặt ở Supabase Dashboard › Edge Functions › Secrets. **Không bao giờ ghi secret vào repo hay vào chat.**
@@ -200,9 +201,11 @@ Các bước mã vùng trồng (trường `step` của zones, từ 0 đến 8):
 
 0 Mở quan hệ xã · 1 Gom dân, chốt hình thức · 2 Khảo sát từng lô · 3 Thu giấy tờ · 4 Tập huấn, ký hồ sơ · 5 Xã kiểm tra · 6 Nộp DVC, chờ mã nội địa · 7 Phía Trung Quốc bổ sung · 8 Mã GACC, duy trì
 
-### 4.1 Đồng bộ hồ sơ vùng từ extension FarmBase
+### 4.1 Số liệu vùng từ FarmBase
 
-Một chiều, thủ công, chỉ owner: extension `extension/farmbase-ho-so-tu-dong` đọc admin.farmbase.vn (12 tiêu chí đủ/thiếu của từng vùng), hiện trên trang báo cáo của extension. Owner dán khóa API (tạo ở trang API, mẫu "Extension FarmBase", quyền `farmbase_sync`), chọn vùng, bấm "Đồng bộ lên BVI".
+Nguồn chính là hàm `farmbase-sync` (API FarmBase, mỗi giờ). Extension chỉ còn dự phòng; hai nơi ghi chung `fbsync:units`, bản lấy sau thắng, nên không chạy song song.
+
+Extension: một chiều, chỉ owner, `extension/farmbase-ho-so-tu-dong` đọc admin.farmbase.vn (12 tiêu chí đủ/thiếu của từng vùng), hiện trên trang báo cáo của extension. Owner dán khóa API (tạo ở trang API, mẫu "Extension FarmBase", quyền `farmbase_sync`), chọn vùng, bấm "Đồng bộ lên BVI".
 
 - **Từ 27/12/2026 số liệu tự lấy qua API FarmBase** (hàm `farmbase-sync`), không cần mở extension. Cùng quy tắc đủ/thiếu và cùng nơi lưu với extension; extension vẫn dùng được làm dự phòng. Phạm vi: các tổ chức đã có vùng trong danh sách, vùng Đang hoạt động (vùng mới của các tổ chức này tự hiện). Đọc được dưới 70% số vùng đang có hoặc lỗi nhiều phần thì không ghi, giữ số liệu cũ. Vùng FarmBase không còn trả về thì giữ lại và gắn nhãn "Không còn trên FarmBase". Kết quả lần chạy gần nhất ở `app_secrets` khóa `fbsync:api`; bản lưu trước khi chuyển ở `fbsync:units:truoc-api`. Tắt lịch: `select cron.unschedule('farmbase-sync');`. Thử không ghi: gọi với header `x-cron-key` và body `{"dry":true}`.
 - Từ 24/11/2026 đồng bộ **không ghép** với Vùng trồng: máy chủ chỉ ghi danh sách Vùng đơn vị (`app_secrets` khóa `fbsync:units`), không sửa `zones`. Bản gửi có `ranAt` cũ hơn bản đang lưu thì bỏ qua. Dữ liệu `zones.data.fbId`, `zones.data.fbs` từ lần đồng bộ đầu vẫn còn, chưa xóa.

@@ -7,6 +7,15 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.3.2 (28/12/2026)
+
+Hướng dẫn, tài liệu theo bản mới.
+
+- **Hướng dẫn đơn vị**: thêm hình trang Điều hành, tab Khách; check-in ghi vào đâu, kế hoạch thành việc, bật nhắc việc, xem trên khung điện thoại. Owner có thêm: chọn ai phải báo cáo, gắn tài khoản với nhân sự, đặt lịch nhắc, xem như nhân viên. Chụp lại toàn bộ hình.
+- Ba trang hướng dẫn lẻ trong `huong-dan/` chuyển về Hướng dẫn đơn vị, để chỉ còn một nơi cập nhật.
+- **API đối tác**: ghi rõ loại dữ liệu nào không còn cập nhật từ 24/12/2026. API không đổi.
+- Trang API: extension FarmBase ghi là dự phòng. Kết quả tháng: sửa câu còn nhắc việc tự hủy.
+
 ## 2.3.1 (28/12/2026)
 
 - **Chỉ xem như** mở được trang Thực địa: owner thấy đúng Hôm nay, kế hoạch, khách, lịch sử, giám sát của người được chọn. Nút **Đi thực địa** ở thanh vàng mở khung điện thoại. Không ghi được, không lấy vị trí.
