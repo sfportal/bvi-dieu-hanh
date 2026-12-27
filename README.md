@@ -66,6 +66,7 @@ supabase/
   functions/            Edge Function (Deno), mỗi thư mục một hàm
   *.sql                 SQL đã chạy cho các bảng phụ (tham khảo)
 apps-script/Code.gs     Apps Script cầu nối Google Drive (dán vào script.google.com)
+dh-core.js, dh-ui.js                Bước, người phụ trách, ngày kế tiếp của từng mã và form Ghi kết quả ở trang Vùng đơn vị (bảng `mvt_state`, `mvt_logs`, `supabase/tien-do-ma.sql`)
 extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng trên admin.farmbase.vn, owner đồng bộ một chiều sang app (xem mục 4.1)
 ```
 
@@ -147,6 +148,7 @@ Tất cả đặt `verify_jwt = false` vì mỗi hàm tự kiểm tra đăng nh�
 | `tai-lieu` | Trang `tai-lieu.html`: xem tài liệu bằng mã PIN (ảnh từng trang, không có link file). PIN băm PBKDF2 ở `app_secrets` khóa `tailieu:pin`, danh sách tài liệu `tailieu:docs`, ảnh ở bucket riêng tư `tai-lieu`. Owner đổi PIN, ẩn hiện tài liệu trong trang Tài khoản. Sai PIN 8 lần trong 15 phút thì khóa IP 15 phút. Nạp tài liệu mới: chuyển PDF thành ảnh WebP, gọi `upload` và `docs_save` bằng JWT owner hoặc khóa tạm `tailieu:upkey` (băm sha256, có hạn) | không |
 | `nhat-ky-loi` | Nhận lỗi giao diện từ trình duyệt (`report`, không cần đăng nhập), owner xem, xóa (`list`, `clear`). Xem mục 2.0 | không |
 | `farmbase` | Thử tích hợp FarmBase GraphQL API (`api.farmbase.vn`), chỉ owner, **chỉ đọc**: chỉ gửi các câu query cố định (kiểm tra token `userGetMe`, danh sách vùng trồng `productionUnitList`, một vùng, tra theo mã). Ô "Kết nối FarmBase" ở trang Tài khoản. Token lấy từ secret `PAT_TOKEN`, nếu không có thì lấy token owner dán ở trang Tài khoản, lưu mã hóa AES-GCM ở `app_secrets` khóa `fbpat:enc` (khóa mã hóa dẫn xuất từ service role key, hoặc secret `FB_PAT_KEY` nếu đặt), không bao giờ trả về trình duyệt | `PAT_TOKEN` (tùy chọn) |
+| `farmbase-sync` | Tự lấy vùng trồng từ FarmBase vào Vùng đơn vị mỗi giờ (phút 7, `supabase/farmbase-sync.sql`) hoặc khi owner, quản lý bấm "Cập nhật ngay". Chỉ đọc FarmBase. Xem mục 4.1 | `PAT_TOKEN` (token cá nhân FarmBase, chỉ đọc) |
 | `drive` | Tải tệp lên Google Drive, đếm tệp hồ sơ qua Apps Script | `DRIVE_GAS_URL`, `DRIVE_GAS_TOKEN` |
 
 Secret đặt ở Supabase Dashboard › Edge Functions › Secrets. **Không bao giờ ghi secret vào repo hay vào chat.**
@@ -184,6 +186,7 @@ Các bước mã vùng trồng (trường `step` của zones, từ 0 đến 8):
 
 Một chiều, thủ công, chỉ owner: extension `extension/farmbase-ho-so-tu-dong` đọc admin.farmbase.vn (12 tiêu chí đủ/thiếu của từng vùng), hiện trên trang báo cáo của extension. Owner dán khóa API (tạo ở trang API, mẫu "Extension FarmBase", quyền `farmbase_sync`), chọn vùng, bấm "Đồng bộ lên BVI".
 
+- **Từ 27/12/2026 số liệu tự lấy qua API FarmBase** (hàm `farmbase-sync`), không cần mở extension. Cùng quy tắc đủ/thiếu và cùng nơi lưu với extension; extension vẫn dùng được làm dự phòng. Phạm vi: các tổ chức đã có vùng trong danh sách, vùng Đang hoạt động (vùng mới của các tổ chức này tự hiện). Đọc được dưới 70% số vùng đang có hoặc lỗi nhiều phần thì không ghi, giữ số liệu cũ. Vùng FarmBase không còn trả về thì giữ lại và gắn nhãn "Không còn trên FarmBase". Kết quả lần chạy gần nhất ở `app_secrets` khóa `fbsync:api`; bản lưu trước khi chuyển ở `fbsync:units:truoc-api`. Tắt lịch: `select cron.unschedule('farmbase-sync');`. Thử không ghi: gọi với header `x-cron-key` và body `{"dry":true}`.
 - Từ 24/11/2026 đồng bộ **không ghép** với Vùng trồng: máy chủ chỉ ghi danh sách Vùng đơn vị (`app_secrets` khóa `fbsync:units`), không sửa `zones`. Bản gửi có `ranAt` cũ hơn bản đang lưu thì bỏ qua. Dữ liệu `zones.data.fbId`, `zones.data.fbs` từ lần đồng bộ đầu vẫn còn, chưa xóa.
 - `fbsync:last` chỉ giữ thông tin lần gửi gần nhất (`unmatched` luôn rỗng). Hàm ghép tay `fb_pair` còn trong `api/admin` nhưng không dùng.
 - Trang Đối soát báo `zone_fb` khi ô F của Flycam, Kho bẫy lệch với FarmBase. Chi tiết hồ sơ vùng hiện dòng "FarmBase (extension)".

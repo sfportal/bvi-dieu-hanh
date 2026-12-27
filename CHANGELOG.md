@@ -7,6 +7,17 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.1.0 (28/12/2026)
+
+Vùng đơn vị: số liệu tự lấy từ FarmBase, giao diện gọn hơn.
+
+- **Tự cập nhật từ FarmBase mỗi giờ** qua API, không cần mở extension. Owner, quản lý bấm **Cập nhật ngay** để lấy liền. Lấy lỗi thì giữ số liệu cũ.
+- **Mỗi vùng một dòng**: đang ở bước nào, còn thiếu gì, việc kế tiếp, người phụ trách. Vùng trễ hẹn ở trên cùng.
+- **Thao tác ngay tại trang**: Ghi kết quả, thêm việc, đặt ngày kế tiếp; quản lý giao người phụ trách, xác nhận hoặc đổi bước. Bấm nhầm thì Hoàn tác.
+- Sáu ô số để lọc nhanh: trễ hẹn, chưa có ngày, thiếu hồ sơ vùng, thiếu giấy tờ hộ và lô, đủ giấy tờ. Lọc thêm theo bước, người phụ trách, tổ chức.
+- Bước ghi "tạm tính" là hệ thống đoán từ dữ liệu cũ, quản lý bấm **Đúng bước này** để xác nhận.
+- Lịch, Bảng đầy đủ, xuất PDF và CSV giữ nguyên.
+
 ## 2.0.0 (27/12/2026)
 
 Bản tinh gọn: chỉ còn các trang đang dùng.
