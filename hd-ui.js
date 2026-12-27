@@ -33,8 +33,8 @@ const PAGES=[
    ["Luôn có ngày cho bước kế tiếp","Chưa hẹn được thì chọn <b>Chưa hẹn được</b>, hệ thống đặt ngày hỏi lại sau 7 ngày.",null,""],
    ["Xem mã đang ở bước nào","Mục <b>Mã vùng trồng</b>: bấm một ô để lọc, bấm một mã để xem lịch sử, ngày dự kiến có mã nội địa.",null,""],
    ["Theo khách","Mục <b>Sales</b>: bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp. <b>Thông tin</b>: người liên hệ, chức vụ, số điện thoại. <b>Ghi chú</b>: ai cũng thêm được.",null,""],
-   ["Gắn việc vào việc lớn","Mục <b>Việc lớn</b>: bấm <b>Tạo việc</b>, ghi hạn và các việc con. Việc đang có thì chọn ở <b>Gắn việc đang có</b>.",null,""],
-   ["Ghi marketing","Mục <b>Marketing</b>: thêm hoạt động, đăng xong bấm <b>Đã đăng</b> rồi ghi chi phí, số người tiếp cận.",null,""]]},
+   ["Nhận một bước của việc lớn","Mục <b>Việc lớn</b>: tìm bước <b>Chưa có người nhận</b>, bấm <b>Nhận làm</b>, chọn hạn. Làm xong bấm <b>Xong</b>. Việc đang có thì chọn ở <b>Hoặc gắn việc đang có</b>.",null,""],
+   ["Ghi marketing","Mục <b>Marketing</b>: bấm <b>Thêm hoạt động</b>, chọn mẫu, tick từng đầu việc. Đăng xong có người hỏi thì bấm <b>Có khách hỏi</b>. Sau 3 ngày bấm <b>Ghi kết quả</b>.",null,""]]},
  {v:"viec-fb",t:"Công việc đơn vị",who:"Mọi nhân sự",d:"Nhận việc, giao việc, báo cáo tiến độ và báo cáo nhanh cuối ngày.",steps:[
    ["Chọn danh sách việc","<b>Tất cả</b>: việc cả nhóm. <b>Việc của tôi</b>: việc giao cho bạn. <b>Tôi giao</b>: việc bạn giao người khác. <b>Tôi hỗ trợ</b>: việc bạn cần nắm xong chưa.","cv-tab","Các nút lọc việc"],
    ["Xem khối Hôm nay","Số việc hạn hôm nay, việc quá hạn, ai đang ở thực địa, ai đã báo cáo. Bấm vào việc để mở.","cv-hom-nay","Khối Hôm nay"],

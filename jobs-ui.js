@@ -380,7 +380,7 @@ async function openEd(t,pre){
  const lockDue=ed&&!JC.canEditDue(t,ME.id,MGR,now()), ro=!canEd||lk;
  const dueLeft=ed&&t.confirmed_at&&!MGR&&!lockDue?Math.max(1,Math.ceil(JC.DUE_EDIT_HOURS-(now()-new Date(t.confirmed_at))/36e5)):0;
  const d=t||{grp:pre.vung?"vung":(F.grp||"vung"),assignee_id:ME.id,due_on:pre.d||"",fb_unit_id:pre.vung||"",title:pre.title||"",note:pre.note||""};
- const subs=ed?subsOf(t.id):[], gCur=ed&&OPT.links?((OPT.links()[t.id]||{}).goal||""):"";
+ const subs=ed?subsOf(t.id):[], gLk=ed&&OPT.links?((OPT.links()[t.id]||{}).goal||""):"", gCur=gLk&&OPT.goals()[gLk]?gLk:"";
  const saveG=async id=>{ const s=D$("#eB"); if(!s||s.value===gCur) return true; return await OPT.setGoal(id,s.value); };
  const ppl=PEOPLE.concat(ed&&!PEOPLE.find(p=>p.id===t.assignee_id)?[{id:t.assignee_id,name:pname(t.assignee_id)}]:[]), supDef=ed?(t.support_id||""):defSupport();
  const IN='width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:inherit';

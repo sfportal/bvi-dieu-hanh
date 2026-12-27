@@ -12,7 +12,22 @@
   const SRES = [["talk", "Đã trao đổi", 1], ["quote", "Đã gửi báo giá", 2], ["agree", "Khách đồng ý", 3], ["paid", "Đã thu tiền", 4], ["absent", "Chưa gặp được", 0], ["lost", "Không làm nữa", 0]];
   const SRC = ["Giới thiệu", "Sự kiện", "Fanpage, quảng cáo", "Tự tìm", "Khách cũ", "Khác"];
   // việc lớn của công ty (docs col "goals"): cách đo; marketing (docs col "mkt"): bước, kênh
-  const GK = [["viec", "Số việc xong"], ["ma", "Số mã có mã nội địa"], ["tien", "Tiền đã thu (triệu đồng)"], ["so", "Số tự nhập"]];
+  const GK = [["viec", "Số việc xong"], ["ma", "Số mã có mã nội địa"], ["khach", "Số khách mới"], ["tien", "Tiền đã thu (triệu đồng)"], ["so", "Số tự nhập"]];
+  // mẫu việc lớn: s = các bước, mỗi bước thành một việc khi có người nhận. Mẫu marketing: s = đầu việc tick từng cái
+  const GT = [
+    { l: "Có thêm mã nội địa", name: "Có 15 mã nội địa", kind: "ma", target: 15, days: 45, s: ["Thu đủ CCCD, sổ đỏ các hộ còn thiếu", "In hồ sơ, hẹn dân ký", "Nộp hồ sơ cho xã, Phòng Kinh tế", "Hẹn ngày xã đi kiểm tra vùng", "Lấy biên bản, theo dõi cấp mã"] },
+    { l: "Tìm khách mới", name: "Có 10 khách mới trong tháng", kind: "khach", target: 10, days: 30, s: ["Lập danh sách 30 HTX, vựa, công ty cần gọi", "Gọi giới thiệu, ghi vào mục Sales", "Gặp trực tiếp 5 đơn vị quan tâm nhất", "Gửi báo giá trong 2 ngày sau khi gặp"] },
+    { l: "Thu tiền trong tháng", name: "Thu 100 triệu trong tháng", kind: "tien", target: 100, days: 30, s: ["Gọi lại các khách đã nhận báo giá", "Chốt hợp đồng, lịch thanh toán", "Nhắc thanh toán trước hạn 3 ngày", "Ghi số tiền đã thu vào mục Sales"] },
+    { l: "Tổ chức sự kiện", name: "Hội thảo mã vùng trồng", kind: "viec", target: "", days: 30, s: ["Chốt chủ đề, ngày, khách mời", "Đặt hội trường, máy chiếu, nước uống", "Làm backdrop, standee, tài liệu phát tay", "Gọi mời và xác nhận khách tham dự", "Đón khách, lấy danh sách, chụp ảnh", "Gọi lại khách quan tâm trong 3 ngày sau sự kiện"] },
+    { l: "Làm bộ tài liệu bán hàng", name: "Hoàn tất bộ tài liệu bán hàng", kind: "viec", target: "", days: 14, s: ["Viết nội dung giới thiệu dịch vụ, bảng giá", "Làm bản demo và mã QR mẫu", "In tài liệu, chuẩn bị vật dụng đi gặp khách", "Hướng dẫn cả đội cách dùng khi gặp khách"] },
+    { l: "Tự viết", name: "", kind: "viec", target: "", days: 30, s: [] }];
+  const MT = [
+    { l: "Bài Fanpage", name: "Vùng trồng cần chuẩn bị giấy tờ gì để xin mã", ch: "Fanpage", aud: "Chủ vườn, HTX sầu riêng", cta: "Nhắn tin Fanpage để được hướng dẫn hồ sơ", s: ["Viết bài", "Chọn ảnh vườn thật", "Quản lý duyệt", "Đăng bài", "Trả lời bình luận, tin nhắn"] },
+    { l: "Video ngắn", name: "Một ngày đi kiểm tra vùng trồng", ch: "TikTok, YouTube", aud: "Chủ vườn", cta: "Theo dõi kênh, để lại tên xã", s: ["Viết kịch bản 30 giây", "Quay tại vườn", "Dựng video, chèn chữ", "Quản lý duyệt", "Đăng video"] },
+    { l: "Tin Zalo", name: "Nhắc lịch thu giấy tờ, mời HTX đăng ký", ch: "Zalo", aud: "Nhóm HTX, chủ vựa", cta: "Trả lời tin nhắn để đặt lịch", s: ["Soạn tin", "Quản lý duyệt", "Gửi nhóm", "Ghi lại ai trả lời"] },
+    { l: "Sự kiện", name: "Gian giới thiệu FarmBase tại sự kiện", ch: "Sự kiện", aud: "HTX, công ty xuất khẩu", cta: "Để lại thông tin tại bàn đón khách", s: ["Đăng ký, chốt vị trí", "Chuẩn bị standee, tài liệu, mã QR", "Trực gian, giới thiệu", "Lấy danh sách khách quan tâm", "Gọi lại trong 3 ngày"] },
+    { l: "Bài website", name: "Hỏi đáp về mã số vùng trồng", ch: "Website", aud: "HTX, doanh nghiệp tìm hiểu", cta: "Bấm Liên hệ trên website", s: ["Viết bài", "Quản lý duyệt", "Đăng website", "Chia sẻ lên Fanpage"] },
+    { l: "Tự viết", name: "", ch: "Fanpage", aud: "", cta: "", s: [] }];
   const MS = ["Kế hoạch", "Đang làm", "Đã đăng, đang chạy", "Đã có kết quả"], CH = ["Fanpage", "Website", "Zalo", "TikTok, YouTube", "Sự kiện", "Quảng cáo", "Khác"];
   const lab = (L, k) => k === "plan" ? "Đổi lịch hẹn" : (L.find(x => x[0] === (k || "")) || [k, ""])[1];
   const vnDay = t => new Date((t ? new Date(t).getTime() : Date.now()) + 7 * 36e5).toISOString().slice(0, 10);
@@ -82,15 +97,19 @@
       const P = d.units.filter(u => !(g.units && g.units.length) || g.units.includes(u.id)); have = P.filter(u => u.s >= 5).length; target = target || P.length;
       const F = P.filter(u => u.s < 5).map(u => forecast(u.s, d.today, u.next, d.days)), i = target - have - 1;
       if (i >= F.length) why = "Chỉ có " + P.length + " mã, chưa đủ để đạt"; else if (i >= 0) eta = [0, 1].map(k => F.map(x => x[k]).sort()[i]);
+    } else if (g.kind === "khach") { have = d.claims.filter(c => { const x = c.at ? vnDay(c.at) : c.from || ""; return x >= from && (!g.due || x <= g.due); }).length; if (have < target) pace();
     } else if (g.kind === "tien") { have = paidAll(d.claims, g.from, g.due); if (have < target) pace(); }
     else if (g.kind === "so") { have = +g.val || 0; if (have < target) pace(); }
     else {
-      have = T.filter(t => t.status === "done").length; target = Math.max(target, T.length); const no = rows.filter(r => live(r.t) && !r.eta).length, more = target - T.length;
-      if (!T.length) why = "Chưa có việc nào gắn vào"; else if (no) why = no + " việc chưa có hạn"; else if (more > 0) why = "Còn " + more + " việc chưa tạo"; else if (have < target) { const e = rows.filter(r => r.eta).reduce((a, r) => mx(a, r.eta.d), d.today); eta = [e, e]; }
+      have = T.filter(t => t.status === "done").length; target = Math.max(target, T.length, T.length + (g.steps || []).filter(x => !T.some(t => d.links[t.id].step === x)).length); const no = rows.filter(r => live(r.t) && !r.eta).length, more = target - T.length;
+      if (!T.length) why = ((g.steps || []).length ? "Chưa bước nào có người nhận" : "Chưa có việc nào gắn vào"); else if (no) why = no + " việc chưa có hạn"; else if (more > 0) why = "Còn " + more + " bước chưa có người nhận"; else if (have < target) { const e = rows.filter(r => r.eta).reduce((a, r) => mx(a, r.eta.d), d.today); eta = [e, e]; }
     }
     const ok = target > 0 && have >= target, pct = target > 0 ? Math.min(100, Math.floor(have / target * 100)) : 0;
     const st = ok ? "ok" : g.due && g.due < d.today ? "late" : !eta ? "unk" : !g.due || eta[1] <= g.due ? "on" : eta[0] > g.due ? "risk" : "may";
-    return { have, target, pct, eta, why, st, rows };
+    // từng bước: việc đã nhận (nếu có) và ngày nên xong, chia đều từ hôm nay (hoặc ngày bắt đầu) đến hạn
+    const N = (g.steps || []).length, a0 = from > d.today ? from : d.today, span = g.due && g.due > a0 ? diff(a0, g.due) : 0;
+    const steps = (g.steps || []).map((x, i) => ({ t: x, row: rows.find(r => d.links[r.t.id].step === x) || null, by: add(a0, Math.round(span * (i + 1) / N)) }));
+    return { have, target, pct, eta, why, st, rows, steps, other: rows.filter(r => !steps.some(s => s.row === r)) };
   }
   // kết quả một hoạt động marketing: khách và tiền ghi nguồn từ hoạt động đó
   function mktRes(id, claims) { const C = claims.filter(c => c.mkt === id); return { leads: C.length, won: C.filter(c => paid(c) > 0).length, money: paidAll(C) }; }
@@ -130,6 +149,6 @@
         late: m.filter(t => live(t) && t.due_on && t.due_on < d.today).length + un.filter(u => u.next && u.next < d.today).length + mine.filter(c => c.nextOn && c.nextOn < d.today).length + (d.mkt || []).filter(x => x.pid === id && (x.st || 0) < 2 && x.on && x.on < d.today).length };
     });
   }
-  const DH = { GK, MS, CH, paid, paidAll, lags, taskEta, goal, mktRes, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, people };
+  const DH = { GT, MT, GK, MS, CH, paid, paidAll, lags, taskEta, goal, mktRes, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, people };
   if (typeof module !== "undefined" && module.exports) module.exports = DH; else root.DH = DH;
 })(typeof window !== "undefined" ? window : globalThis);

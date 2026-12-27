@@ -11,9 +11,10 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 Trang Điều hành: việc lớn, marketing, tiền đã thu, team, quy định và chăm khách.
 
-- **Việc lớn**: mục tiêu của công ty đo bằng số việc xong, số mã có mã nội địa, tiền đã thu hoặc số tự nhập; hiện tiến độ, ngày dự kiến xong và nguy cơ trễ. Nhân sự tạo việc ngay trong việc lớn, hoặc chọn **Thuộc việc lớn của công ty** trong form Công việc.
+- **Việc lớn**: mục tiêu của công ty đo bằng số việc xong, số mã có mã nội địa, tiền đã thu hoặc số tự nhập; hiện tiến độ, ngày dự kiến xong và nguy cơ trễ. Nhân sự tạo việc ngay trong việc lớn, hoặc chọn **Thuộc việc lớn của công ty** trong form Công việc. Có mẫu kèm sẵn các bước (thêm mã, tìm khách, thu tiền, sự kiện, tài liệu bán hàng); nhân sự bấm **Nhận làm** từng bước, xong bấm **Xong**.
 - **Dự kiến ngày xong** của việc đang mở: theo tốc độ việc con, hoặc hạn cộng số ngày người đó thường trễ.
-- **Marketing**: kế hoạch, lịch đăng, chi phí, tiếp cận, khách mới, tiền thu theo kênh.
+- **Marketing**: kế hoạch, lịch đăng, chi phí, tiếp cận, khách mới, tiền thu theo kênh. Có mẫu từng kênh kèm đầu việc để tick; bấm **Có khách hỏi** ở bài đã đăng thì khách vào Sales; nhắc khi quá 3 ngày chưa ghi kết quả.
+- **Dữ liệu mẫu**: owner nạp và xóa một lần ở mục Việc lớn, Marketing; nhân sự không thấy.
 - **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; một form cho cả kết quả và lịch hẹn; số điện thoại nằm trong tên khách hiện thành nút Gọi cho người giữ khách và quản lý; ghi số tiền đã thu, thu nhiều lần.
 - Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.

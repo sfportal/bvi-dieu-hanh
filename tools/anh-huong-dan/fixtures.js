@@ -21,7 +21,7 @@ function build(as) {
   docs.push({ col: "away", id: TODAY + "_p3", data: { title: "Không lên công ty", date: TODAY, person: "p3", kind: "congtac", note: "Đi vùng xã Ea Demo", at: at(add(TODAY, -1)), by: people.p3.name, byId: "p3" } });
   docs.push({ col: "away", id: add(TODAY, 2) + "_p2", data: { title: "Nghỉ phép", date: add(TODAY, 2), person: "p2", kind: "nghi", note: "", at: at(TODAY), by: people.p2.name, byId: "p2" } });
   // việc lớn, marketing, ghi chú khách
-  docs.push({ col: "goals", id: "g1", data: { name: "Có 4 mã nội địa", kind: "ma", target: 4, from: add(TODAY, -20), due: add(TODAY, 30), pid: U.dung } }, { col: "goals", id: "g2", data: { name: "Tổ chức hội thảo mã vùng trồng", kind: "viec", from: add(TODAY, -5), due: add(TODAY, 8), pid: U.trinh } });
+  docs.push({ col: "goals", id: "g1", data: { name: "Có 4 mã nội địa", kind: "ma", target: 4, from: add(TODAY, -20), due: add(TODAY, 30), pid: U.dung } }, { col: "goals", id: "g2", data: { name: "Tổ chức hội thảo mã vùng trồng", kind: "viec", steps: ["Chốt ngày, khách mời", "Đặt hội trường", "Gọi mời khách"], from: add(TODAY, -5), due: add(TODAY, 8), pid: U.trinh } });
   docs.push({ col: "goal_links", id: "j7", data: { goal: "g2", by: U.an } });
   docs.push({ col: "mkt", id: "m1", data: { name: "Bài giới thiệu mã vùng trồng", ch: "Fanpage", st: 2, on: add(TODAY, -3), doneOn: add(TODAY, -2), pid: U.binh, cost: 1.5, reach: 1200 } }, { col: "mkt", id: "m2", data: { name: "Video vườn mẫu", ch: "TikTok, YouTube", st: 1, on: add(TODAY, 3), pid: U.binh } });
   docs.push({ col: "opp_notes", id: "n1", data: { c: "c0", t: "Khách muốn xem vườn mẫu trước khi ký", by: U.binh, at: at(add(TODAY, -1)) } });
