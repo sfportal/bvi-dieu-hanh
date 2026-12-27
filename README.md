@@ -103,7 +103,7 @@ Thêm một trang mới: thêm mã trang vào `NAV`, `VLAB` và `navOk` trong `s
 
 | Bảng | Nội dung |
 |---|---|
-| `docs` | Mọi dữ liệu nghiệp vụ dạng JSON: cột `col` (loại), `id`, `data`. Các loại `col` được phép: zones, people, tasks, contracts, daily, units, events, leaves, faqs, supports, contacts, claims, away; trang Điều hành cần thêm goals, goal_links, opp_notes, mở bằng `supabase/viec-lon-ghi-chu.sql` (ràng buộc `docs_col_check`). Muốn thêm loại mới phải sửa ràng buộc này. |
+| `docs` | Mọi dữ liệu nghiệp vụ dạng JSON: cột `col` (loại), `id`, `data`. Các loại `col` được phép: zones, people, tasks, contracts, daily, units, events, leaves, faqs, supports, contacts, claims, away, goals, goal_links, opp_notes (`supabase/viec-lon-ghi-chu.sql`; ràng buộc `docs_col_check`). Muốn thêm loại mới phải sửa ràng buộc này. |
 | `profiles` | Tài khoản đăng nhập: `role` (owner, manager, staff, viewer), `person_id` (gắn nhân sự), `can_finance`, `active`. |
 | `contract_fin` | Số tiền hợp đồng, chỉ owner và người có `can_finance` đọc được. |
 | `app_secrets` | Khóa, giá trị. Không có policy nên chỉ Edge Function (service role) đọc ghi. Tiền tố khóa: `apikey:` khóa API (chỉ lưu sha256), `apiuse:` lượt dùng, `share:` bản báo cáo đã phát hành, `shareview:` lượt xem, `sharedraft:` bản nháp báo cáo, `exp:` phiếu thu chi. |
