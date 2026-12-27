@@ -22,7 +22,7 @@ const START=[
  ["Xem hướng dẫn nhanh trên trang","Ở mỗi trang có nút <b>?</b> tròn góc dưới bên phải. Bấm <b>Hướng dẫn nhanh</b> để được chỉ từng nút ngay trên trang.","b-nut-hoi","Nút ? và hướng dẫn nhanh"]
 ];
 const DAY=[
- ["Đầu ngày","Mở <b>Công việc đơn vị › Việc của tôi</b>. Ở đó có đủ việc giao, hẹn mã vùng trồng, hẹn khách, marketing của mình. Bấm vào mục có nhãn Mã, Khách, Mkt để ghi kết quả. Việc mới giao đang ở trạng thái Chờ: mở việc, bấm <b>Xác nhận làm</b>. Đi hiện trường thì mở trang Thực địa, bấm <b>Bắt đầu ngày</b>."],
+ ["Đầu ngày","Mở <b>Công việc đơn vị › Việc của tôi</b>. Ở đó có đủ việc giao, hẹn mã vùng trồng, hẹn khách, marketing của mình. Bấm vào mục có nhãn Mã, Khách, Mkt để ghi kết quả. Việc mới giao thì bấm <b>Nhận làm</b> ngay dưới việc đó. Đi hiện trường thì mở trang Thực địa, bấm <b>Bắt đầu ngày</b>."],
  ["Trong ngày","Làm xong phần nào thì báo cáo tiến độ trong việc đó, tick việc con. Đến nơi thì <b>Check-in</b> có ảnh trên trang Thực địa."],
  ["Cuối ngày","Sau 15h30 bấm <b>Báo cáo nhanh</b> ở đầu trang Công việc đơn vị: tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì. Đi hiện trường thì bấm <b>Kết thúc</b> ngày."]
 ];
@@ -64,8 +64,8 @@ const PAGES=[
 ];
 // hướng dẫn thao tác: [nhóm, tiêu đề, các bước, ảnh, trang, từ khóa]
 const TASKS=[
- ["Công việc","Xác nhận nhận việc mới",["Mở Công việc đơn vị › <b>Việc của tôi</b>.","Bấm vào việc đang ghi <b>Chờ</b>.","Kiểm tra hạn, kết quả cần đạt, bấm <b>Xác nhận làm</b>. Không làm được thì báo người giao ngay."],"tt-xac-nhan","viec-fb","nhan viec cho"],
- ["Công việc","Giao việc, tạo việc mới",["Bấm <b>+ Thêm việc</b>.","Chọn vùng trồng (nếu có), nhóm việc, người thực hiện, người hỗ trợ.","Ghi hạn, làm gì, <b>kết quả cần đạt</b>. Việc lớn thì thêm checklist việc con.","Bấm <b>Lưu</b>. Người nhận thấy ở Việc của tôi."],"tt-them-viec","viec-fb","giao tao them"],
+ ["Công việc","Xác nhận nhận việc mới",["Mở Công việc đơn vị › <b>Việc của tôi</b>.","Bấm vào việc đang ghi <b>Chờ</b> để xem hạn, kết quả cần đạt.","Bấm <b>Nhận làm</b>. Không làm được thì báo người giao ngay."],"tt-xac-nhan","viec-fb","nhan viec cho"],
+ ["Công việc","Giao việc, tạo việc mới",["Bấm <b>+ Thêm việc</b>.","Ghi làm gì, hoặc bấm một <b>Mẫu</b> để có sẵn kết quả và việc con.","Chọn ai làm, hạn xong.","Bấm <b>Lưu việc</b>. Người nhận thấy ở Việc của tôi. Vùng trồng tự chọn nếu tên vùng có trong việc."],"tt-them-viec","viec-fb","giao tao them"],
  ["Công việc","Báo cáo tiến độ một việc",["Mở việc.","Kéo xuống ô <b>Đã làm gì, vướng gì</b>, ghi ngắn gọn.","Bấm <b>Gửi</b>. Báo cáo đều tay để việc không chuyển vàng vì quá 4 ngày chưa báo."],"tt-bao-cao-tien-do","viec-fb","tien do bao cao"],
  ["Công việc","Báo cáo nhanh cuối ngày",["Ở đầu trang Công việc đơn vị, bấm <b>Báo cáo nhanh</b>. Sau 15h30 chưa báo cáo thì khung chuyển đỏ.","Tick việc đã xong hôm nay.","Ghi hôm nay làm gì, cần hỗ trợ gì, mai làm gì, mai làm ở đâu (đã điền sẵn việc đến hạn).","Bấm <b>Lưu</b>. Muốn sửa thì bấm <b>Sửa báo cáo</b>."],["tt-bao-cao-nhanh-nut","tt-bao-cao-nhanh"],"viec-fb","cuoi ngay 15h30"],
  ["Công việc","Tick việc con, đánh dấu xong",["Mở việc, phần <b>Checklist việc con</b>.","Làm xong mục nào tick mục đó, thêm mục bằng ô <b>Thêm mục</b> rồi Enter.","Xong cả việc: tick <b>Xong</b> cạnh hạn hoặc tick ở danh sách theo ngày."],"tt-viec-con","viec-fb","checklist xong"],

@@ -7,6 +7,9 @@ const T = (o) => Object.assign({ status: "doing", due_on: "2026-12-20", confirme
 
 eq(JC.vnToday(now), "2026-12-10", "vn today");
 eq(JC.addDays("2026-12-28", 5), "2027-01-02", "addDays");
+eq(JSON.stringify(JC.dueQuick("2026-12-23").map(x => x[0])), JSON.stringify(["2026-12-23", "2026-12-24", "2026-12-25", "2027-01-01"]), "hạn nhanh");
+eq(JSON.stringify(JC.dueQuick("2026-12-25").map(x => x[0])), JSON.stringify(["2026-12-25", "2026-12-26", "2027-01-01"]), "hạn nhanh thứ Sáu");
+eq(JC.TPL.every(x => JC.GROUPS.some(g => g[0] === x.g) && x.s.length), true, "mẫu việc");
 // trạng thái màu
 eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: null, created_at: "2026-12-09T03:00:00Z" }), now).k, "wait", "new = chờ");
 eq(JC.state(T({ status: "new", confirmed_at: null, last_report_at: null, created_at: "2026-12-09T03:00:00Z" }), now).why, "Chưa chuyển sang đang làm", "wait reason");

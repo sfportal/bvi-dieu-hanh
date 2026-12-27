@@ -50,11 +50,11 @@ const SHOTS = {
   "td-giam-sat": { o: { mobile: true, file: "thuc-dia.html", hash: "giam-sat", as: "dung" }, run: async p => { await p.waitForTimeout(1800); await snap(p, "td-giam-sat"); } },
   "sk-danh-sach": { o: { mobile: true, hash: "su-kien" }, run: async p => { await L.mark(p, ["#coEvNew"]); await snap(p, "sk-danh-sach", { h: 760 }); } },
   "sk-checklist": { o: { mobile: true, hash: "su-kien" }, run: async p => { await p.click("[data-ev=e1]"); await p.waitForTimeout(700); await drawerTo(p, "#ck_t"); await p.waitForTimeout(200); await snap(p, "sk-checklist"); } },
-  "tt-xac-nhan": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j6]"); await p.waitForTimeout(700); await drawerTo(p, "#eConf"); await L.mark(p, ["#eConf"]); await snap(p, "tt-xac-nhan"); } },
+  "tt-xac-nhan": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => window.JobsUI.go("sua/j6")); await p.waitForTimeout(700); await await L.mark(p, ["#eConf"]); await snap(p, "tt-xac-nhan"); } },
   "tt-them-viec": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-new]"); await p.waitForTimeout(700); await snap(p, "tt-them-viec"); } },
-  "tt-bao-cao-tien-do": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j1]"); await p.waitForTimeout(700); await p.fill("#eP", "Đã thu thêm 2 hộ, còn 2 hộ hẹn chiều mai"); await drawerTo(p, "#eP"); await L.mark(p, ["#ePS"]); await snap(p, "tt-bao-cao-tien-do"); } },
+  "tt-bao-cao-tien-do": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => window.JobsUI.go("sua/j1")); await p.waitForTimeout(700); await p.fill("#eP", "Đã thu thêm 2 hộ, còn 2 hộ hẹn chiều mai"); await drawerTo(p, "#eP"); await L.mark(p, ["#ePS"]); await snap(p, "tt-bao-cao-tien-do"); } },
   "tt-bao-cao-nhanh": { o: { mobile: true, hash: "viec-fb", hour: "16:10" }, run: async p => { await L.mark(p, ["#dqB"]); await snap(p, "tt-bao-cao-nhanh-nut", { sel: "#dqB", before: 140, h: 300 }); await L.unmark(p); await p.click("#dqB"); await p.waitForTimeout(700); await snap(p, "tt-bao-cao-nhanh"); } },
-  "tt-viec-con": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.click("[data-ed=j1]"); await p.waitForTimeout(700); await drawerTo(p, "#eSubIn"); await L.mark(p, ["#eSubIn"]); await snap(p, "tt-viec-con"); } },
+  "tt-viec-con": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => window.JobsUI.go("sua/j1")); await p.waitForTimeout(700); await drawerTo(p, "#eSubIn"); await L.mark(p, ["#eSubIn"]); await snap(p, "tt-viec-con"); } },
   "tt-buoc-tiep": { o: { mobile: true, hash: "vung-fb" }, run: async p => { await p.click("[data-fbn=fb1]"); await p.waitForTimeout(700); await snap(p, "tt-buoc-tiep"); } }
 };
 
