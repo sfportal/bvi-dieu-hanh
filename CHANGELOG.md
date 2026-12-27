@@ -23,12 +23,13 @@ Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm 
 - Bỏ mục **Ghi việc** ở trang Điều hành: ghi kết quả ngay tại mã, tại khách hoặc ở Công việc đơn vị.
 - Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
 - **Đi thực địa trên điện thoại**: nút ở thanh dưới của app, không đăng nhập lại; máy nhớ chế độ dùng lần cuối. Hôm nay gom khách đến hẹn, việc được giao, việc đơn vị đến hạn. Thêm tab **Kế hoạch** (chọn nhiều khách, mỗi dòng một việc, dời việc trễ một lần) và tab **Khách** (gọi, chỉ đường, check-in, thêm khách mới).
+- **Xem trên khung điện thoại**: nút ở trang Thực địa, sales trên máy tính, mở đúng giao diện nhân sự dùng.
 - **Check-in**: chụp liên tiếp tối đa 12 ảnh, chọn kết quả và ngày hẹn, tự ghi vào thẻ khách; quên bấm Bắt đầu ngày thì tự bắt đầu. Mất mạng vẫn mở được trang và ghi được.
 - **Giám sát thực địa**: bảng Từng người chỉ gồm người owner chọn ở Ai phải báo cáo; người khác có ghi trong ngày nằm ở một dòng riêng.
 - **Ai phải báo cáo**: owner chọn ở trang Tài khoản. Chỉ người được chọn bị nhắc khi chưa báo cáo và hiện trong bảng tuần, bảng Từng người của Thực địa, đầu bảng Theo người. Bảng tuần có thêm cột Báo cáo ngày; bấm vào tên để xem từng kết quả và việc đang trễ.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
-- Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.
+- Máy chủ: đã chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts`, quyền ghi việc lớn), `supabase/nhac-push.sql` và triển khai `fw-push`.
 
 Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và theo khách.
 

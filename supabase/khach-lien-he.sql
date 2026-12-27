@@ -1,4 +1,4 @@
--- Liên hệ của khách đang giữ (trang Điều hành, mục Sales). CHƯA CHẠY: chờ owner duyệt mở bản 2.2.0.
+-- Liên hệ của khách đang giữ (trang Điều hành, mục Sales). Đã chạy 28/12/2026 (migration khach_lien_he).
 -- Chỉ người giữ khách (docs col "claims", person) và owner, quản lý đọc, ghi được. Tên, chức vụ, tổ chức, địa chỉ nằm trong docs.
 -- Gỡ bỏ: drop table crm_contacts; drop function crm_can(text);
 create table if not exists public.crm_contacts (
