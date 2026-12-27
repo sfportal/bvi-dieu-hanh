@@ -379,7 +379,7 @@ function bindLog(A){
 }
 /* ---------- API cho đối tác (chỉ owner) ---------- */
 const API_BASE=SB_URL+"/functions/v1/api/v1";
-const API_RES={zones:"Vùng trồng",tasks:"Công việc",events:"Lịch công tác",leaves:"Lịch nghỉ",daily:"Báo cáo ngày",units:"Công ty, khách hàng",people:"Nhân sự",faqs:"Hỏi đáp",supports:"Yêu cầu hỗ trợ",contracts:"Hợp đồng (không có số tiền)",leads:"Nhu cầu khách hàng (che SĐT, email)",leads_write:"Gửi nhu cầu khách hàng (chỉ ghi)",farmbase_sync:"Đồng bộ FarmBase từ extension (chỉ ghi)"};
+const API_RES={zones:"Vùng trồng (dữ liệu cũ)",tasks:"Công việc (dữ liệu cũ)",events:"Lịch công tác, sự kiện",leaves:"Lịch nghỉ (dữ liệu cũ)",daily:"Báo cáo ngày",units:"Công ty, khách hàng (dữ liệu cũ)",people:"Nhân sự",faqs:"Hỏi đáp (dữ liệu cũ)",supports:"Yêu cầu hỗ trợ (dữ liệu cũ)",contracts:"Hợp đồng, không có số tiền (dữ liệu cũ)",leads:"Nhu cầu khách hàng (che SĐT, email)",leads_write:"Gửi nhu cầu khách hàng (chỉ ghi)",farmbase_sync:"Đồng bộ FarmBase từ extension (chỉ ghi)"};
 const API_W=["leads_write","farmbase_sync"];
 let APIK=null, APIERR="";
 async function callApiAdmin(body){
@@ -416,7 +416,7 @@ function vApi(){
    +'<div class="sub" style="margin-top:8px">Mã lỗi: 401 thiếu khóa, khóa sai, đã thu hồi hoặc hết hạn; 403 khóa không được đọc loại dữ liệu đó; 404 không có; 429 gọi quá nhanh.</div></div>';
   return fbsPanel()+h;
 }
-const API_PRESET=[["leads","Chỉ thu nhu cầu khách",["leads_write"]],["fb","Extension FarmBase",["farmbase_sync"]],["rep","Xem tiến độ vùng",["zones","tasks","events"]],["none","Bỏ chọn hết",[]]];
+const API_PRESET=[["leads","Chỉ thu nhu cầu khách",["leads_write"]],["fb","Extension FarmBase",["farmbase_sync"]],["rep","Vùng, việc bản cũ",["zones","tasks","events"]],["none","Bỏ chọn hết",[]]];
 function apiScopeBoxes(sel){ const box=(k,l)=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-apis="'+k+'"'+(sel.includes(k)?" checked":"")+'> '+esc(l)+'</label>';
   return '<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">'+API_PRESET.map(([k,l])=>'<button type="button" class="btn sm" data-apip="'+k+'">'+l+'</button>').join("")+'</div>'
    +'<div class="sub" style="margin-top:6px">Ghi vào hệ thống</div><div class="row" style="flex-wrap:wrap;gap:6px 14px;margin-top:4px">'+box("leads_write","Gửi nhu cầu khách hàng (form, website, hệ thống khác thêm nhu cầu mới; không đọc được gì)")+box("farmbase_sync","Đồng bộ FarmBase từ extension (chỉ ghi khối FarmBase của vùng; không đọc được gì)")+'</div>'
@@ -476,13 +476,13 @@ function fbWhen(iso){ if(!iso) return "—"; const d=new Date(iso), p=n=>String(
 function fbsState(z){ const f=z?.fbs; if(!z?.fbId||!f) return "none"; return fbDays(f.syncedAt)>FBS_OLD?"old":"ok"; }
 async function loadFbs(){ const r=await callApiAdmin({action:"fb_status"}); if(r.error){ FBSERR=String(r.error); FBS={}; } else { FBSERR=""; FBS=r.last||{}; } if(ui.view==="api") render(); }
 function fbsPanel(){ if(!isOwner()) return "";
-  if(FBS===null){ loadFbs(); return '<div class="panel" style="margin-bottom:12px"><h2>Đồng bộ FarmBase từ extension</h2><div class="sub">Đang tải…</div></div>'; }
+  if(FBS===null){ loadFbs(); return '<div class="panel" style="margin-bottom:12px"><h2>Extension FarmBase (dự phòng)</h2><div class="sub">Đang tải…</div></div>'; }
   const zs=Object.values(S.zones).filter(z=>z.active!==false), n=zs.length, paired=zs.filter(z=>z.fbId).length, old=zs.filter(z=>fbsState(z)==="old").length;
   const zk=new Set(Object.values(S.zones).filter(z=>!z.fbId).map(z=>zkey(z.name))), c=FBS.counts||{};
   const L=(FBS.unmatched||[]).slice().sort((a,b)=>(zk.has(zkey(b.name))-zk.has(zkey(a.name)))||String(a.name||"").localeCompare(String(b.name||""),"vi")); // vùng trùng tên với app lên đầu
-  let h='<div class="panel" style="margin-bottom:12px"><h2>Đồng bộ FarmBase từ extension</h2><div class="sub">Chỉ đi một chiều: extension đọc admin.farmbase.vn, owner bấm "Đồng bộ lên BVI" trên trang quản lý của extension. App lưu vào danh sách Vùng đơn vị riêng (12 mục hồ sơ, số đếm nông hộ, lô), không ghép và không sửa vùng trồng hiện có. Tạo khóa bằng "Tạo khóa mới", chọn mẫu "Extension FarmBase".</div>';
+  let h='<div class="panel" style="margin-bottom:12px"><h2>Extension FarmBase (dự phòng)</h2><div class="sub">Vùng đơn vị tự lấy số liệu từ FarmBase mỗi giờ, không cần extension. Chỉ dùng extension khi kết nối đó lỗi. Không dùng nữa thì tắt lịch trong extension và thu hồi khóa có quyền "Đồng bộ FarmBase".</div>';
   if(FBSERR) h+='<div class="alert bad" style="margin-top:8px">'+esc(FBSERR)+'</div>';
-  h+='<div class="row" style="gap:6px 16px;flex-wrap:wrap;margin-top:8px"><span>Lần gần nhất: <b>'+(FBS.syncedAt?fbWhen(FBS.syncedAt):"chưa có")+'</b>'+(FBS.ranAt?' <span class="sub">(dữ liệu lấy lúc '+fbWhen(FBS.ranAt)+')</span>':'')+'</span>'
+  h+='<div class="row" style="gap:6px 16px;flex-wrap:wrap;margin-top:8px"><span>Extension gửi lần cuối: <b>'+(FBS.syncedAt?fbWhen(FBS.syncedAt):"chưa có")+'</b>'+(FBS.ranAt?' <span class="sub">(dữ liệu lấy lúc '+fbWhen(FBS.ranAt)+')</span>':'')+'</span>'
    +(FBS.sent?'<span>Gửi '+FBS.sent+' vùng: cập nhật '+(c.updated||0)+', giữ nguyên '+(c.same||0)+(c.old?', bỏ qua bản cũ '+c.old:'')+'</span>':'')
    +'<span>Xem ở trang <a href="#vung-fb" style="color:var(--brand)">Vùng đơn vị</a></span><button class="btn sm" id="fbsRe">Tải lại</button></div>';
   if(L.length){ const zopts=Object.entries(S.zones).filter(([,z])=>z.active!==false&&!z.fbId).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","vi"));

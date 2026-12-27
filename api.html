@@ -63,20 +63,21 @@ footer{margin-top:40px;color:var(--sub);font-size:13px}
 <h2 id="duong-dan">Đường dẫn</h2>
 <div class="tw"><table><thead><tr><th>Đường dẫn</th><th>Dữ liệu</th></tr></thead><tbody>
 <tr><td><code>GET /v1</code></td><td>Thông tin khóa, danh sách loại dữ liệu khóa được đọc</td></tr>
-<tr><td><code>GET /v1/zones</code></td><td>Vùng trồng (mã số vùng trồng): tiến độ, ưu tiên, dự kiến ra mã, vướng mắc, tình trạng hồ sơ</td></tr>
-<tr><td><code>GET /v1/tasks</code></td><td>Công việc: epic, việc, việc con, người phụ trách, hạn, trạng thái</td></tr>
+<tr><td><code>GET /v1/zones</code></td><td>Vùng trồng (mã số vùng trồng): tiến độ, ưu tiên, dự kiến ra mã, vướng mắc, tình trạng hồ sơ. <b>Dữ liệu cũ</b></td></tr>
+<tr><td><code>GET /v1/tasks</code></td><td>Công việc: epic, việc, việc con, người phụ trách, hạn, trạng thái. <b>Dữ liệu cũ</b></td></tr>
 <tr><td><code>GET /v1/events</code></td><td>Lịch công tác, sự kiện</td></tr>
-<tr><td><code>GET /v1/leaves</code></td><td>Lịch nghỉ của nhân sự</td></tr>
+<tr><td><code>GET /v1/leaves</code></td><td>Lịch nghỉ của nhân sự. <b>Dữ liệu cũ</b></td></tr>
 <tr><td><code>GET /v1/daily</code></td><td>Báo cáo ngày</td></tr>
-<tr><td><code>GET /v1/units</code></td><td>Công ty, khách hàng, đơn vị</td></tr>
+<tr><td><code>GET /v1/units</code></td><td>Công ty, khách hàng, đơn vị. <b>Dữ liệu cũ</b></td></tr>
 <tr><td><code>GET /v1/people</code></td><td>Nhân sự (tên, vai trò, nhóm, địa bàn)</td></tr>
-<tr><td><code>GET /v1/faqs</code></td><td>Hỏi đáp</td></tr>
-<tr><td><code>GET /v1/supports</code></td><td>Yêu cầu hỗ trợ</td></tr>
-<tr><td><code>GET /v1/contracts</code></td><td>Hợp đồng (hạng mục, điều kiện thanh toán theo %, không có số tiền)</td></tr>
+<tr><td><code>GET /v1/faqs</code></td><td>Hỏi đáp. <b>Dữ liệu cũ</b></td></tr>
+<tr><td><code>GET /v1/supports</code></td><td>Yêu cầu hỗ trợ. <b>Dữ liệu cũ</b></td></tr>
+<tr><td><code>GET /v1/contracts</code></td><td>Hợp đồng (hạng mục, điều kiện thanh toán theo %, không có số tiền). <b>Dữ liệu cũ</b></td></tr>
 <tr><td><code>GET /v1/leads</code></td><td>Lead khách hàng: giai đoạn pipeline, độ nóng, nhu cầu, nguồn, sales phụ trách (không có số điện thoại, email, mã số thuế)</td></tr>
 <tr><td><code>POST /v1/leads</code></td><td>Gửi nhu cầu khách hàng mới (cần quyền <code>leads_write</code>)</td></tr>
 <tr><td><code>GET /v1/&lt;loại&gt;/&lt;id&gt;</code></td><td>Một bản ghi theo mã</td></tr>
 </tbody></table></div>
+<p><b>Dữ liệu cũ</b>: từ 24/12/2026 BVI chuyển sang trang làm việc mới nên các loại này giữ nguyên số liệu đến ngày đó, không cập nhật nữa. Đường dẫn vẫn hoạt động để tra cứu. Các loại còn lại vẫn cập nhật hằng ngày. Cần tiến độ vùng trồng hoặc công việc hiện tại thì liên hệ BVI.</p>
 <p class="sub">Vì lý do bảo mật, API không bao giờ trả số CCCD, sổ đỏ, số điện thoại, email, số tiền hợp đồng, link Google Drive và ảnh hiện trường.</p>
 
 <h2 id="tham-so">Tham số, phân trang</h2>

@@ -49,7 +49,7 @@ details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;over
 </div>
 
 <div class="box" id="nguoi-dai-dien">
-  <h2>2. Người đại diện của lead <span class="st">cần chạy</span></h2>
+  <h2>2. Người đại diện của lead <span class="st">đã chạy</span></h2>
   <div class="sub">Thêm cột Người đại diện, Chức vụ đại diện cho lead ở trang Sales (dạng bảng Excel). File <code>supabase/sales_leads_rep.sql</code>.</div>
   <div class="row"><button class="btn pri" data-cp="../supabase/sales_leads_rep.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/sales_leads_rep.sql">Đang tải…</pre></details>
@@ -58,7 +58,7 @@ details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;over
   <h2>3. Chuyển bước tiếp theo Vùng đơn vị thành công việc <span class="st">đã chạy</span></h2>
   <div class="sub">Gộp về một form nhập liệu: mọi bước tiếp theo đang có ở Vùng đơn vị thành Công việc đơn vị gắn đúng vùng. Người tạo là Chị Trinh, người thực hiện là Anh Huy. Bước chưa xong ở trạng thái Chờ, bước đã xong giữ là Xong. Có sao lưu trước khi chuyển, chạy lại không tạo trùng. File <code>supabase/jobs_import_steps.sql</code>.</div>
   <div class="row"><button class="btn pri" data-cp="../supabase/jobs_import_steps.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
-  <div class="tip">Chạy xong thấy dòng "Đã chuyển N bước thành công việc". Việc ở trạng thái Chờ quá 2 ngày sẽ tự hủy, nên Anh Huy cần chuyển sang Đang làm (nhập hạn) trong 2 ngày.</div>
+  <div class="tip">Chạy xong thấy dòng "Đã chuyển N bước thành công việc". Việc ở trạng thái Chờ quá 2 ngày hiện nhãn Chờ lâu, không tự hủy.</div>
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/jobs_import_steps.sql">Đang tải…</pre></details>
 </div>
 <div class="box" id="ket-qua-thang">
@@ -76,7 +76,7 @@ details pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;over
   <details><summary class="sub">Xem nội dung SQL</summary><pre data-src="../supabase/nhat-ky-them.sql">Đang tải…</pre></details>
 </div>
 <div class="box" id="nguoi-ho-tro">
-  <h2>6. Ai cũng giao việc, thêm người hỗ trợ <span class="st">cần chạy</span></h2>
+  <h2>6. Ai cũng giao việc, thêm người hỗ trợ <span class="st">đã chạy</span></h2>
   <div class="sub">Công việc đơn vị: mọi nhân sự tạo việc và chọn, sửa người thực hiện được (trước đây chỉ người được cấp quyền). Người tạo ghi theo tài khoản tạo việc, không đổi được. Thêm cột Người hỗ trợ (người cần nắm việc xong chưa, mặc định chị Trinh): người hỗ trợ xem và cập nhật được việc đó. Không xóa, không sửa việc đang có. File <code>supabase/jobs-ho-tro.sql</code>.</div>
   <div class="row"><button class="btn pri" data-cp="../supabase/jobs-ho-tro.sql">Chép SQL</button><a class="btn" href="https://supabase.com/dashboard/project/pkckduidwfcncipwzdxa/sql/new" target="_blank" rel="noopener">Mở Supabase SQL Editor</a><span class="sub" data-msg></span></div>
   <div class="tip">Chưa chạy file này thì trang vẫn dùng được, nhưng chưa lưu người hỗ trợ và nhân viên chưa giao việc cho người khác được.</div>

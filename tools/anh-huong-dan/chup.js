@@ -27,6 +27,13 @@ async function snap(page, name, o = {}) {
 }
 const drawerTo = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: "center" }); }, sel);
 
+// hàm admin-users giả: danh sách tài khoản lấy từ dữ liệu mẫu
+async function accounts(page) {
+  const users = await page.evaluate(() => window.__FX.tables.profiles);
+  await page.context().route(/functions\/v1\/admin-users/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ users }) }));
+  await page.reload(); await page.waitForTimeout(1500);
+}
+
 const SHOTS = {
   "b-dang-nhap": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => { showLogin(); document.getElementById("subnav").style.display = "none"; }); await p.waitForTimeout(300); await snap(p, "b-dang-nhap", { h: 620 }); } },
   "b-doi-mat-khau": { o: { mobile: true, hash: "viec-fb" }, run: async p => { await p.evaluate(() => { showChangePw(true); document.getElementById("subnav").style.display = "none"; }); await p.waitForTimeout(300); await snap(p, "b-doi-mat-khau", { h: 680 }); } },
@@ -46,8 +53,14 @@ const SHOTS = {
   "kg-trang": { o: { mobile: true, hash: "khach-giu" }, run: async p => { await L.mark(p, ["#cgAdd"]); await snap(p, "kg-trang"); } },
   "kg-ghi-nhan": { o: { mobile: true, hash: "khach-giu" }, run: async p => { await p.click("#cgAdd"); await p.waitForTimeout(600); await snap(p, "kg-ghi-nhan"); } },
   "td-bat-dau": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay", hour: "07:20", fx: f => { f.tables.fw_logs = []; f.tables.fw_tasks.forEach(t => t.status = "open"); } }, run: async p => { await p.waitForTimeout(1200); await L.mark(p, ["#bStart"]); await snap(p, "td-bat-dau", { h: 760 }); } },
-  "td-check-in": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay" }, run: async p => { await p.waitForTimeout(1500); await L.mark(p, ["#bCi"]); await snap(p, "td-check-in", { h: 900 }); } },
+  "td-check-in": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay" }, run: async p => { await p.waitForTimeout(1500); await L.mark(p, ["#bCi"]); await snap(p, "td-check-in", { h: 640 }); } },
   "td-ke-hoach": { o: { mobile: true, file: "thuc-dia.html", hash: "ke-hoach" }, run: async p => { await p.waitForTimeout(900); await p.tap("#pNew"); await p.waitForTimeout(300); const k = await p.$$("[data-pk]"); if (k[0]) await k[0].tap(); await p.waitForTimeout(200); await snap(p, "td-ke-hoach"); } },
+  "td-khach": { o: { mobile: true, file: "thuc-dia.html", hash: "khach" }, run: async p => { await p.waitForTimeout(1200); await snap(p, "td-khach", { h: 760 }); } },
+  "dh-ma": { o: { mobile: true, hash: "dieu-hanh" }, run: async p => { await p.click("#dhRoot [data-tab=mvt]"); await p.waitForTimeout(500); await L.mark(p, ["#dhRoot [data-tab=mvt]"]); await snap(p, "dh-ma"); } },
+  "dh-sales": { o: { mobile: true, hash: "dieu-hanh" }, run: async p => { await p.click("#dhRoot [data-tab=sales]"); await p.waitForTimeout(500); await L.mark(p, ["#dhRoot [data-tab=sales]"]); await snap(p, "dh-sales"); } },
+  "dh-viec-lon": { o: { mobile: true, hash: "dieu-hanh" }, run: async p => { await p.click("#dhRoot [data-tab=viec]"); await p.waitForTimeout(500); await L.mark(p, ["#dhRoot [data-tab=viec]"]); await snap(p, "dh-viec-lon"); } },
+  "tk-xem-nhu": { o: { mobile: true, as: "own", hash: "viec-fb" }, run: async p => { await accounts(p); await p.evaluate(() => openMe()); await p.waitForTimeout(700); await snap(p, "tk-xem-nhu"); } },
+  "tk-bao-cao": { o: { mobile: true, as: "own", hash: "tai-khoan" }, run: async p => { await accounts(p); await p.waitForTimeout(500); await snap(p, "tk-bao-cao", { sel: "#repAcc", before: 20 }); } },
   "td-giam-sat": { o: { mobile: true, file: "thuc-dia.html", hash: "giam-sat", as: "dung" }, run: async p => { await p.waitForTimeout(1800); await snap(p, "td-giam-sat"); } },
   "sk-danh-sach": { o: { mobile: true, hash: "su-kien" }, run: async p => { await L.mark(p, ["#coEvNew"]); await snap(p, "sk-danh-sach", { h: 760 }); } },
   "sk-checklist": { o: { mobile: true, hash: "su-kien" }, run: async p => { await p.click("[data-ev=e1]"); await p.waitForTimeout(700); await drawerTo(p, "#ck_t"); await p.waitForTimeout(200); await snap(p, "sk-checklist"); } },
