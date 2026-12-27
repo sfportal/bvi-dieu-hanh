@@ -372,7 +372,7 @@ function mount(el,o){ setO(o); lastCb=null; if(one){ one=null; fm=null; q=Q0(); 
  if(!tab) tab="tuan"; if(!q.mode) q=Q0(); ROOT=el; el.classList.add("dx"); el.onclick=click; el.onchange=change; el.oninput=input;
  if(TD!==D.vnDay()) LOADED&&refresh(); draw(); if(!LOADED&&!LOADING&&!ERR) refresh(); }
 // tiến độ từng mã cho trang Vùng đơn vị: bước, người phụ trách, ngày và việc kế tiếp
-async function progress(o,fresh){ setO(o); await ensure(fresh); TD=D.vnDay(); mk(); return {mgr:MGR,st:D.ST,staff:staff().concat(ME.role==="owner"&&PF[ME.id]?[PF[ME.id]]:[]).map(p=>({id:p.id,name:p.name})),units:Object.fromEntries(U.map(u=>[u.id,{s:u.s,next:u.next,act:u.act,owner:u.owner,who:nm(u.owner),block:u.block&&u.s<6?D.lab(D.BLOCK,u.block):"",last:u.last}]))}; }
+async function progress(o,fresh){ setO(o); await ensure(fresh); TD=D.vnDay(); mk(); return {mgr:MGR,st:D.ST,staff:staff().concat(ME.role==="owner"&&PF[ME.id]?[PF[ME.id]]:[]).map(p=>({id:p.id,name:p.name})),units:Object.fromEntries(U.map(u=>[u.id,{s:u.s,ok:!!u.ok,next:u.next,act:u.act,owner:u.owner,who:nm(u.owner),block:u.block&&u.s<6?D.lab(D.BLOCK,u.block):"",last:u.last}]))}; }
 async function setUnit(o,id,patch,msg,cb){ setO(o); await ensure(); lastCb=cb; if(patch.next_on&&patch.next_on<D.vnDay()){ tst("Chọn ngày từ hôm nay trở đi"); return false; } return !!await edit(id,patch,msg); }
 window.DhUI={mount,refresh,agenda,progress,setUnit,openOne,oneT,go:t=>{ tab=t; draw(); },reset:()=>{ LOADED=false; ERR=""; T=[]; U=[]; LG=[]; ST={}; FU=[]; tab=""; q={}; open=null; wk=0; fs=null; TEAMS=[]; RU={}; team=""; fm=null; openG=undefined; CT={}; fo=""; foS=""; openN=null; LQ=null; }};
 })();

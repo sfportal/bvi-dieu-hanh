@@ -68,7 +68,7 @@ const TASKS=[
  ["Công việc","Báo cáo tiến độ một việc",["Mở việc.","Kéo xuống ô <b>Đã làm gì, vướng gì</b>, ghi ngắn gọn.","Bấm <b>Gửi</b>. Báo cáo đều tay để việc không chuyển vàng vì quá 4 ngày chưa báo."],"tt-bao-cao-tien-do","viec-fb","tien do bao cao"],
  ["Công việc","Báo cáo nhanh cuối ngày",["Ở đầu trang Công việc đơn vị, bấm <b>Báo cáo nhanh</b>. Sau 15h30 chưa báo cáo thì khung chuyển đỏ.","Tick việc đã xong hôm nay.","Ghi hôm nay làm gì, cần hỗ trợ gì, mai làm gì, mai làm ở đâu (đã điền sẵn việc đến hạn).","Bấm <b>Lưu</b>. Muốn sửa thì bấm <b>Sửa báo cáo</b>."],["tt-bao-cao-nhanh-nut","tt-bao-cao-nhanh"],"viec-fb","cuoi ngay 15h30"],
  ["Công việc","Tick việc con, đánh dấu xong",["Mở việc, phần <b>Checklist việc con</b>.","Làm xong mục nào tick mục đó, thêm mục bằng ô <b>Thêm mục</b> rồi Enter.","Xong cả việc: tick <b>Xong</b> cạnh hạn hoặc tick ở danh sách theo ngày."],"tt-viec-con","viec-fb","checklist xong"],
- ["Vùng trồng","Xem vùng còn thiếu gì",["Mở <b>Vùng đơn vị</b>.","Bấm ô <b>Thiếu giấy tờ hộ, lô</b>, hoặc chọn một mục ở ô <b>Thiếu gì</b>.","Bấm vào vùng cần xem: nông hộ nào, lô nào thiếu.","Bổ sung trên FarmBase. Lần đồng bộ sau, nhãn thiếu tự mất."],"vu-chi-tiet","vung-fb","thieu ho so cccd so do"],
+ ["Vùng trồng","Xem vùng còn thiếu gì",["Mở <b>Vùng đơn vị</b>.","Bấm ô <b>Thiếu giấy tờ hộ, lô</b>, hoặc chọn một mục ở ô <b>Thiếu gì</b>.","Bấm vào vùng cần xem: nông hộ nào, lô nào thiếu.","Bổ sung trên FarmBase. Trong vòng một giờ, nhãn thiếu tự mất."],"vu-chi-tiet","vung-fb","thieu ho so cccd so do"],
  ["Vùng trồng","Ghi bước tiếp theo cho vùng",["Ở vùng cần ghi, bấm <b>Ghi kết quả</b>.","Chọn kết quả, điền ngày cho bước kế tiếp rồi gửi.","Cần thêm việc thì bấm vào vùng, chọn <b>+ Thêm việc</b>.","Ngày thu hoạch và ghi chú: bấm <b>Ngày vụ, ghi chú</b>. Không ghi số CCCD, số điện thoại nông hộ."],"tt-buoc-tiep","vung-fb","ghi chu buoc tiep theo thu hoach"],
  ["Vùng trồng","Xin bổ sung giấy tờ qua Zalo",["Mở chi tiết vùng.","Ở mục <b>Tin nhắn Zalo xin bổ sung</b>, chọn nội dung, sửa nếu cần.","Bấm <b>Chép tin nhắn</b>, dán vào Zalo gửi nông hộ."],null,"vung-fb","zalo tin nhan bo sung"],
  ["Nhân sự","Báo vắng, nghỉ",["Mở <b>Kết quả tháng đơn vị</b>.","Bấm <b>Báo vắng, nghỉ</b>.","Chọn từ ngày, đến ngày, lý do, ghi chú, bấm <b>Lưu</b>. Báo trước ít nhất 1 ngày; việc đột xuất nhờ quản lý báo giúp."],"kq-bao-vang","kq-fb","nghi phep vang"],
@@ -94,7 +94,7 @@ const TOURS={
   {s:"#vjRoot [data-view=list]",up:1,t:"Lịch hoặc danh sách",d:"Lịch: việc theo tháng. Danh sách: tick nhanh việc xong."},
   {s:"#vjRoot button[data-ed]",t:"Mở một việc",d:"Bấm vào việc để xác nhận nhận việc, báo cáo tiến độ, tick việc con. Đỏ, vàng là trễ hạn hoặc lâu chưa báo cáo."}],
  "vung-fb":[
-  {s:"#fbuRe",up:1,t:"Nút chính",d:"Tải lại lấy số mới nhất. Trong Thêm có Xuất PDF, Tải CSV cho các vùng đang lọc."},
+  {s:"#fbuSync||#fbuRe",up:1,t:"Nút chính",d:"Số liệu tự lấy từ FarmBase mỗi giờ. Quản lý bấm Cập nhật ngay để lấy liền. Trong Thêm có Xuất PDF, Tải CSV."},
   {s:"[data-fbk=late]",up:1,t:"Ô số",d:"Số đỏ là số vùng cần xử lý. Bấm vào ô để lọc, bấm lần nữa để bỏ lọc."},
   {s:"#fbuCrit",up:1,t:"Bộ lọc",d:"Tìm theo tên, mã, xã; lọc bước, người phụ trách, tổ chức. Ô Thiếu gì lọc đúng một mục còn thiếu."},
   {s:"[data-fbv=tbl]",up:1,t:"Cách xem",d:"Danh sách: gọn, bấm được ngay. Lịch: việc theo ngày. Bảng đầy đủ: mọi cột."},

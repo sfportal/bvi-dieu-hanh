@@ -27,8 +27,6 @@ Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm 
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
 - Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.
 
-## 2.1.0 (27/12/2026)
-
 Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và theo khách.
 
 - **Tuần này**: việc cần quản lý xử lý; bảng từng người (lên bước, việc xong, đúng hạn, đang trễ, ngày có ghi) và lịch người theo ngày, xem được các tuần trước, tuần sau.
@@ -38,6 +36,17 @@ Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và 
 - Nhắc việc trên điện thoại có thêm hẹn mã và khách đến hạn.
 - Công việc đơn vị: việc Chờ quá 2 ngày hiện "Chờ lâu", không tự hủy nữa.
 - Máy chủ: bảng `mvt_state`, `mvt_logs` (`supabase/tien-do-ma.sql`); khi mở chạy `supabase/dieu-hanh-mo.sql` và triển khai `fw-push`.
+
+## 2.1.0 (28/12/2026)
+
+Vùng đơn vị: số liệu tự lấy từ FarmBase, giao diện gọn hơn.
+
+- **Tự cập nhật từ FarmBase mỗi giờ** qua API, không cần mở extension. Owner, quản lý bấm **Cập nhật ngay** để lấy liền. Lấy lỗi thì giữ số liệu cũ.
+- **Mỗi vùng một dòng**: đang ở bước nào, còn thiếu gì, việc kế tiếp, người phụ trách. Vùng trễ hẹn ở trên cùng.
+- **Thao tác ngay tại trang**: Ghi kết quả, thêm việc, đặt ngày kế tiếp; quản lý giao người phụ trách, xác nhận hoặc đổi bước. Bấm nhầm thì Hoàn tác.
+- Sáu ô số để lọc nhanh: trễ hẹn, chưa có ngày, thiếu hồ sơ vùng, thiếu giấy tờ hộ và lô, đủ giấy tờ. Lọc thêm theo bước, người phụ trách, tổ chức.
+- Bước ghi "tạm tính" là hệ thống đoán từ dữ liệu cũ, quản lý bấm **Đúng bước này** để xác nhận.
+- Lịch, Bảng đầy đủ, xuất PDF và CSV giữ nguyên.
 
 ## 2.0.0 (27/12/2026)
 
