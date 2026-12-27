@@ -130,9 +130,11 @@ Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** 
 
 Giao diện `dh-ui.js`, logic `dh-core.js` (kiểm thử `tools/dh-core.test.js`), SQL `supabase/tien-do-ma.sql`.
 
-Trang Công việc đơn vị gom thêm hẹn mã vùng trồng, hẹn khách, marketing, bước việc lớn: `DhCore.agenda` tính danh sách, `DhUI.openOne` mở khung ghi kết quả. Đây là hiện chung, không tạo bản ghi trong `job_tasks`, nên chưa tính vào Kết quả tháng.
+Trang Công việc đơn vị gom thêm hẹn mã vùng trồng, hẹn khách, bước việc lớn: `DhCore.agenda` tính danh sách, `DhUI.openOne` mở khung ghi kết quả. Đây là hiện chung, không tạo bản ghi trong `job_tasks`, nên chưa tính vào Kết quả tháng.
 
-Từ 2.2.0, dữ liệu thêm trong `docs`: `goals` (việc lớn), `goal_links` (id là mã việc, trỏ tới việc lớn), `mkt` (marketing), `opp_notes` (ghi chú khách), và `claims.paid` (tiền đã thu, triệu đồng). `sales_settings`: `teams`, `rules`. SĐT, Zalo, email của khách nằm riêng ở bảng `crm_contacts` (`supabase/khach-lien-he.sql`, chỉ người giữ khách và quản lý đọc được); không ghi vào `docs` vì mọi nhân sự đọc được `docs`.
+Owner xem app như một nhân viên (`viewAs` trong `tools/core.js`): không đăng nhập thay, trang dựng theo hồ sơ người được chọn, mọi lệnh ghi bị chặn ở `vaClient` và `vaFetch`, dữ liệu đọc lọc lại theo RLS. Đổi RLS của `job_tasks`, `fw_logs`, `fw_tasks`, `crm_contacts`, `profiles` hoặc thêm hàm rpc chỉ đọc thì sửa `vaClient`, `VA_READ` cho khớp.
+
+Từ 2.2.0, dữ liệu thêm trong `docs`: `goals` (việc lớn), `goal_links` (id là mã việc, trỏ tới việc lớn), `opp_notes` (ghi chú khách), và `claims.paid` (tiền đã thu, triệu đồng). `sales_settings`: `teams`, `rules`. SĐT, Zalo, email của khách nằm riêng ở bảng `crm_contacts` (`supabase/khach-lien-he.sql`, chỉ người giữ khách và quản lý đọc được); không ghi vào `docs` vì mọi nhân sự đọc được `docs`.
 
 - `mvt_state`: tình trạng hiện tại mỗi vùng FarmBase (`stage` 0 Thu giấy tờ, 1 Dân ký, 2 Xuất nộp, 3 Chờ xã, 4 Chờ mã nội địa, 5 Chờ mã Trung Quốc, 6 Đã có mã; người phụ trách, ngày và việc kế tiếp, vướng). Trình duyệt không ghi trực tiếp. `mvt_logs`: mỗi lần ghi (`report`, mọi nhân sự, lên tối đa một bước, bắt buộc có ngày kế tiếp) hoặc quản lý sửa (`edit`); trigger `mvt_logs_bi` cập nhật `mvt_state`. `mvt_undo(id)`: tự hoàn tác trong 10 phút. Mã trên FarmBase thắng `stage` (đuôi `CHN` là đã có mã).
 - Cơ hội bán hàng dùng `docs` col `claims`, thêm `stage`, `nextOn`, `nextAct`, `value` (triệu đồng), `src`, `lost`, `hist`.

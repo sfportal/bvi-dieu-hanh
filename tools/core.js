@@ -2,7 +2,7 @@
 window.__APP=true;
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF";
 // Bản tinh gọn chỉ đọc các loại dữ liệu trang đang dùng. Dữ liệu cũ (tasks, contracts, faqs, supports, contacts) vẫn nằm nguyên trong docs.
-const COLS=["people","daily","events","leaves","claims","away","zones","units","goals","goal_links","mkt","opp_notes"];
+const COLS=["people","daily","events","leaves","claims","away","zones","units","goals","goal_links","opp_notes"];
 let SB=null, PROFILE=null, RAW={};
 const ROLE_L={owner:"Owner",manager:"Quản lý",staff:"Nhân viên",viewer:"Chỉ xem",ctv:"Cộng tác viên"};
 function canFin(){ return !!PROFILE&&(PROFILE.role==="owner"||PROFILE.can_finance); }
@@ -59,7 +59,7 @@ function showBootstrap(){
     if(r.error){ $("#bmsg").textContent=r.error==="already_bootstrapped"?"Đã có owner. Hãy đăng nhập.":r.error; return; }
     const {error}=await SB.auth.signInWithPassword({email:r.email,password:$("#bpw").value}); if(error){ showLogin("Đã tạo owner, hãy đăng nhập."); return; } startSession(); });
 }
-async function logEv(a,sum){ try{ await SB.rpc("log_event",{p_action:a,p_summary:sum||null}); }catch(e){} }
+async function logEv(a,sum){ if(REAL) return; try{ await SB.rpc("log_event",{p_action:a,p_summary:sum||null}); }catch(e){} }
 async function signOutLog(){ await logEv("logout"); await SB.auth.signOut(); }
 async function callAdmin(body,anon){
   try{ const h={"Content-Type":"application/json",apikey:SB_KEY}; if(!anon){ const {data}=await SB.auth.getSession(); h.Authorization="Bearer "+(data.session?.access_token||""); }
@@ -72,14 +72,51 @@ function showChangePw(first){
     $("#cpm").textContent="Đang lưu…"; const {error}=await SB.auth.updateUser({password:a}); if(error){ $("#cpm").textContent=/same/i.test(error.message)?"Mật khẩu mới phải khác mật khẩu cũ.":error.message; return; }
     await SB.from("profiles").update({must_change_pw:false}).eq("id",PROFILE.id); PROFILE.must_change_pw=false; logEv("password",first?"đổi mật khẩu lần đầu":"đổi mật khẩu"); toast("Đã đổi mật khẩu"); if(first) startSession(); else closeDrawer(); });
 }
+/* ---------- owner xem app dưới góc nhìn một nhân viên: chỉ xem ----------
+   Trang tải lại rồi dựng theo hồ sơ người được chọn (vai trò, menu, việc của họ). Phiên đăng nhập vẫn là của owner, nên mọi lệnh ghi
+   bị chặn ở vaClient và vaFetch, và dữ liệu đọc được lọc lại đúng theo quyền trên máy chủ (RLS) của người đó. Chỉ có tác dụng ở tab đang mở. */
+let REAL=null, VA_L=[]; // REAL: hồ sơ owner khi đang xem như người khác
+const VA_READ=["job_people","job_fb_units","job_board"];
+const vaMsg=()=>"Đang xem như "+(PROFILE?.name||PROFILE?.email||"nhân viên")+", chỉ xem, không ghi được";
+const vaKey=id=>{ try{ if(id===undefined) return sessionStorage.getItem("vaAs")||""; id?sessionStorage.setItem("vaAs",id):sessionStorage.removeItem("vaAs"); }catch(e){} return ""; };
+window.viewAs=id=>{ if((REAL||PROFILE)?.role!=="owner") return; vaKey(id||""); if(id) history.replaceState(null,"","#viec-fb"); location.reload(); };
+const vaDeny=()=>{ const p=new Proxy(function(){},{get:(_,k)=>k==="then"?(ok=>ok({data:null,error:{message:vaMsg()}})):()=>p}); return p; };
+function vaClient(sb,p,o){
+  const read=(t,x)=>{ if(o.staff){ if(t==="profiles") return x.eq("id",p.id); if(t==="activity_log") return x.eq("user_id",p.id);
+      if(t==="crm_contacts") return x.in("claim_id",Object.entries(RAW.claims||{}).filter(([,c])=>p.person_id&&c.person===p.person_id).map(([k])=>k)); }
+    if(!o.fw&&t==="fw_logs") return x.eq("by",p.id); if(!o.fw&&t==="fw_tasks") return x.eq("assignee",p.id);
+    // job_logs: trang chỉ hiện nhật ký của việc đã tải được, nên lọc job_tasks là đủ
+    if(!o.jobs&&t==="job_tasks") return x.or(["creator_id","assignee_id","support_id"].map(k=>k+".eq."+p.id).concat(o.kids.length?["parent_id.in.("+o.kids.join(",")+")"]:[]).join(","));
+    return x; };
+  const st=b=>{ const s=sb.storage.from(b); return {createSignedUrl:(...a)=>s.createSignedUrl(...a),getPublicUrl:(...a)=>s.getPublicUrl(...a),download:(...a)=>s.download(...a),upload:vaDeny,remove:vaDeny}; };
+  return {from:t=>({select:(...a)=>read(t,sb.from(t).select(...a)),insert:vaDeny,update:vaDeny,upsert:vaDeny,delete:vaDeny}), rpc:(n,a)=>VA_READ.includes(n)?sb.rpc(n,a):vaDeny(),
+    auth:{getSession:()=>sb.auth.getSession(),getUser:()=>sb.auth.getUser(),updateUser:vaDeny,signOut:vaDeny}, storage:{from:st}, channel:(...a)=>sb.channel(...a), removeChannel:c=>sb.removeChannel(c)}; }
+function vaFetch(){ const f0=window.fetch.bind(window); window.fetch=(u,o)=>{ const url=String(u&&u.url||u), m=String(o&&o.method||u&&u.method||"GET").toUpperCase();
+  if(!url.startsWith(SB_URL)||m==="GET"||m==="HEAD"||(url===SB_URL+"/functions/v1/api/fb"&&o&&o.body==="{}")) return f0(u,o);
+  return Promise.resolve(new Response(JSON.stringify({error:vaMsg()}),{status:403,headers:{"Content-Type":"application/json"}})); }; }
+async function vaList(){ const {data}=await SB.from("profiles").select("*").eq("active",true).in("role",["manager","staff"]); return (data||[]).filter(p=>p.active&&["manager","staff"].includes(p.role)).sort((a,b)=>String(a.name).localeCompare(String(b.name),"vi")); }
+async function vaStart(prof){
+  const id=vaKey(); if(!id) return null; if(prof.role!=="owner"){ vaKey(""); return null; }
+  VA_L=await vaList(); const p=VA_L.find(x=>x.id===id); if(!p){ vaKey(""); return null; }
+  const [pm,fv]=await Promise.all([SB.from("job_perms").select("user_id").eq("user_id",id),SB.from("sales_settings").select("key,value").eq("key","fw_view")]); if(pm.error||fv.error) throw pm.error||fv.error;
+  const o={staff:p.role==="staff",jobs:p.role==="manager"||!!(pm.data||[]).length,fw:(((fv.data||[])[0]||{}).value?.users||[]).includes(id),kids:[]};
+  if(!o.jobs){ const T=[]; for(let i=0;;i+=1000){ const {data,error}=await SB.from("job_tasks").select("id,parent_id,creator_id,assignee_id,support_id").order("id").range(i,i+999); if(error) throw error; T.push(...data); if(data.length<1000) break; }
+    const pa=new Set(T.map(t=>t.parent_id).filter(Boolean)); o.kids=T.filter(t=>pa.has(t.id)&&[t.creator_id,t.assignee_id,t.support_id].includes(id)).map(t=>t.id); }
+  SB=vaClient(SB,p,o); vaFetch(); return p; }
+function vaBar(){ let b=$("#vaBar"); if(!REAL) return; if(!b){ b=document.createElement("div"); b.id="vaBar"; $("header.top").prepend(b); }
+  b.innerHTML='<label for="vaSel">Chỉ xem như</label><select id="vaSel">'+VA_L.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===PROFILE.id?' selected':'')+'>'+esc(p.name||p.email)+' ('+ROLE_L[p.role].toLowerCase()+')</option>').join("")+'</select><button class="btn sm" id="vaOut">Thoát</button>';
+  $("#vaSel").addEventListener("change",e=>window.viewAs(e.target.value)); $("#vaOut").addEventListener("click",()=>window.viewAs("")); }
+// các trang riêng chạy bằng tài khoản owner nên không mở trong lúc xem như người khác
+document.addEventListener("click",e=>{ const a=REAL&&e.target.closest&&e.target.closest('a[href*="thuc-dia.html"],a[href*="sales.html"],a[href*="bao-gia.html"]'); if(a){ e.preventDefault(); e.stopPropagation(); toast("Trang này mở bằng tài khoản của anh. Thoát chế độ xem trước đã."); } },true);
 async function startSession(){
   const {data:{session}}=await SB.auth.getSession(); if(!session){ showLogin(); return; }
-  const {data:prof,error}=await SB.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
+  let {data:prof,error}=await SB.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
   if(error||!prof){ await SB.auth.signOut(); showLogin("Tài khoản chưa được cấp quyền. Liên hệ owner."); return; }
   if(!prof.active){ await SB.auth.signOut(); showLogin("Tài khoản đã bị khóa."); return; }
   if(prof.role==="ctv"){ location.replace("sales.html"); return; } // cộng tác viên chỉ dùng trang sales
   PROFILE=prof; if(prof.must_change_pw){ showChangePw(true); return; }
-  logEv("open"); if(!window._seenT){ window._seenT=setInterval(()=>{ if(document.visibilityState==="visible") logEv("open"); },15*60e3); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") logEv("open"); }); } userCan=["owner","manager"].includes(prof.role); me=prof.person_id||null; viewerName=prof.name||prof.email;
+  if(!REAL){ let v=null; try{ v=await vaStart(prof); }catch(e){ vaKey(""); toast("Chưa mở được chế độ xem như nhân viên, thử lại"); } if(v){ REAL=prof; PROFILE=prof=v; vaBar(); } }
+  logEv("open"); if(!REAL&&!window._seenT){ window._seenT=setInterval(()=>{ if(document.visibilityState==="visible") logEv("open"); },15*60e3); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") logEv("open"); }); } userCan=["owner","manager"].includes(prof.role); me=prof.person_id||null; viewerName=prof.name||prof.email;
   if(prof.role!=="viewer") assetsNs=makeAssets();
   await menuLoad();
   shellAuth(true); renderShell(); $("#app").innerHTML='<div class="empty">Đang tải dữ liệu…</div>';
@@ -96,8 +133,10 @@ async function boot(){
 }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
 function openMe(){
+  if(REAL){ showDrawer('<div class="dh"><div><h2>'+esc(PROFILE.name||PROFILE.email)+'</h2><div class="sub">'+ROLE_L[PROFILE.role]+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db"><p>'+esc(vaMsg())+'.</p><button class="btn pri" id="meBack">Về tài khoản của tôi</button></div>'); $("#meBack").addEventListener("click",()=>window.viewAs("")); return; }
   showDrawer('<div class="dh"><div><h2>'+esc(PROFILE.name||PROFILE.email)+'</h2><div class="sub">'+esc(PROFILE.email)+' · '+ROLE_L[PROFILE.role]+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
-   +'<div class="sub">Nhân sự gắn với tài khoản: <b>'+esc(pname(me)||"chưa gắn")+'</b></div><div class="sub">Phiên bản ứng dụng: '+esc(window.HT?HT.ver():"")+'</div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="mePw">Đổi mật khẩu</button>'+(isOwner()?'<a class="btn" href="#tai-khoan" id="meAcc">Quản lý tài khoản</a>':'')+(canManage()?'<a class="btn" href="#nhat-ky" id="meLog">Nhật ký hoạt động</a>':'')+'<button class="btn" id="meOut">Đăng xuất</button></div></div>');
+   +'<div class="sub">Nhân sự gắn với tài khoản: <b>'+esc(pname(me)||"chưa gắn")+'</b></div><div class="sub">Phiên bản ứng dụng: '+esc(window.HT?HT.ver():"")+'</div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="mePw">Đổi mật khẩu</button>'+(isOwner()?'<a class="btn" href="#tai-khoan" id="meAcc">Quản lý tài khoản</a>':'')+(canManage()?'<a class="btn" href="#nhat-ky" id="meLog">Nhật ký hoạt động</a>':'')+'<button class="btn" id="meOut">Đăng xuất</button></div>'+(isOwner()?'<h3 style="margin:18px 0 2px">Xem như nhân viên</h3><div class="sub">Thấy đúng màn hình và việc của người đó. Chỉ xem, không ghi được.</div><div class="row" id="meAs" style="margin-top:8px;flex-wrap:wrap"><span class="sub">Đang tải…</span></div>':'')+'</div>');
+  if(isOwner()) vaList().then(L=>{ const b=$("#meAs"); if(!b) return; b.innerHTML=L.map(p=>'<button class="btn" data-as="'+esc(p.id)+'">'+esc(p.name||p.email)+'</button>').join("")||'<span class="sub">Chưa có tài khoản nào.</span>'; b.querySelectorAll("[data-as]").forEach(x=>x.addEventListener("click",()=>window.viewAs(x.dataset.as))); });
   $("#mePw").addEventListener("click",()=>showChangePw(false)); $("#meAcc")?.addEventListener("click",()=>closeDrawer()); $("#meLog")?.addEventListener("click",()=>closeDrawer());
   $("#meOut").addEventListener("click",async()=>{ await signOutLog(); location.hash=""; location.reload(); });
 }
@@ -458,10 +497,10 @@ const FB_DP=[["fNoId","Nông hộ thiếu số CCCD","NH: số CCCD"],["fNoImg",
 // mở một việc trong tab Công việc đơn vị (từ chi tiết vùng, lịch vùng)
 window.vjOpen=p=>{ if(!window.JobsUI) return; JobsUI.pending=p; if(typeof closeDrawer==="function") closeDrawer(); if(location.hash==="#viec-fb"){ JobsUI.pending=""; JobsUI.go(p); } else location.hash="#viec-fb"; };
 const canJobs=()=>!!PROFILE&&["owner","manager","staff"].includes(PROFILE.role);
-// Trang Điều hành (dh-ui.js): tuần này, mã vùng trồng, sales, ghi việc
+// Trang Điều hành (dh-ui.js): tuần này, việc lớn, mã vùng trồng, sales
 function vDh(){ return canJobs()?'<div id="dhRoot"></div>':'<div class="empty">Tài khoản này chưa xem được trang Điều hành.</div>'; }
 function bindDh(){ const el=document.getElementById("dhRoot"); if(el&&window.DhUI) DhUI.mount(el,dhOpt()); }
-const dhOpt=()=>({sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,goals:()=>RAW.goals,links:()=>RAW.goal_links,mkt:()=>RAW.mkt,notes:()=>RAW.opp_notes,put,del,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)});
+const dhOpt=()=>({ro:REAL?vaMsg():"",sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,org:PROFILE.org_id||"bvi",claims:()=>RAW.claims,daily:()=>RAW.daily,goals:()=>RAW.goals,links:()=>RAW.goal_links,notes:()=>RAW.opp_notes,put,del,people:()=>S.people,upd,editClaim:clEdit,openJob:id=>vjOpen("viec/"+id)});
 function vJobs(){ return '<div id="vjRoot"></div>'; }
 // tab Kết quả tháng đơn vị (kq-ui.js)
 function vKq(){ return '<div id="kqRoot"></div>'; }
@@ -896,6 +935,7 @@ function bindMenus(A){
 /* ---------- Thực địa, sales: nhúng tab Giám sát của thuc-dia.html (cùng phiên đăng nhập). Owner và người được cấp (canFw). ---------- */
 function vFieldWork(){
   if(!canFw()) return '<div class="empty">Bạn chưa được cấp quyền xem Thực địa, sales. Nhờ owner cấp trong trang Tài khoản.</div>';
+  if(REAL) return '<div class="empty">'+esc(PROFILE.name||"Người này")+' được mở trang Thực địa, sales. Trang này chạy bằng tài khoản của anh nên không hiện khi đang xem như người khác.</div>';
   return '<h1 style="margin:0 0 4px">Thực địa, sales</h1><iframe id="fwFrame" src="thuc-dia.html?embed=1#giam-sat" title="Thực địa, sales" scrolling="no" style="width:100%;height:700px;border:0;display:block;background:transparent;overflow:hidden"></iframe>';
 }
 // khung liền mạch: tự kéo cao theo nội dung, không có thanh cuộn riêng

@@ -20,7 +20,8 @@
   P.lt=function(k,v){ this.f.push(r=>get(r,k)==null||String(get(r,k))<String(v)); return this; };
   P.is=function(k,v){ this.f.push(r=>v===null?get(r,k)==null:get(r,k)===v); return this; };
   P.not=function(k,op,v){ if(op==="is"&&v===null) this.f.push(r=>get(r,k)!=null); return this; };
-  ["or","filter","match","ilike","like","contains","overlaps","textSearch","range","returns","abortSignal"].forEach(m=>P[m]=function(){ return this; });
+  P.or=function(q){ const F=(q.match(/[a-z_]+\.(?:eq\.[^,()]+|in\.\([^)]*\))/g)||[]).map(x=>{ const [,k,op,v]=x.match(/^([a-z_]+)\.(eq|in)\.(.*)$/), A=op==="eq"?[v]:v.slice(1,-1).split(","); return r=>A.includes(String(get(r,k))); }); if(F.length) this.f.push(r=>F.some(f=>f(r))); return this; };
+  ["filter","match","ilike","like","contains","overlaps","textSearch","range","returns","abortSignal"].forEach(m=>P[m]=function(){ return this; });
   P.order=function(k,o){ this.ord=[k,!o||o.ascending!==false]; return this; };
   P.limit=function(n){ this.lim=n; return this; };
   P.single=function(){ this.one=1; return this; };

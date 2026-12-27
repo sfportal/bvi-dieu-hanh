@@ -11,9 +11,9 @@
   const SS = ["Tiếp cận", "Trao đổi", "Báo giá", "Chốt", "Đã thu tiền"];
   const SRES = [["talk", "Đã trao đổi", 1], ["quote", "Đã gửi báo giá", 2], ["agree", "Khách đồng ý", 3], ["paid", "Đã thu tiền", 4], ["absent", "Chưa gặp được", 0], ["lost", "Không làm nữa", 0]];
   const SRC = ["Giới thiệu", "Sự kiện", "Fanpage, quảng cáo", "Tự tìm", "Khách cũ", "Khác"];
-  // việc lớn của công ty (docs col "goals"): cách đo; marketing (docs col "mkt"): bước, kênh
+  // việc lớn của công ty (docs col "goals"): cách đo
   const GK = [["viec", "Số việc xong"], ["ma", "Số mã có mã nội địa"], ["khach", "Số khách mới"], ["tien", "Tiền đã thu (triệu đồng)"], ["so", "Số tự nhập"]];
-  // mẫu việc lớn: s = các bước, mỗi bước thành một việc khi có người nhận. Mẫu marketing: s = đầu việc tick từng cái
+  // mẫu việc lớn: s = các bước, mỗi bước thành một việc khi có người nhận.
   const GT = [
     { l: "Có thêm mã nội địa", name: "Có 15 mã nội địa", kind: "ma", target: 15, days: 45, s: ["Thu đủ CCCD, sổ đỏ các hộ còn thiếu", "In hồ sơ, hẹn dân ký", "Nộp hồ sơ cho xã, Phòng Kinh tế", "Hẹn ngày xã đi kiểm tra vùng", "Lấy biên bản, theo dõi cấp mã"] },
     { l: "Tìm khách mới", name: "Có 10 khách mới trong tháng", kind: "khach", target: 10, days: 30, s: ["Lập danh sách 30 HTX, vựa, công ty cần gọi", "Gọi giới thiệu, ghi vào mục Sales", "Gặp trực tiếp 5 đơn vị quan tâm nhất", "Gửi báo giá trong 2 ngày sau khi gặp"] },
@@ -21,14 +21,6 @@
     { l: "Tổ chức sự kiện", name: "Hội thảo mã vùng trồng", kind: "viec", target: "", days: 30, s: ["Chốt chủ đề, ngày, khách mời", "Đặt hội trường, máy chiếu, nước uống", "Làm backdrop, standee, tài liệu phát tay", "Gọi mời và xác nhận khách tham dự", "Đón khách, lấy danh sách, chụp ảnh", "Gọi lại khách quan tâm trong 3 ngày sau sự kiện"] },
     { l: "Làm bộ tài liệu bán hàng", name: "Hoàn tất bộ tài liệu bán hàng", kind: "viec", target: "", days: 14, s: ["Viết nội dung giới thiệu dịch vụ, bảng giá", "Làm bản demo và mã QR mẫu", "In tài liệu, chuẩn bị vật dụng đi gặp khách", "Hướng dẫn cả đội cách dùng khi gặp khách"] },
     { l: "Tự viết", name: "", kind: "viec", target: "", days: 30, s: [] }];
-  const MT = [
-    { l: "Bài Fanpage", name: "Vùng trồng cần chuẩn bị giấy tờ gì để xin mã", ch: "Fanpage", aud: "Chủ vườn, HTX sầu riêng", cta: "Nhắn tin Fanpage để được hướng dẫn hồ sơ", s: ["Viết bài", "Chọn ảnh vườn thật", "Quản lý duyệt", "Đăng bài", "Trả lời bình luận, tin nhắn"] },
-    { l: "Video ngắn", name: "Một ngày đi kiểm tra vùng trồng", ch: "TikTok, YouTube", aud: "Chủ vườn", cta: "Theo dõi kênh, để lại tên xã", s: ["Viết kịch bản 30 giây", "Quay tại vườn", "Dựng video, chèn chữ", "Quản lý duyệt", "Đăng video"] },
-    { l: "Tin Zalo", name: "Nhắc lịch thu giấy tờ, mời HTX đăng ký", ch: "Zalo", aud: "Nhóm HTX, chủ vựa", cta: "Trả lời tin nhắn để đặt lịch", s: ["Soạn tin", "Quản lý duyệt", "Gửi nhóm", "Ghi lại ai trả lời"] },
-    { l: "Sự kiện", name: "Gian giới thiệu FarmBase tại sự kiện", ch: "Sự kiện", aud: "HTX, công ty xuất khẩu", cta: "Để lại thông tin tại bàn đón khách", s: ["Đăng ký, chốt vị trí", "Chuẩn bị standee, tài liệu, mã QR", "Trực gian, giới thiệu", "Lấy danh sách khách quan tâm", "Gọi lại trong 3 ngày"] },
-    { l: "Bài website", name: "Hỏi đáp về mã số vùng trồng", ch: "Website", aud: "HTX, doanh nghiệp tìm hiểu", cta: "Bấm Liên hệ trên website", s: ["Viết bài", "Quản lý duyệt", "Đăng website", "Chia sẻ lên Fanpage"] },
-    { l: "Tự viết", name: "", ch: "Fanpage", aud: "", cta: "", s: [] }];
-  const MS = ["Kế hoạch", "Đang làm", "Đã đăng, đang chạy", "Đã có kết quả"], CH = ["Fanpage", "Website", "Zalo", "TikTok, YouTube", "Sự kiện", "Quảng cáo", "Khác"];
   const lab = (L, k) => k === "plan" ? "Đổi lịch hẹn" : (L.find(x => x[0] === (k || "")) || [k, ""])[1];
   const vnDay = t => new Date((t ? new Date(t).getTime() : Date.now()) + 7 * 36e5).toISOString().slice(0, 10);
   const add = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -111,8 +103,6 @@
     const steps = (g.steps || []).map((x, i) => ({ t: x, row: rows.find(r => d.links[r.t.id].step === x) || null, by: add(a0, Math.round(span * (i + 1) / N)) }));
     return { have, target, pct, eta, why, st, rows, steps, other: rows.filter(r => !steps.some(s => s.row === r)) };
   }
-  // kết quả một hoạt động marketing: khách và tiền ghi nguồn từ hoạt động đó
-  function mktRes(id, claims) { const C = claims.filter(c => c.mkt === id); return { leads: C.length, won: C.filter(c => paid(c) > 0).length, money: paidAll(C) }; }
   // bảng tuần: {người: {ngày: [mục]}}. pidOf đổi mã nhân sự (docs people) sang tài khoản
   function week(st, d) {
     const en = add(st, 6), inW = x => !!x && x >= st && x <= en, out = {}, P = {}, un = {};
@@ -134,11 +124,10 @@
       (c.hist || []).filter(h => inW(vnDay(h.at))).forEach(h => put(h.by, vnDay(h.at), { k: h.to > h.from ? "up" : "log", opp: c.id, t: mask(c.name) + ": " + lab(SRES, h.r).toLowerCase(), sub: [], n: h.n }));
       if (oppOpen(c, d.today) && inW(c.nextOn) && c.nextOn >= d.today) put(d.pidOf(c.person), c.nextOn, { k: "plan", opp: c.id, t: mask(c.name) + ": " + (c.nextAct || "liên hệ lại"), sub: [] });
     });
-    (d.mkt || []).forEach(m => { if ((m.st || 0) >= 2) { if (inW(m.doneOn)) put(m.pid, m.doneOn, { k: "mkt", mk: m.id, t: m.name, u: "", sub: [] }); } else if (inW(m.on)) put(m.pid, m.on, { k: m.on < d.today ? "late" : "plan", mk: m.id, t: m.name, u: "", sub: [] }); });
     return out;
   }
-  // mục hiện ở trang Công việc đơn vị ngoài việc giao tay: hẹn mã vùng trồng, hẹn khách, marketing, bước việc lớn chưa ai nhận.
-  // [{src: ma|kh|mk|vl, id, d: ngày, name, act, pid, done, at, n: ghi chú}]. Mã đang theo hạn của một việc đang mở thì bỏ qua, vì việc đó đã hiện.
+  // mục hiện ở trang Công việc đơn vị ngoài việc giao tay: hẹn mã vùng trồng, hẹn khách, bước việc lớn chưa ai nhận.
+  // [{src: ma|kh|vl, id, d: ngày, name, act, pid, done, at, n: ghi chú}]. Mã đang theo hạn của một việc đang mở thì bỏ qua, vì việc đó đã hiện.
   function agenda(d) {
     const out = [], from = add(d.today, -30), put = x => out.push({ d: "", act: "", pid: null, done: false, ...x }), un = {};
     (d.units || []).forEach(u => { un[u.id] = short(u.name); if (u.job || u.s > 5 || (u.s === 5 && !u.next)) return; put({ src: "ma", id: u.id, d: u.next || "", name: un[u.id], act: u.next ? u.act || ST[u.s] : "Chưa có ngày: " + ST[u.s].toLowerCase(), pid: u.owner || null, wait: u.block === "quyet" }); });
@@ -146,9 +135,6 @@
     (d.claims || []).forEach(c => { const name = mask(c.name).replace(/\s*\(số đã che\)/g, "").trim() || "Khách chưa có tên";
       if (oppOpen(c, d.today)) put({ src: "kh", id: c.id, d: c.nextOn || "", name, act: c.nextOn ? c.nextAct || "Liên hệ lại" : "Chưa hẹn lần tới", pid: d.pidOf(c.person) });
       (c.hist || []).filter(h => h.r !== "plan" && vnDay(h.at) >= from).forEach(h => put({ src: "kh", id: c.id, d: vnDay(h.at), at: h.at, done: true, name, act: lab(SRES, h.r), n: mask(h.n || ""), pid: h.by })); });
-    (d.mkt || []).forEach(m => { const S = m.steps || [], k = S.filter(s => s.d).length, nx = S.find(s => !s.d), b = { src: "mk", id: m.id, name: mask(m.name), pid: m.pid };
-      if ((m.st || 0) < 2) put({ ...b, d: m.on || "", act: (nx ? nx.t : "Đăng, ghi đã làm xong") + (S.length ? " (xong " + k + "/" + S.length + ")" : "") });
-      else { if (m.doneOn && m.doneOn >= from) put({ ...b, d: m.doneOn, at: m.doneOn + "T05:00:00Z", done: true, act: "Đã đăng, đã làm" }); if (m.st === 2 && !m.reach && m.doneOn) put({ ...b, d: add(m.doneOn, 3), act: "Ghi kết quả: chi phí, số người tiếp cận" }); } });
     (d.goals || []).filter(g => !g.closed && !g.mau).forEach(g => goal(g, d).steps.forEach((s, i) => { if (!s.row) put({ src: "vl", id: g.id, i, d: s.by, name: g.name, act: s.t }); }));
     return out;
   }
@@ -161,9 +147,9 @@
       const days = new Set((d.daily || []).filter(x => x.pid === id && inW(x.date)).map(x => x.date)); let up = 0;
       Object.entries(W[id] || {}).forEach(([day, L]) => L.forEach(x => { if (x.k === "up") up++; if (!["plan", "late", "auto"].includes(x.k)) days.add(day); }));
       return { id, up, done: dn.length, on: wd.filter(t => vnDay(t.done_at) <= t.due_on).length, due: wd.length, days: days.size,
-        late: m.filter(t => live(t) && t.due_on && t.due_on < d.today).length + un.filter(u => u.next && u.next < d.today).length + mine.filter(c => c.nextOn && c.nextOn < d.today).length + (d.mkt || []).filter(x => x.pid === id && (x.st || 0) < 2 && x.on && x.on < d.today).length };
+        late: m.filter(t => live(t) && t.due_on && t.due_on < d.today).length + un.filter(u => u.next && u.next < d.today).length + mine.filter(c => c.nextOn && c.nextOn < d.today).length };
     });
   }
-  const DH = { GT, MT, GK, MS, CH, paid, paidAll, lags, taskEta, goal, mktRes, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, agenda, people };
+  const DH = { GT, GK, paid, paidAll, lags, taskEta, goal, ST, WAIT, DAYS, SLOW, RES, BLOCK, SS, SRES, SRC, lab, vnDay, add, diff, dm, monday, norm, short, mask, stageOf, forecast, idle, linkTasks, live, oppOpen, oppApply, week, agenda, people };
   if (typeof module !== "undefined" && module.exports) module.exports = DH; else root.DH = DH;
 })(typeof window !== "undefined" ? window : globalThis);

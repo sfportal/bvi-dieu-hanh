@@ -48,10 +48,8 @@ eq(G({ kind: "khach", target: 4 }, { claims: [{ at: "2026-12-05T03:00:00Z" }, { 
 const ag = D.agenda({ today: "2026-12-27", tasks: [], links: {}, pidOf: p => "P" + p, units: [{ id: "a", name: "Vùng A", s: 2, next: "2026-12-28", owner: "x" }, { id: "b", name: "Vùng B", s: 2, next: "2026-12-28", job: true }, { id: "c", name: "Vùng C", s: 6 }, { id: "e", name: "Vùng E", s: 3, next: "" }],
   logs: [{ unit_id: "a", kind: "report", at: "2026-12-26T03:00:00Z", by: "x", result: "done", from_stage: 1, to_stage: 2 }, { unit_id: "a", kind: "edit", at: "2026-12-26T03:00:00Z" }, { unit_id: "a", kind: "report", at: "2026-10-26T03:00:00Z" }],
   claims: [{ id: "k", name: "HTX 0900 000 000", person: "h", nextOn: "2026-12-20", hist: [{ at: "2026-12-19T03:00:00Z", by: "x", r: "talk" }, { at: "2026-12-19T03:00:00Z", r: "plan" }] }, { id: "l", name: "Cũ", lost: true, nextOn: "2026-12-29" }],
-  mkt: [{ id: "m", name: "Bài", st: 1, on: "2026-12-30", pid: "y", steps: [{ t: "Viết", d: true }, { t: "Duyệt" }] }, { id: "n", name: "Bài 2", st: 2, doneOn: "2026-12-20" }], goals: [{ id: "g", name: "G", kind: "viec", due: "2026-12-31", steps: ["s1"] }, { id: "h", mau: true, steps: ["z"], kind: "viec" }] });
-eq(ag.map(x => [x.src, x.id, x.d, x.done]), [["ma", "a", "2026-12-28", false], ["ma", "e", "", false], ["ma", "a", "2026-12-26", true], ["kh", "k", "2026-12-20", false], ["kh", "k", "2026-12-19", true], ["mk", "m", "2026-12-30", false], ["mk", "n", "2026-12-20", true], ["mk", "n", "2026-12-23", false], ["vl", "g", "2026-12-31", false]]);
-eq([ag[3].name, ag[3].pid, ag[5].act], ["HTX", "Ph", "Duyệt (xong 1/2)"]);
-[...D.GT, ...D.MT].forEach(x => assert.ok(x.s.every(t => t.length < 60) && new Set(x.s).size === x.s.length)); D.GT.forEach(x => assert.ok(D.GK.some(k => k[0] === x.kind))); D.MT.forEach(x => assert.ok(D.CH.includes(x.ch)));
-eq(D.mktRes("m", [{ mkt: "m", paid: [{ on: "2026-12-05", amt: 5 }] }, { mkt: "m" }, {}]), { leads: 2, won: 1, money: 5 });
-const wm = D.week("2026-12-21", { today: "2026-12-27", tasks: [], pidOf: x => x, mkt: [{ id: "1", name: "a", pid: "h", st: 2, doneOn: "2026-12-22", on: "2026-12-21" }, { id: "2", name: "b", pid: "h", st: 0, on: "2026-12-26" }] }); eq([wm.h["2026-12-22"][0].k, wm.h["2026-12-26"][0].k, wm.h["2026-12-21"]], ["mkt", "late", undefined]);
+  goals: [{ id: "g", name: "G", kind: "viec", due: "2026-12-31", steps: ["s1"] }, { id: "h", mau: true, steps: ["z"], kind: "viec" }] });
+eq(ag.map(x => [x.src, x.id, x.d, x.done]), [["ma", "a", "2026-12-28", false], ["ma", "e", "", false], ["ma", "a", "2026-12-26", true], ["kh", "k", "2026-12-20", false], ["kh", "k", "2026-12-19", true], ["vl", "g", "2026-12-31", false]]);
+eq([ag[3].name, ag[3].pid], ["HTX", "Ph"]);
+D.GT.forEach(x => assert.ok(x.s.every(t => t.length < 60) && new Set(x.s).size === x.s.length)); D.GT.forEach(x => assert.ok(D.GK.some(k => k[0] === x.kind)));
 console.log("OK: dh-core");
