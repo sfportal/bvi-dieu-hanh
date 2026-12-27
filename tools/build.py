@@ -24,14 +24,15 @@ R('function renderMe(){\n  const ps=Object.entries(S.people).sort((a,b)=>a[1].na
 # roles
 R('function canManage(){ const p=S.people[me]; return userCan || !!(p&&(p.team==="lead"||p.team==="dieuphoi")); }','function canManage(){ return !!PROFILE&&["owner","manager"].includes(PROFILE.role); }')
 # routes: accounts page
-R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"?h:"vung-fb";')
-R('  else if(v==="su-kien") el.innerHTML=vCoEv();','  else if(v==="su-kien") el.innerHTML=vCoEv();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();\n  else if(v==="khach-giu") el.innerHTML=vClaimsPage();\n  else if(v==="hd-don-vi") el.innerHTML=window.HdUI?HdUI.view():"";')
+R('ui.view=VIEWS.some(v=>v[0]===h)||h==="khach"?h:"tong-quan";','ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"||h==="dieu-hanh"?h:"dieu-hanh";')
+R('  else if(v==="su-kien") el.innerHTML=vCoEv();','  else if(v==="su-kien") el.innerHTML=vCoEv();\n  else if(v==="dieu-hanh") el.innerHTML=vDh();\n  else if(v==="tai-khoan") el.innerHTML=vAccounts();\n  else if(v==="nhat-ky") el.innerHTML=vLog();\n  else if(v==="api") el.innerHTML=vApi();\n  else if(v==="vung-fb") el.innerHTML=vFbUnits();\n  else if(v==="viec-fb") el.innerHTML=vJobs();\n  else if(v==="kq-fb") el.innerHTML=vKq();\n  else if(v==="thuc-dia") el.innerHTML=vFieldWork();\n  else if(v==="khach-giu") el.innerHTML=vClaimsPage();\n  else if(v==="hd-don-vi") el.innerHTML=window.HdUI?HdUI.view():"";')
 R('  if(ui.view==="su-kien") bindCoEv(A);','''  if(ui.view==="su-kien") bindCoEv(A);
   if(ui.view==="nhat-ky") bindLog(A);
   if(ui.view==="api") bindApi(A);
   if(ui.view==="vung-fb") bindFbUnits(A);
   if(ui.view==="hd-don-vi"&&window.HdUI) HdUI.bind(A);
   if(window.HdUI) HdUI.after(ui.view);
+  if(ui.view==="dieu-hanh") bindDh();
   if(ui.view==="viec-fb") bindJobs();
   if(ui.view==="kq-fb") bindKq();
   if(ui.view==="thuc-dia") bindFieldWork();

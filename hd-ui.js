@@ -22,17 +22,23 @@ const START=[
  ["Xem hướng dẫn nhanh trên trang","Ở mỗi trang có nút <b>?</b> tròn góc dưới bên phải. Bấm <b>Hướng dẫn nhanh</b> để được chỉ từng nút ngay trên trang.","b-nut-hoi","Nút ? và hướng dẫn nhanh"]
 ];
 const DAY=[
- ["Đầu ngày","Mở <b>Công việc đơn vị › Việc của tôi</b>. Việc mới giao đang ở trạng thái Chờ: mở việc, bấm <b>Xác nhận làm</b>. Đi hiện trường thì mở trang Thực địa, bấm <b>Bắt đầu ngày</b>."],
+ ["Đầu ngày","Mở <b>Công việc đơn vị › Việc của tôi</b>. Ở đó có đủ việc giao, hẹn mã vùng trồng, hẹn khách của mình: việc hôm nay ở trên cùng, việc trễ bấm <b>Trễ hạn</b> để mở. Bấm vào mục có nhãn Mã, Khách để ghi kết quả. Việc mới giao thì bấm <b>Nhận làm</b> ở cuối dòng. Đi hiện trường thì mở trang Thực địa, bấm <b>Bắt đầu ngày</b>."],
  ["Trong ngày","Làm xong phần nào thì báo cáo tiến độ trong việc đó, tick việc con. Đến nơi thì <b>Check-in</b> có ảnh trên trang Thực địa."],
  ["Cuối ngày","Sau 15h30 bấm <b>Báo cáo nhanh</b> ở đầu trang Công việc đơn vị: tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì. Đi hiện trường thì bấm <b>Kết thúc</b> ngày."]
 ];
 // các trang trong menu Đơn vị
 const PAGES=[
+ {v:"dieu-hanh",t:"Điều hành",who:"Mọi nhân sự",d:"Xem mã vùng trồng đến bước nào, khách nào cần liên hệ, tuần này ai xong gì.",steps:[
+   ["Ghi kết quả ngay khi xong","Bấm vào mục <b>Mã</b>, <b>Khách</b> ở trang Công việc đơn vị, hoặc bấm một mã ở mục Mã vùng trồng rồi bấm <b>Ghi kết quả</b>. Chọn kết quả, vướng ở đâu, lần tới khi nào rồi bấm <b>Gửi</b>. Bấm nhầm thì bấm <b>Hoàn tác</b> ngay.",null,""],
+   ["Luôn có ngày cho bước kế tiếp","Chưa hẹn được thì chọn <b>Chưa hẹn được</b>, hệ thống đặt ngày hỏi lại sau 7 ngày.",null,""],
+   ["Xem mã đang ở bước nào","Mục <b>Mã vùng trồng</b>: bấm một ô để lọc, bấm một mã để xem lịch sử, ngày dự kiến có mã nội địa.",null,""],
+   ["Theo khách","Mục <b>Sales</b>: bấm <b>Ghi liên hệ</b> sau mỗi lần gọi, gặp. <b>Thông tin</b>: người liên hệ, chức vụ, số điện thoại. <b>Ghi chú</b>: ai cũng thêm được.",null,""],
+   ["Nhận một bước của việc lớn","Mục <b>Việc lớn</b>: tìm bước <b>Chưa có người nhận</b>, bấm <b>Nhận làm</b>, chọn hạn. Làm xong bấm <b>Xong</b>. Việc đang có thì chọn ở <b>Hoặc gắn việc đang có</b>.",null,""]]},
  {v:"viec-fb",t:"Công việc đơn vị",who:"Mọi nhân sự",d:"Nhận việc, giao việc, báo cáo tiến độ và báo cáo nhanh cuối ngày.",steps:[
    ["Chọn danh sách việc","<b>Tất cả</b>: việc cả nhóm. <b>Việc của tôi</b>: việc giao cho bạn. <b>Tôi giao</b>: việc bạn giao người khác. <b>Tôi hỗ trợ</b>: việc bạn cần nắm xong chưa.","cv-tab","Các nút lọc việc"],
-   ["Xem khối Hôm nay","Số việc hạn hôm nay, việc quá hạn, ai đang ở thực địa, ai đã báo cáo. Bấm vào việc để mở.","cv-hom-nay","Khối Hôm nay"],
-   ["Hiểu màu của việc","<b>Xanh</b>: còn hạn. <b>Vàng</b>: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. <b>Đỏ</b>: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ. <b>Chờ</b>: chưa xác nhận, sau 2 ngày tự hủy.","cv-mau","Việc trễ hạn hiện đỏ, vàng"],
-   ["Xem theo ngày, tick nhanh","Bấm <b>Danh sách theo ngày</b> để xem việc xếp theo hạn. Tick vào ô để đánh dấu xong.","cv-danh-sach","Danh sách theo ngày"]]},
+   ["Xem khối Hôm nay","Việc hạn hôm nay, ai đang ở thực địa, ai đã báo cáo. Ngay bên dưới là dòng <b>Trễ hạn</b>, bấm để mở danh sách việc trễ.","cv-hom-nay","Khối Hôm nay"],
+   ["Hiểu màu của việc","<b>Xanh</b>: còn hạn. <b>Vàng</b>: quá hạn 1 đến 4 ngày hoặc 4 ngày chưa báo cáo. <b>Đỏ</b>: quá hạn hơn 4 ngày hoặc 8 ngày chưa báo cáo, tính là trễ. <b>Chờ</b>: chưa xác nhận nhận việc.","cv-mau","Việc trễ hạn hiện đỏ, vàng"],
+   ["Xem theo ngày, tick nhanh","Bấm <b>Danh sách</b> để xem việc xếp theo hạn. Tick vào ô để đánh dấu xong.","cv-danh-sach","Danh sách theo ngày"]]},
  {v:"vung-fb",t:"Vùng đơn vị",who:"Mọi nhân sự",d:"Vùng trồng còn thiếu hồ sơ gì, ai thiếu, lô nào thiếu, bước tiếp theo của từng vùng.",steps:[
    ["Xem nhanh bằng ô số","Trễ hẹn, chưa có ngày, thiếu hồ sơ vùng, thiếu giấy tờ hộ và lô. Bấm vào ô để chỉ hiện các vùng đó, bấm lần nữa để bỏ lọc.","vu-o-so","Các ô số và bộ lọc"],
    ["Lọc theo Thiếu gì","Ô cuối hàng lọc: chọn một mục, ví dụ Thiếu ảnh flycam, Lô thiếu ảnh sổ đỏ. Số trong ngoặc là số vùng.",null,""],
@@ -46,10 +52,11 @@ const PAGES=[
  {v:"khach-giu",t:"Khách đang giữ",who:"Mọi nhân sự",d:"Ai đang chăm sóc khách, lead, đối tác nào, bảo lưu đến ngày nào, để không giành khách của nhau.",steps:[
    ["Xem ai đang giữ khách","Ô số đầu trang, danh sách theo người (bấm để lọc), mỗi khách có hạn bảo lưu. Bảo lưu 45 ngày kể từ ngày ghi.","kg-trang","Trang Khách đang giữ"],
    ["Ghi nhận khách","Bấm <b>+ Ghi nhận khách</b>: tên khách, loại, tính doanh thu hay thưởng giới thiệu, dịch vụ. Hệ thống báo nếu khách đã có người giữ. Không ghi số điện thoại, CCCD của khách.","kg-ghi-nhan","Khung ghi nhận khách"]]},
- {v:"thuc-dia",t:"Thực địa, sales",who:"Người đi hiện trường; quản lý xem giám sát",d:"Bắt đầu ngày, check-in có ảnh và vị trí, ghi việc, kết thúc ngày. Quản lý giao việc thực địa, xem cả đội.",link:"thuc-dia.html",steps:[
-   ["Mở trang Thực địa trên điện thoại","Bấm <b>Mở trang Thực địa</b> ở trên, đăng nhập cùng tài khoản. Cho phép trang dùng vị trí và máy ảnh.",null,""],
+ {v:"thuc-dia",t:"Thực địa, sales",who:"Người đi hiện trường; quản lý xem giám sát",d:"Trên điện thoại: xem việc và khách cần gặp hôm nay, lập kế hoạch, check-in có nhiều ảnh và vị trí. Quản lý giao việc thực địa, xem cả đội.",link:"thuc-dia.html",steps:[
+   ["Mở trang Thực địa trên điện thoại","Ở thanh dưới của BVI Điều hành bấm <b>Đi thực địa</b>, không cần đăng nhập lại. Cho phép trang dùng vị trí và máy ảnh. Lần sau mở app trên điện thoại sẽ vào thẳng đây; bấm <b>Về Điều hành</b> để quay lại.",null,""],
    ["Bắt đầu ngày","Bấm <b>Bắt đầu ngày</b> khi bắt đầu đi. Giữ trang mở để ghi hành trình.","td-bat-dau","Chưa bắt đầu ngày"],
-   ["Check-in tại điểm","Đến nơi, bấm <b>Check-in tại điểm</b> hoặc nút Check-in ở việc được giao, chụp ảnh, ghi kết quả. Rời điểm quá 300 m thì tự check-out.","td-check-in","Đang làm việc, check-in"],
+   ["Lập kế hoạch","Tab <b>Kế hoạch</b> › <b>＋ Lập kế hoạch</b>: chọn ngày, bấm chọn các khách cần gặp, việc khác ghi mỗi dòng một việc. Việc trễ dời một lần bằng <b>Dời hết</b>.","td-ke-hoach","Lập kế hoạch gặp khách"],
+   ["Check-in tại điểm","Đến nơi, bấm <b>Check-in</b> ở khách, ở việc hoặc nút giữa thanh dưới. Bấm <b>Chụp liên tiếp</b> để chụp nhiều ảnh (tối đa 12), chọn kết quả và ngày hẹn lần sau. Rời điểm quá 300 m thì tự check-out.","td-check-in","Đang làm việc, check-in"],
    ["Giám sát (quản lý)","Quản lý xem ai đi làm, check-in, việc xong, cảnh báo; bấm <b>+ Giao việc</b> để giao việc có địa điểm, <b>Xếp tuyến</b> để sắp thứ tự.","td-giam-sat","Giám sát cả đội"]]},
  {v:"su-kien",t:"Sự kiện công ty",who:"Mọi nhân sự",d:"Lịch sự kiện, checklist việc cần làm trước, tại, sau sự kiện, báo cáo và ảnh.",steps:[
    ["Xem lịch sự kiện","Lọc <b>Sắp tới</b>, <b>Đã qua</b>, <b>Thiếu báo cáo</b>. Mỗi sự kiện có ngày, địa điểm, tiến độ checklist.","sk-danh-sach","Danh sách sự kiện"],
@@ -57,8 +64,8 @@ const PAGES=[
 ];
 // hướng dẫn thao tác: [nhóm, tiêu đề, các bước, ảnh, trang, từ khóa]
 const TASKS=[
- ["Công việc","Xác nhận nhận việc mới",["Mở Công việc đơn vị › <b>Việc của tôi</b>.","Bấm vào việc đang ghi <b>Chờ</b>.","Kiểm tra hạn, kết quả cần đạt, bấm <b>Xác nhận làm</b>. Không làm được thì báo người giao ngay."],"tt-xac-nhan","viec-fb","nhan viec cho"],
- ["Công việc","Giao việc, tạo việc mới",["Bấm <b>+ Thêm việc</b>.","Chọn vùng trồng (nếu có), nhóm việc, người thực hiện, người hỗ trợ.","Ghi hạn, làm gì, <b>kết quả cần đạt</b>. Việc lớn thì thêm checklist việc con.","Bấm <b>Lưu</b>. Người nhận thấy ở Việc của tôi."],"tt-them-viec","viec-fb","giao tao them"],
+ ["Công việc","Xác nhận nhận việc mới",["Mở Công việc đơn vị › <b>Việc của tôi</b>.","Bấm vào việc đang ghi <b>Chờ</b> để xem hạn, kết quả cần đạt.","Bấm <b>Nhận làm</b>. Không làm được thì báo người giao ngay."],"tt-xac-nhan","viec-fb","nhan viec cho"],
+ ["Công việc","Giao việc, tạo việc mới",["Bấm <b>+ Thêm việc</b>.","Ghi làm gì, hoặc bấm một <b>Mẫu</b> để có sẵn kết quả và việc con.","Chọn ai làm, hạn xong.","Bấm <b>Lưu việc</b>. Người nhận thấy ở Việc của tôi. Vùng trồng tự chọn nếu tên vùng có trong việc."],"tt-them-viec","viec-fb","giao tao them"],
  ["Công việc","Báo cáo tiến độ một việc",["Mở việc.","Kéo xuống ô <b>Đã làm gì, vướng gì</b>, ghi ngắn gọn.","Bấm <b>Gửi</b>. Báo cáo đều tay để việc không chuyển vàng vì quá 4 ngày chưa báo."],"tt-bao-cao-tien-do","viec-fb","tien do bao cao"],
  ["Công việc","Báo cáo nhanh cuối ngày",["Ở đầu trang Công việc đơn vị, bấm <b>Báo cáo nhanh</b>. Sau 15h30 chưa báo cáo thì khung chuyển đỏ.","Tick việc đã xong hôm nay.","Ghi hôm nay làm gì, cần hỗ trợ gì, mai làm gì, mai làm ở đâu (đã điền sẵn việc đến hạn).","Bấm <b>Lưu</b>. Muốn sửa thì bấm <b>Sửa báo cáo</b>."],["tt-bao-cao-nhanh-nut","tt-bao-cao-nhanh"],"viec-fb","cuoi ngay 15h30"],
  ["Công việc","Tick việc con, đánh dấu xong",["Mở việc, phần <b>Checklist việc con</b>.","Làm xong mục nào tick mục đó, thêm mục bằng ô <b>Thêm mục</b> rồi Enter.","Xong cả việc: tick <b>Xong</b> cạnh hạn hoặc tick ở danh sách theo ngày."],"tt-viec-con","viec-fb","checklist xong"],
@@ -69,18 +76,24 @@ const TASKS=[
  ["Khách hàng","Ghi nhận khách đang giữ",["Mở <b>Khách đang giữ</b>, bấm <b>+ Ghi nhận khách</b>.","Ghi tên khách, loại, tính doanh thu hay thưởng giới thiệu, dịch vụ.","Bấm <b>Lưu</b>. Bảo lưu 45 ngày, quá hạn chưa chốt thì người khác được nhận."],"kg-ghi-nhan","khach-giu","khach lead doi tac bao luu"],
  ["Sự kiện","Thêm sự kiện, chia việc",["Mở <b>Sự kiện công ty</b>, bấm <b>+ Thêm sự kiện</b>.","Ghi tên, ngày giờ, địa điểm, chủ đề, đối tác, số người dự kiến, lưu.","Sự kiện mới có sẵn checklist mẫu: chọn người làm cho từng mục, thêm việc riêng nếu cần."],"sk-checklist","su-kien","hoi thao checklist"],
  ["Sự kiện","Báo cáo sau sự kiện",["Mở sự kiện đã qua (lọc <b>Thiếu báo cáo</b>).","Ghi số người dự, kết quả, đánh giá, rút kinh nghiệm.","Tải ảnh (chọn nhiều ảnh một lần), lưu."],null,"su-kien","anh bao cao"],
- ["Thực địa","Bắt đầu ngày, check-in, kết thúc",["Mở trang Thực địa, bấm <b>Bắt đầu ngày</b>.","Đến nơi bấm <b>Check-in tại điểm</b> hoặc Check-in ở việc, chụp ảnh, ghi kết quả.","Hết ngày bấm <b>Kết thúc</b>. Mất mạng vẫn ghi được, có mạng tự gửi."],"td-check-in","thuc-dia","gps vi tri anh"],
+ ["Thực địa","Bắt đầu ngày, check-in, kết thúc",["Mở trang Thực địa, bấm <b>Bắt đầu ngày</b>.","Đến nơi bấm <b>Check-in</b> ở khách hoặc ở việc, chụp một hay nhiều ảnh, chọn kết quả, ngày hẹn lần sau.","Hết ngày bấm <b>Kết thúc</b>. Mất mạng vẫn ghi được, có mạng tự gửi."],"td-check-in","thuc-dia","gps vi tri anh"],
+ ["Thực địa","Lập kế hoạch gặp khách",["Điện thoại: thanh dưới › <b>Đi thực địa</b> › <b>Kế hoạch</b> › <b>＋ Lập kế hoạch</b>.","Chọn ngày, bấm chọn các khách, việc khác ghi mỗi dòng một việc.","Khách mới: tab <b>Khách</b> › <b>＋ Khách mới</b>."],"td-ke-hoach","thuc-dia","khach hen lich ke hoach sales di dong"],
  ["Thực địa","Giao việc thực địa (quản lý)",["Thực địa, sales › <b>+ Giao việc</b>: người làm, ngày, địa điểm, việc.","Hoặc trong một việc ở Công việc đơn vị, mục Thực địa, bấm gửi đi thực địa.","Check-in ở việc đó tự thành báo cáo tiến độ."],"td-giam-sat","thuc-dia","giao viec quan ly tuyen"],
+ ["Tài khoản","Owner xem app như một nhân viên",["Bấm vào tên của bạn ở góc trên, chọn người ở phần <b>Xem như nhân viên</b>. Hoặc Công việc đơn vị › Theo người › <b>Xem như</b>.","Màn hình hiện đúng menu và việc của người đó. Chỉ xem, không ghi được gì.","Đổi người ở thanh vàng trên cùng. Bấm <b>Thoát</b> để về tài khoản của mình."],null,"","xem nhu goc nhin nhan vien owner"],
  ["Tài khoản","Đổi mật khẩu",["Bấm vào tên của bạn ở góc trên.","Bấm <b>Đổi mật khẩu</b>, nhập mật khẩu mới hai lần, lưu."],null,"","mat khau doi"]
 ];
 // hướng dẫn nhanh trên trang: s = chỗ cần chỉ (nhiều lựa chọn cách nhau bằng ||, "#khung >>> chọn" là trong khung nhúng), up = lấy khung cha
 const TOURS={
+ "dieu-hanh":[
+  {s:"#dhRoot [data-tab=mvt]",t:"Mã vùng trồng",d:"Mỗi mã đang ở bước nào, chờ ai, ngày hẹn kế tiếp, dự kiến khi nào có mã."},
+  {s:"#dhRoot [data-tab=sales]",t:"Sales",d:"Khách đang theo, bước kế tiếp và ngày hẹn."},
+  {s:"#dhRoot [data-tab=tuan]",t:"Tuần này",d:"Ai xong gì, ngày nào. Bấm Tuần trước, Tuần sau để xem các tuần khác."}],
  "viec-fb":[
   {s:"#vjRoot .vnav",t:"Chọn danh sách việc",d:"Tất cả: việc cả nhóm. Việc của tôi: việc giao cho bạn. Tôi giao: việc bạn giao. Tôi hỗ trợ: việc bạn cần nắm."},
   {s:"#vjRoot [data-new]",t:"Thêm việc",d:"Ai cũng giao việc được, cho mình hoặc người khác. Ghi rõ hạn và kết quả cần đạt."},
   {s:"#dqB",up:1,t:"Báo cáo nhanh cuối ngày",d:"Tick việc xong, ghi hôm nay làm gì, cần hỗ trợ gì, mai làm gì. Sau 15h30 chưa báo cáo thì khung chuyển đỏ."},
   {s:"#tdB",t:"Hôm nay",d:"Việc hạn hôm nay, việc quá hạn, ai đang ở thực địa, ai đã báo cáo. Bấm Thu gọn để ẩn."},
-  {s:"#vjRoot [data-view=list]",up:1,t:"Lịch hoặc danh sách",d:"Lịch: việc theo tháng. Danh sách theo ngày: tick nhanh việc xong."},
+  {s:"#vjRoot [data-view=list]",up:1,t:"Lịch hoặc danh sách",d:"Lịch: việc theo tháng. Danh sách: tick nhanh việc xong."},
   {s:"#vjRoot button[data-ed]",t:"Mở một việc",d:"Bấm vào việc để xác nhận nhận việc, báo cáo tiến độ, tick việc con. Đỏ, vàng là trễ hạn hoặc lâu chưa báo cáo."}],
  "vung-fb":[
   {s:"#fbuSync||#fbuRe",up:1,t:"Nút chính",d:"Số liệu tự lấy từ FarmBase mỗi giờ. Quản lý bấm Cập nhật ngay để lấy liền. Trong Thêm có Xuất PDF, Tải CSV."},
@@ -111,7 +124,7 @@ const TOURS={
   {s:"[data-cef]",up:1,t:"Lọc",d:"Sắp tới, Đã qua, Thiếu báo cáo (sự kiện đã qua mà chưa có báo cáo)."},
   {s:"button.ev",t:"Mở sự kiện",d:"Bấm để làm checklist, chia người làm, ghi báo cáo và tải ảnh sau sự kiện."}]
 };
-const DV=["vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
+const DV=["dieu-hanh","vung-fb","viec-fb","kq-fb","khach-giu","thuc-dia","su-kien"];
 const pageOf=v=>PAGES.find(p=>p.v===v);
 const lab=v=>(pageOf(v)||{}).t||"";
 

@@ -3,7 +3,7 @@
 const L = require("./lib");
 const path = require("path");
 const OUT = process.argv[2] || "";
-const PAGES = ["vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-dia", "su-kien", "hd-don-vi", "tai-khoan", "nhat-ky", "api", "tong-quan", "cong-viec", "nhu-cau"];
+const PAGES = ["dieu-hanh", "vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-dia", "su-kien", "hd-don-vi", "tai-khoan", "nhat-ky", "api", "tong-quan", "cong-viec", "nhu-cau"];
 (async () => {
   const srv = await L.serve(); const br = await L.chromium.launch(); let bad = 0;
   for (const as of ["own", "dung", "an"]) for (const mobile of [true, false]) for (const hash of PAGES) {
@@ -16,7 +16,7 @@ const PAGES = ["vung-fb", "viec-fb", "kq-fb", "khach-giu", "thuc-dia", "su-kien"
     }
     await page.waitForTimeout(900);
     if (hash === "su-kien" && await page.$("[data-ev]")) { await page.click("[data-ev]"); await page.waitForTimeout(500); }
-    const r = await page.evaluate(() => ({ view: ui.view, hash: location.hash, ow: document.documentElement.scrollWidth - innerWidth, nav: [...document.querySelectorAll("#tabs a")].map(a => a.textContent.trim()), txt: document.querySelector("#app").innerText.slice(0, 60).replace(/\s+/g, " ") }));
+    const r = await page.evaluate(() => ({ view: ui.view, hash: location.hash, ow: document.documentElement.scrollWidth - (innerWidth >= 1000 ? innerWidth : 390), nav: [...document.querySelectorAll("#tabs a")].map(a => a.textContent.trim()), txt: document.querySelector("#app").innerText.slice(0, 60).replace(/\s+/g, " ") }));
     const flag = errs.length || (mobile && r.ow > 0);
     if (flag) bad++;
     console.log((flag ? "LỖI " : "ok   ") + as + (mobile ? " 390 " : " pc  ") + hash.padEnd(10) + " -> " + r.view.padEnd(10) + " cuộn ngang " + r.ow + " | " + r.nav.join(",") + " | " + r.txt + (errs.length ? "\n     " + errs.join("\n     ") : ""));

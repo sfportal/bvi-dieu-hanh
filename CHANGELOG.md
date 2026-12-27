@@ -7,6 +7,40 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.2.0 (27/12/2026)
+
+Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm khách.
+
+- **Việc lớn**: mục tiêu của công ty đo bằng số việc xong, số mã có mã nội địa, tiền đã thu hoặc số tự nhập; hiện tiến độ, ngày dự kiến xong và nguy cơ trễ. Nhân sự tạo việc ngay trong việc lớn, hoặc chọn **Thuộc việc lớn của công ty** trong form Công việc. Có mẫu kèm sẵn các bước (thêm mã, tìm khách, thu tiền, sự kiện, tài liệu bán hàng); nhân sự bấm **Nhận làm** từng bước, xong bấm **Xong**.
+- **Dự kiến ngày xong** của việc đang mở: theo tốc độ việc con, hoặc hạn cộng số ngày người đó thường trễ.
+- **Xem như nhân viên**: owner bấm tên mình ở góc trên, chọn một người để thấy đúng menu, màn hình và việc của người đó. Chỉ xem, mọi thao tác ghi đều bị chặn.
+- **Công việc đơn vị là nơi gom mọi việc**: hẹn mã vùng trồng, hẹn khách, bước việc lớn chưa ai nhận đều hiện ở lịch, danh sách, Việc của tôi, Theo người. Bấm vào là ghi kết quả ngay trong khung, không phải sang trang Điều hành. Kết quả đã ghi vào Mới báo cáo và điền sẵn vào Báo cáo nhanh.
+- **Thêm việc** gọn lại: làm gì, ai làm, hạn chọn nhanh; mẫu việc có sẵn kết quả và việc con; tự chọn vùng, nhóm, trạng thái; lưu rồi thêm việc nữa; lỡ đóng không mất chữ đang nhập.
+- **Trang Công việc đơn vị**: mỗi việc một dòng, nhận làm và dời hạn ở cuối dòng; việc hôm nay ở trên cùng, việc trễ gom một dòng, bấm mới mở; bộ lọc một hàng; việc đã xong nhóm theo ngày xong, mới nhất trước, ghi giờ, người làm và số ngày làm; xử lý nhiều việc trễ một lần; lọc theo người đang trễ; việc đã xong gom một dòng trong lịch; nhân sự mở vào Việc của tôi; owner thấy ai chưa gửi báo cáo; Chủ nhật không nhắc báo cáo.
+- **Vùng đơn vị**: mỗi vùng một dòng gồm bước hiện tại, còn thiếu gì, việc kế tiếp, người phụ trách; vùng trễ hẹn ở trên cùng. Ghi kết quả, thêm việc, đặt ngày, giao người ngay tại trang. Sáu ô số để lọc nhanh, lọc theo bước và người phụ trách. Bảng đầy đủ và Lịch giữ nguyên.
+- **Dữ liệu mẫu**: owner nạp và xóa một lần ở mục Việc lớn; nhân sự không thấy.
+- **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; một form cho cả kết quả và lịch hẹn; số điện thoại nằm trong tên khách hiện thành nút Gọi cho người giữ khách và quản lý; ghi số tiền đã thu, thu nhiều lần.
+- Bỏ mục **Ghi việc** ở trang Điều hành: ghi kết quả ngay tại mã, tại khách hoặc ở Công việc đơn vị.
+- Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
+- **Đi thực địa trên điện thoại**: nút ở thanh dưới của app, không đăng nhập lại; máy nhớ chế độ dùng lần cuối. Hôm nay gom khách đến hẹn, việc được giao, việc đơn vị đến hạn. Thêm tab **Kế hoạch** (chọn nhiều khách, mỗi dòng một việc, dời việc trễ một lần) và tab **Khách** (gọi, chỉ đường, check-in, thêm khách mới).
+- **Xem trên khung điện thoại**: nút ở trang Thực địa, sales trên máy tính, mở đúng giao diện nhân sự dùng.
+- **Check-in**: chụp liên tiếp tối đa 12 ảnh, chọn kết quả và ngày hẹn, tự ghi vào thẻ khách; quên bấm Bắt đầu ngày thì tự bắt đầu. Mất mạng vẫn mở được trang và ghi được.
+- **Giám sát thực địa**: bảng Từng người chỉ gồm người owner chọn ở Ai phải báo cáo; người khác có ghi trong ngày nằm ở một dòng riêng.
+- **Ai phải báo cáo**: owner chọn ở trang Tài khoản. Chỉ người được chọn bị nhắc khi chưa báo cáo và hiện trong bảng tuần, bảng Từng người của Thực địa, đầu bảng Theo người. Bảng tuần có thêm cột Báo cáo ngày; bấm vào tên để xem từng kết quả và việc đang trễ.
+- **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
+- **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
+- Máy chủ: đã chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts`, quyền ghi việc lớn), `supabase/nhac-push.sql` và triển khai `fw-push`.
+
+Trang Điều hành: quản lý từ xa theo tuần, theo mã vùng trồng và theo khách.
+
+- **Tuần này**: việc cần quản lý xử lý; bảng từng người (lên bước, việc xong, đúng hạn, đang trễ, ngày có ghi) và lịch người theo ngày, xem được các tuần trước, tuần sau.
+- **Mã vùng trồng**: mỗi mã có bước, người phụ trách, ngày và việc kế tiếp, vướng gì, khoảng ngày dự kiến có mã nội địa. Quản lý xác nhận, sửa bước. Mã đã cấp lấy từ FarmBase.
+- **Sales**: mỗi khách đang giữ có bước, ngày hẹn, giá trị dự kiến, nguồn, lịch sử liên hệ.
+- **Ghi việc**: chọn mã hoặc khách, kết quả, vướng, lần tới; kèm ảnh, vị trí; hoàn tác trong 10 phút. Mã tự chuyển bước, tự vào bảng tuần.
+- Nhắc việc trên điện thoại có thêm hẹn mã và khách đến hạn.
+- Công việc đơn vị: việc Chờ quá 2 ngày hiện "Chờ lâu", không tự hủy nữa.
+- Máy chủ: bảng `mvt_state`, `mvt_logs` (`supabase/tien-do-ma.sql`); khi mở chạy `supabase/dieu-hanh-mo.sql` và triển khai `fw-push`.
+
 ## 2.1.0 (28/12/2026)
 
 Vùng đơn vị: số liệu tự lấy từ FarmBase, giao diện gọn hơn.

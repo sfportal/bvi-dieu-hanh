@@ -1,6 +1,6 @@
 # BVI Điều hành
 
-Ứng dụng quản lý nội bộ của Công ty CP BVI. Bản 2.0 (tinh gọn) gồm: Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị, và phần quản trị (tài khoản, nhật ký, API đối tác). Bản đầy đủ có thêm công việc cũ, lịch, hồ sơ, hợp đồng, nhân sự, thu chi, sales, báo cáo khách… là tag `v1.10.0` (mục 2.2).
+Ứng dụng quản lý nội bộ của Công ty CP BVI. Bản 2 (tinh gọn) gồm: Điều hành, Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị, và phần quản trị (tài khoản, nhật ký, API đối tác). Bản đầy đủ có thêm công việc cũ, lịch, hồ sơ, hợp đồng, nhân sự, thu chi, sales, báo cáo khách… là tag `v1.10.0` (mục 2.2).
 
 | Thành phần | Địa chỉ |
 |---|---|
@@ -66,7 +66,6 @@ supabase/
   functions/            Edge Function (Deno), mỗi thư mục một hàm
   *.sql                 SQL đã chạy cho các bảng phụ (tham khảo)
 apps-script/Code.gs     Apps Script cầu nối Google Drive (dán vào script.google.com)
-dh-core.js, dh-ui.js                Bước, người phụ trách, ngày kế tiếp của từng mã và form Ghi kết quả ở trang Vùng đơn vị (bảng `mvt_state`, `mvt_logs`, `supabase/tien-do-ma.sql`)
 extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng trên admin.farmbase.vn, owner đồng bộ một chiều sang app (xem mục 4.1)
 ```
 
@@ -127,6 +126,20 @@ Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** 
 
 *(Chỉ có ở bản đầy đủ 1.10.0)* Mục tiêu công ty (`#muc-tieu`, nhóm Tổng quan): chỉ owner và tài khoản **Quản lý** được owner cấp quyền (nút "Người được xem" trên trang, hoặc ô "Mục tiêu công ty" trong trang Tài khoản). Owner thêm, sửa, xóa mục tiêu (chỉ tiêu, kỳ, hạn, ưu tiên, trạng thái, giao cho quản lý nào); quản lý bấm "Ghi nhận, phân công" để ghi cách sắp xếp, rồi "+ Giao việc" tạo công việc gắn mục tiêu. Dữ liệu ở `app_secrets` khóa `goals:data`, danh sách người được xem ở `goals:access`, đọc ghi qua `POST /api/goals` (JWT, máy chủ kiểm tra quyền), nên nhân viên, chỉ xem và API đối tác không đọc được. Công việc chỉ lưu mã mục tiêu (`tasks.data.goal`), không lưu nội dung. Nhật ký chỉ ghi thao tác, không ghi nội dung mục tiêu.
 
+### Trang Điều hành (`#dieu-hanh`, từ 2.1.0)
+
+Giao diện `dh-ui.js`, logic `dh-core.js` (kiểm thử `tools/dh-core.test.js`), SQL `supabase/tien-do-ma.sql`.
+
+Trang Công việc đơn vị gom thêm hẹn mã vùng trồng, hẹn khách, bước việc lớn: `DhCore.agenda` tính danh sách, `DhUI.openOne` mở khung ghi kết quả. Đây là hiện chung, không tạo bản ghi trong `job_tasks`, nên chưa tính vào Kết quả tháng.
+
+Owner xem app như một nhân viên (`viewAs` trong `tools/core.js`): không đăng nhập thay, trang dựng theo hồ sơ người được chọn, mọi lệnh ghi bị chặn ở `vaClient` và `vaFetch`, dữ liệu đọc lọc lại theo RLS. Đổi RLS của `job_tasks`, `fw_logs`, `fw_tasks`, `crm_contacts`, `profiles` hoặc thêm hàm rpc chỉ đọc thì sửa `vaClient`, `VA_READ` cho khớp.
+
+Từ 2.2.0, dữ liệu thêm trong `docs`: `goals` (việc lớn), `goal_links` (id là mã việc, trỏ tới việc lớn), `opp_notes` (ghi chú khách), và `claims.paid` (tiền đã thu, triệu đồng). `sales_settings`: `teams`, `rules`, `reporters` (ai phải báo cáo). SĐT, Zalo, email của khách nằm riêng ở bảng `crm_contacts` (`supabase/khach-lien-he.sql`, chỉ người giữ khách và quản lý đọc được); không ghi vào `docs` vì mọi nhân sự đọc được `docs`.
+
+- `mvt_state`: tình trạng hiện tại mỗi vùng FarmBase (`stage` 0 Thu giấy tờ, 1 Dân ký, 2 Xuất nộp, 3 Chờ xã, 4 Chờ mã nội địa, 5 Chờ mã Trung Quốc, 6 Đã có mã; người phụ trách, ngày và việc kế tiếp, vướng). Trình duyệt không ghi trực tiếp. `mvt_logs`: mỗi lần ghi (`report`, mọi nhân sự, lên tối đa một bước, bắt buộc có ngày kế tiếp) hoặc quản lý sửa (`edit`); trigger `mvt_logs_bi` cập nhật `mvt_state`. `mvt_undo(id)`: tự hoàn tác trong 10 phút. Mã trên FarmBase thắng `stage` (đuôi `CHN` là đã có mã).
+- Cơ hội bán hàng dùng `docs` col `claims`, thêm `stage`, `nextOn`, `nextAct`, `value` (triệu đồng), `src`, `lost`, `hist`.
+- Số ngày dự báo mỗi bước: `sales_settings` key `mvt_days` (`{d:[[nhanh,chậm],…]}`), owner sửa trên trang.
+
 ### Nhiều doanh nghiệp, superadmin
 
 File `supabase/nhieu-doanh-nghiep.sql`. Bảng `orgs` (mã, tên, đang dùng hay khóa), `super_admins` (không có policy). Mỗi tài khoản thuộc một doanh nghiệp (`profiles.org_id`, mặc định `bvi`). Các bảng `docs`, `contract_fin`, `activity_log`, `job_tasks`, `job_logs`, `job_perms`, `kq_months`, `sales_settings` có cột `org_id` (mặc định là doanh nghiệp người gọi, hàm `org_default()`) và policy RESTRICTIVE `org_iso` (`org_id = my_org()`), nên không cần sửa policy cũ. Khóa chính `docs` là `(org_id, col, id)`, `kq_months` là `(org_id, month)`. Các bảng `sales_*` khác và tính năng chạy qua Edge Function (API đối tác, extension FarmBase, báo cáo khách, thu chi, Drive, tài liệu PIN, tự đánh giá, Trace3) **chỉ dùng cho BVI**; doanh nghiệp khác gọi sẽ nhận lỗi 403. Vùng đơn vị và Mục tiêu lưu `app_secrets` theo doanh nghiệp: BVI giữ khóa cũ, doanh nghiệp khác thêm tiền tố `org:<mã>:` (hàm SQL `org_key`, hàm `okey` trong `api`).
@@ -163,7 +176,7 @@ Tạo bảng, sửa ràng buộc, policy là thay đổi trên hệ thống th�
 
 ### Trang thực địa (`thuc-dia.html`)
 
-Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng trên điện thoại; độc lập, chưa đồng bộ với `docs`, `sales_leads`. SQL: `supabase/thuc-dia.sql` (có lệnh gỡ bỏ ở cuối). Logic: `thuc-dia-core.js`, kiểm thử `tools/thuc-dia-core.test.js`.
+Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng trên điện thoại. SQL: `supabase/thuc-dia.sql` (có lệnh gỡ bỏ ở cuối). Logic: `thuc-dia-core.js`, kiểm thử `tools/thuc-dia-core.test.js`.
 
 - Bảng `fw_tasks` (việc giao kèm địa điểm, bán kính check-in), `fw_logs` (bắt đầu ngày, check-in, ghi việc, kết thúc ngày; chỉ thêm, không sửa xóa), `fw_track` (điểm GPS hành trình). Bucket riêng tư `thuc-dia`, đường dẫn `<uid>/<ngày>/…`.
 - Quyền: owner, manager, staff, ctv dùng được; mỗi người chỉ đọc của mình; owner, manager đọc tất cả, giao việc. Nhân viên không sửa được việc quản lý giao (trạng thái đổi qua trigger khi check-in).
@@ -172,6 +185,9 @@ Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng t
 - Nhắc việc qua Web Push từ máy chủ (SQL `supabase/nhac-push.sql`, Edge Function `fw-push`, `verify_jwt = false`): owner đặt lịch ở Giám sát › Nhắc việc, GPS (`sales_settings` key `fw_notify` {rules:[{id,on,name,kind,times,days,users,text}]}; kind: `tasks` việc hôm nay, `report` nhắc báo cáo nếu chưa báo cáo, `start` nhắc bắt đầu ngày, `custom` tự viết). pg_cron `fw-push` gọi hàm 15 phút một lần (khóa `app_secrets` `fw_push_cron`), khóa VAPID ở `app_secrets` `vapid`. Máy nhân sự bật ở Thực địa › Hôm nay hoặc nút Bật nhắc việc ở Công việc đơn vị (`push_subs`, hàm `push_sub_save`); service worker `thuc-dia-sw.js` báo đã nhận, đã mở về hàm, ghi `notify_log` (owner xem ai nhận, ai mở 7 ngày). iPhone phải thêm trang ra màn hình chính.
 - Công việc đơn vị có Báo cáo nhanh (nhắc đỏ sau 15h30): tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì, mai ở đâu; lưu vào `docs` col `daily` (id `<ngày>_<mã nhân sự>`) cùng chỗ với Báo cáo cuối ngày nên trang Báo cáo vẫn thấy.
 - DMS (SQL `supabase/thuc-dia-dms.sql`, chạy sau các file trên; trang tự bật khi có bảng `fw_places`): danh bạ điểm `fw_places` (tab Điểm), check-in tự chọn điểm gần nhất trong 300 m, loại ghé, hẹn lần sau (tự tạo việc nhắc), check-out tay hoặc tự khi rời điểm quá 300 m (`fw_logs.kind = 'out'`), báo cáo cuối ngày tự soạn, xếp tuyến (`fw_tasks.seq`), KPI đúng tuyến, phút ở điểm. Check-in bổ sung từ điểm vị trí trong nhật ký (hôm nay, hôm qua), cờ `late`.
+- Khách và kế hoạch: `thuc-dia-kh.js` (nạp sau `dh-core.js`). Khách là `docs` col `claims`, chung với Điều hành › Sales. Check-in, ghi liên hệ có chọn khách thì sau khi `fw_logs` gửi xong mới ghi bước, lịch hẹn vào khách bằng `DH.oppApply` và `doc_merge`; mỗi lần ghi có mã `hist[].ci` (= `fw_logs.client_id`) nên gửi lại không bị trùng. Vị trí khách ở `claims.geo`, không đưa vào `fw_places` vì ctv đọc được bảng đó.
+- Hai chế độ trên điện thoại: thanh dưới của app có Đi thực địa, trang này có Về Điều hành; `localStorage` `bvi_mode` nhớ chế độ dùng lần cuối.
+- Sửa file của trang này thì tăng `CACHE` trong `thuc-dia-sw.js`.
 - Đồng bộ với Công việc đơn vị: `fw_tasks.job_id`. Ở Công việc đơn vị, việc đang mở có khung Thực địa, nút "Gửi đi thực địa" (hàm `fw_task_from_job`). Check-in, ghi việc, check-out ở việc có `job_id` tự thành `job_logs` báo cáo tiến độ (`diff.src = 'field'`, trigger `fw_logs_job`); kết quả Xong chỉ ghi đề nghị, quản lý xác nhận hoàn thành. Trang Công việc đơn vị có khối Hôm nay (hạn hôm nay, quá hạn, đang thực địa, báo cáo hôm nay).
 
 ---

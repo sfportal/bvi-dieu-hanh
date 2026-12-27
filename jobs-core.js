@@ -17,8 +17,8 @@
     if (t.status === "cancel") return { k: "cancel", label: t.auto_cancel ? "Tự hủy" : "Đã hủy", why: t.auto_cancel ? "Chờ quá " + WAIT_DAYS + " ngày chưa chuyển sang đang làm" : "" };
     if (t.status === "new") {
       const left = WAIT_DAYS * 24 - (now - new Date(t.last_report_at || t.created_at || now)) / 36e5; // về Chờ: tính lại từ lúc chuyển
-      if (left <= 0) return { k: "cancel", label: "Tự hủy", why: "Chờ quá " + WAIT_DAYS + " ngày chưa chuyển sang đang làm" };
-      return { k: "wait", label: "Chờ", why: "Chưa chuyển sang đang làm, tự hủy sau " + (left >= 24 ? Math.ceil(left / 24) + " ngày" : Math.ceil(left) + " giờ") };
+      if (left <= 0) return { k: "wait", label: "Chờ lâu", why: "Đã " + Math.floor(WAIT_DAYS - left / 24) + " ngày chưa nhận làm" }; // từ 2.1.0 không tự hủy nữa
+      return { k: "wait", label: "Chờ", why: "Chưa chuyển sang đang làm" };
     }
     const td = vnToday(now), over = t.due_on ? dayDiff(td, t.due_on) : 0;
     const rep = t.status === "doing" ? (now - new Date(t.last_report_at || t.confirmed_at || now)) / 864e5 : 0;
@@ -28,6 +28,16 @@
     if (rep >= REPORT_DAYS) return { k: "yellow", label: "Cảnh báo", why: Math.floor(rep) + " ngày chưa báo cáo tiến độ" };
     return { k: "ok", label: "Đang làm", why: t.due_on ? (over === 0 ? "Hạn hôm nay" : "Còn " + (-over) + " ngày") : "" };
   }
+  // mẫu việc hay làm: r = kết quả cần đạt, s = việc con, g = nhóm
+  const TPL = [
+    { l: "Thu giấy tờ", t: "Thu CCCD, sổ đỏ các hộ còn thiếu", r: "Đủ CCCD, sổ đỏ của các hộ trong danh sách", g: "vung", s: ["Lập danh sách hộ còn thiếu", "Gọi hẹn từng hộ", "Chụp, tải lên FarmBase"] },
+    { l: "Nộp hồ sơ", t: "Nộp hồ sơ mã vùng trồng", r: "Có giấy hẹn hoặc biên nhận", g: "vung", s: ["Xuất, kiểm tra hồ sơ", "In, dân ký đủ", "Nộp, chụp biên nhận"] },
+    { l: "Đi kiểm tra vùng", t: "Đi cùng xã kiểm tra vùng trồng", r: "Có biên bản kiểm tra", g: "vung", s: ["Chốt ngày với xã", "Báo chủ vườn chuẩn bị", "Đi kiểm tra, chụp ảnh", "Lấy biên bản"] },
+    { l: "Gặp khách", t: "Gặp khách, giới thiệu dịch vụ", r: "Biết khách cần gì, có ngày hẹn tiếp", g: "sales", s: ["Chuẩn bị tài liệu, mã QR mẫu", "Gặp, ghi nhu cầu", "Gửi báo giá trong 2 ngày"] },
+    { l: "Viết bài", t: "Viết bài Fanpage", r: "Bài đã đăng, có đường dẫn", g: "marketing", s: ["Viết bài", "Chọn ảnh thật", "Quản lý duyệt", "Đăng bài"] },
+    { l: "Chuẩn bị sự kiện", t: "Chuẩn bị sự kiện", r: "Đủ vật dụng, tài liệu trước 1 ngày", g: "khac", s: ["Chốt chương trình, khách mời", "In standee, tài liệu", "Kiểm tra vật dụng, thiết bị"] }];
+  // chọn hạn nhanh: hôm nay, mai, thứ Sáu gần nhất, thứ Sáu tuần sau
+  const dueQuick = today => { const w = new Date(today + "T00:00:00Z").getUTCDay(), f = (5 - w + 7) % 7, L = [[today, "Hôm nay"], [addDays(today, 1), "Mai"], [addDays(today, f), "Thứ Sáu"], [addDays(today, f + 7), "Thứ Sáu sau"]]; return L.filter((x, i) => !L.slice(0, i).some(y => y[0] === x[0])); };
   const locked = (t, mgr, now) => !mgr && isOpen(t) && state(t, now).k === "red";
   // người thực hiện sửa hạn được trong 24 giờ sau khi chuyển sang đang làm; quản lý luôn sửa được
   const canEditDue = (t, me, mgr, now) => !!mgr || !t || !t.confirmed_at || (t.assignee_id === me && ((now || new Date()) - new Date(t.confirmed_at)) / 36e5 < DUE_EDIT_HOURS);
@@ -65,6 +75,6 @@
     }
     return out;
   }
-  const JC = { GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText, gapDays, GAP_DAYS };
+  const JC = { TPL, dueQuick, GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText, gapDays, GAP_DAYS };
   if (typeof module !== "undefined" && module.exports) module.exports = JC; else root.JC = JC;
 })(typeof window !== "undefined" ? window : globalThis);
