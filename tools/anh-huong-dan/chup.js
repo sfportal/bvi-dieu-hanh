@@ -47,6 +47,7 @@ const SHOTS = {
   "kg-ghi-nhan": { o: { mobile: true, hash: "khach-giu" }, run: async p => { await p.click("#cgAdd"); await p.waitForTimeout(600); await snap(p, "kg-ghi-nhan"); } },
   "td-bat-dau": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay", hour: "07:20", fx: f => { f.tables.fw_logs = []; f.tables.fw_tasks.forEach(t => t.status = "open"); } }, run: async p => { await p.waitForTimeout(1200); await L.mark(p, ["#bStart"]); await snap(p, "td-bat-dau", { h: 760 }); } },
   "td-check-in": { o: { mobile: true, file: "thuc-dia.html", hash: "hom-nay" }, run: async p => { await p.waitForTimeout(1500); await L.mark(p, ["#bCi"]); await snap(p, "td-check-in", { h: 900 }); } },
+  "td-ke-hoach": { o: { mobile: true, file: "thuc-dia.html", hash: "ke-hoach" }, run: async p => { await p.waitForTimeout(900); await p.tap("#pNew"); await p.waitForTimeout(300); const k = await p.$$("[data-pk]"); if (k[0]) await k[0].tap(); await p.waitForTimeout(200); await snap(p, "td-ke-hoach"); } },
   "td-giam-sat": { o: { mobile: true, file: "thuc-dia.html", hash: "giam-sat", as: "dung" }, run: async p => { await p.waitForTimeout(1800); await snap(p, "td-giam-sat"); } },
   "sk-danh-sach": { o: { mobile: true, hash: "su-kien" }, run: async p => { await L.mark(p, ["#coEvNew"]); await snap(p, "sk-danh-sach", { h: 760 }); } },
   "sk-checklist": { o: { mobile: true, hash: "su-kien" }, run: async p => { await p.click("[data-ev=e1]"); await p.waitForTimeout(700); await drawerTo(p, "#ck_t"); await p.waitForTimeout(200); await snap(p, "sk-checklist"); } },

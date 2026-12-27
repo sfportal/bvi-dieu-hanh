@@ -1,7 +1,7 @@
 // Service worker trang thực địa: mở được trang khi mất mạng, hiện thông báo nhắc việc.
 // Chỉ lưu đệm các tệp của trang thực địa, các trang khác đi thẳng ra mạng.
-const CACHE = "fw-v2";
-const FILES = ["thuc-dia.html", "thuc-dia-core.js", "thuc-dia-icon.png", "thuc-dia.webmanifest",
+const CACHE = "fw-v3";
+const FILES = ["thuc-dia.html", "thuc-dia-core.js", "thuc-dia-kh.js", "dh-core.js", "thuc-dia-icon.png", "thuc-dia.webmanifest",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("fw-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

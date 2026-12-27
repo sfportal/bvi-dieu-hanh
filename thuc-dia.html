@@ -99,23 +99,38 @@ a.btn{color:inherit;text-decoration:none}.lnk{background:none;border:0;padding:6
 body.embed{background:transparent;padding-bottom:0}body.embed main{max-width:1100px;padding:4px 0}
 body.embed #sheet{position:absolute;bottom:auto;transform:none;display:none;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);transition:none}body.embed #sheet.open{display:block}
 body.embed .sheet-bg{position:absolute}
+/* điện thoại: nút giữa, thẻ khách, kế hoạch, máy ảnh */
+.bot a{padding:8px 2px 7px;font-size:11.5px}.bot svg{width:22px;height:22px;display:block;margin:0 auto 2px}.bot button{flex:none;width:64px;height:58px;margin:-12px 4px 4px;border:0;border-radius:18px;background:var(--brand);color:var(--brand-ink);font-size:11.5px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acts .btn{min-height:40px;padding:6px 12px}.nmb{border:0;background:none;padding:0;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere;font-size:15px}
+.st5{display:flex;gap:3px;margin:6px 0 2px;max-width:170px}.st5 i{flex:1;height:5px;border-radius:3px;background:var(--line)}.st5 .d{background:var(--good)}.st5 .n{background:var(--warn)}
+.wk{display:flex;gap:6px;overflow-x:auto;margin:10px -12px;padding:0 12px 4px;scrollbar-width:none}.wk button{flex:0 0 50px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 0;cursor:pointer;text-align:center}.wk small,.wk b,.wk i{display:block;font-style:normal}.wk small,.wk i{font-size:11.5px;color:var(--muted)}.wk b{font-size:17px}.wk .on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}.wk .on small,.wk .on i{color:inherit}
+.pk{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer}.pk i{flex:none;width:24px;height:24px;border:2px solid var(--line);border-radius:7px;font-style:normal;line-height:20px;text-align:center;font-weight:700}.pk.on{border-color:var(--brand)}.pk.on i{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}.pk span{min-width:0;overflow-wrap:anywhere;font-weight:600}.pk small{display:block;font-weight:400;color:var(--muted)}
+.kv{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.kv span{color:var(--muted);flex:none}.kv b{font-weight:500;text-align:right;overflow-wrap:anywhere;min-width:0}
+.menu{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.menu a{display:flex;justify-content:space-between;padding:14px;color:inherit;text-decoration:none;font-weight:600;border-top:1px solid var(--line)}.menu a:first-child{border-top:0}
+.sv{position:sticky;bottom:0;min-height:48px;box-shadow:0 -8px 12px var(--surface)}details.f summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:6px 0}
+#cam{position:fixed;inset:0;z-index:2000;background:#000;display:flex;flex-direction:column}#cam video{flex:1;min-height:0;width:100%;object-fit:contain}#cam .cb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 18px calc(18px + env(safe-area-inset-bottom));color:#fff;font-weight:600}#cam .sh{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35);cursor:pointer}#cam .ok{justify-self:end;color:#111;background:#fff}
+.f .row2 label.btn{display:inline-flex;align-items:center;justify-content:center;margin:0;color:var(--ink);font-size:14px}
+@media (max-width:759px){.in{font-size:16px}#bLogout{display:none}}
+body.embed .appb{display:none}
 </style>
 </head>
 <body>
-<header class="top" id="top" style="display:none"><b>Thực địa</b><nav class="topnav" id="topnav"></nav><span class="sp"></span><button class="sync" id="syncBtn" title="Gửi dữ liệu chờ">✓ Đã gửi</button><button class="out" id="bLogout">Thoát</button></header>
+<header class="top" id="top" style="display:none"><b>Thực địa</b><a class="out appb" id="bApp" href="index.html" data-app style="text-decoration:none">Về Điều hành</a><nav class="topnav" id="topnav"></nav><span class="sp"></span><button class="sync" id="syncBtn" title="Gửi dữ liệu chờ">✓ Đã gửi</button><button class="out" id="bLogout">Thoát</button></header>
 <main id="app"><div class="sub" style="padding:30px;text-align:center">Đang tải…</div></main>
 <nav class="bot" id="bot" style="display:none"></nav>
 <div id="sheet" role="dialog" aria-modal="true"></div><div class="sheet-bg" id="sheetBg"></div>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="thuc-dia-core.js"></script>
+<script src="dh-core.js"></script>
+<script src="thuc-dia-kh.js"></script>
 <script>
 const SB_URL="https://pkckduidwfcncipwzdxa.supabase.co", SB_KEY="sb_publishable_ZHvz0flMvyIsxmT-tKS_Hw_q_Vz_7RF", BUCKET="thuc-dia";
 const EMBED=/[?&]embed=1/.test(location.search);
 let TICK=null, HIDELOC=false, TASKS_VIEW=[], SB, ME=null, PEOPLE={}, TASKS=[], LOGS=[], QUEUE=[], NPTS=0, POS=null, WATCH=null, LASTPT=null, WAKE=null, SH=null, MAP=null, SYNCING=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let FWMGR=false, DMS=false, PLACES=[], GPS_USERS=[];
+let OFFSTART=false, RESYNC=false, FWMGR=false, DMS=false, PLACES=[], GPS_USERS=[];
 const gpsNeed=id=>!GPS_USERS.length||GPS_USERS.includes(id); const isMgr=()=>!!ME&&FWMGR;
 // bản đồ, hành trình, địa chỉ của người khác: chỉ owner (máy chủ cũng chặn fw_track)
 const isOwner=()=>!!ME&&ME.role==="owner";
@@ -176,7 +191,7 @@ function gpsText(){
 // ---------- Ảnh: nén, đóng dấu giờ và vị trí ----------
 async function stamp(file,pos,when){
  try{
-  const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=()=>{ URL.revokeObjectURL(u); no(); }; i.src=u; });
+  const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=()=>{ URL.revokeObjectURL(u); no(); }; i.src=u; setTimeout(no,8000); });
   if(!img.naturalWidth) return file; const max=1600, k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
   const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(img.naturalWidth*k)); c.height=Math.max(1,Math.round(img.naturalHeight*k));
   const x=c.getContext("2d"); x.drawImage(img,0,0,c.width,c.height);
@@ -195,26 +210,29 @@ async function record(o){
  const at=o.at||Date.now(), pos=o.pos===undefined?POS:o.pos;
  const item={cid:FW.cid(),at,kind:o.kind,task_id:o.task_id||null,place:o.place||null,note:o.note||null,result:o.result||null,
   place_id:o.place_id||null,visit:o.visit||null,next_step:o.next_step||null,next_on:o.next_on||null,
-  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}).filter(f=>!o.late||f!=="old_photo").concat(o.late?["late"]:[]),photos:[]};
- item.blobs=[]; for(const f of (o.files||[])) item.blobs.push(await stamp(f.file,pos,f.time||at));
- await IDB.put("q",item); QUEUE.push(item); paintSync(); sync(); return item;
+  lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,cus:o.cus||null,opp:o.opp||null,flags:FW.clientFlags({kind:o.kind,at,pos,photoTimes:(o.files||[]).map(f=>f.time)}).filter(f=>!o.late||f!=="old_photo").concat(o.late?["late"]:[]),photos:[]};
+ item.blobs=[]; for(const f of (o.files||[])){ item.blobs.push(await stamp(f.file,pos,f.time||at)); if(o.prog) o.prog(item.blobs.length); }
+ await IDB.put("q",item); QUEUE.push(item); if(item.opp&&CUS[item.cus]) try{ CUS[item.cus]=Object.assign({},CUS[item.cus],cusPatch(CUS[item.cus],item)); }catch(e){} paintSync(); sync(); return item;
 }
 async function sync(){
+ if(SYNCING) RESYNC=true;
  if(SYNCING||!ME||!navigator.onLine) { paintSync(); return; }
  SYNCING=true; paintSync();
  try{
   const q=await IDB.all("q"); q.sort((a,b)=>a.at-b.at);
   for(const it of q){
    const paths=[]; let bad=false;
-   for(let i=0;i<(it.blobs||[]).length;i++){ const p=ME.id+"/"+FW.vnDay(it.at)+"/"+it.cid+"_"+i+".jpg";
+   const up=async i=>{ const p=ME.id+"/"+FW.vnDay(it.at)+"/"+it.cid+"_"+i+".jpg"; paths[i]=p;
     const {error}=await SB.storage.from(BUCKET).upload(p,it.blobs[i],{contentType:"image/jpeg",upsert:false});
-    if(error&&!/exist|duplicate/i.test(error.message||"")&&String(error.statusCode)!=="409"){ bad=true; break; } paths.push(p); }
+    if(error&&!/exist|duplicate/i.test(error.message||"")&&String(error.statusCode)!=="409") bad=true; };
+   for(let i=0;i<(it.blobs||[]).length&&!bad;i+=3) await Promise.all([i,i+1,i+2].filter(x=>x<it.blobs.length).map(up));
    if(bad) break;
    const flags=it.flags.slice(); if(Date.now()-it.at>5*60e3&&!flags.includes("late")) flags.push("offline");
    const row={by:ME.id,client_id:it.cid,at:new Date(it.at).toISOString(),kind:it.kind,task_id:it.task_id,place:it.place,note:it.note,result:it.result,photos:paths,lat:it.lat,lng:it.lng,acc:it.acc,flags};
    if(DMS) Object.assign(row,{place_id:it.place_id||null,visit:it.visit||null,next_step:it.next_step||null,next_on:it.next_on||null});
    const {error}=await SB.from("fw_logs").upsert(row,{onConflict:"by,client_id",ignoreDuplicates:true});
    if(error) break;
+   if(it.opp&&await cusSend(it)==="wait") break;
    await IDB.del("q",it.cid); QUEUE=QUEUE.filter(x=>x.cid!==it.cid);
    if(it.task_id&&(it.result==="done"||it.result==="fail")){ const t=TASKS.find(t=>t.id===it.task_id); if(t) t.status=it.result==="done"?"done":"skip"; }
    LOGS.push(Object.assign({},row,{id:it.cid}));
@@ -226,13 +244,14 @@ async function sync(){
   NPTS=await IDB.count("pts");
  }catch(e){}
  SYNCING=false; paintSync();
+ if(RESYNC){ RESYNC=false; return sync(); } // bản ghi thêm vào lúc đang gửi
  if((location.hash||(EMBED?"#giam-sat":"#hom-nay")).startsWith("#hom-nay")&&!SH) paintToday();
 }
 function paintSync(){
  const b=$("#syncBtn"); if(!b) return; const n=QUEUE.length;
  b.textContent=!navigator.onLine?"⚠ Mất mạng"+(n?" · "+n+" chờ":""):SYNCING?"↻ Đang gửi…":n?"↑ "+n+" chờ gửi":"✓ Đã gửi";
 }
-window.addEventListener("online",()=>sync()); window.addEventListener("offline",paintSync);
+window.addEventListener("online",()=>{ if(OFFSTART){ OFFSTART=false; if(!SH) return start(); } sync(); }); window.addEventListener("offline",paintSync);
 setInterval(()=>sync(),120e3);
 
 // ---------- Thông báo nhắc việc (chạy khi trang đang mở hoặc đang chạy nền) ----------
@@ -288,15 +307,18 @@ async function logout(){
  if(QUEUE.length&&!confirm("Còn "+QUEUE.length+" bản ghi chưa gửi. Thoát vẫn giữ trên máy này, đăng nhập lại sẽ gửi tiếp. Thoát?")) return;
  stopWatch(); try{ await SB.auth.signOut({scope:"local"}); }catch(e){} ME=null; closeSheet(); location.hash=""; showLogin(); }
 async function start(){
- const {data:{session}}=await SB.auth.getSession(); if(!session){ showLogin(); return; }
- const {data:prof,error}=await SB.from("profiles").select("id,name,email,role,active").eq("id",session.user.id).single();
+ const {data:{session}}=await SB.auth.getSession(), me0=LS.get("me",null), off=!navigator.onLine&&!!me0&&Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)); if(!session&&!off){ showLogin(); return; }
+ let prof=null, error=null; if(!off){ const r=await SB.from("profiles").select("id,name,email,role,active,person_id").eq("id",session.user.id).single(); prof=r.data; error=r.error; }
+ // mất mạng: mở bằng thông tin lần trước trên máy này, vẫn check-in được, có mạng tự gửi
+ if(off||(error&&/fetch|network/i.test(error.message||"")&&me0&&session&&me0.id===session.user.id)){ prof=me0; error=null; OFFSTART=true; }
  if(error||!prof){ block("Không đọc được tài khoản. Thử tải lại trang."); return; }
  if(!prof.active){ block("Tài khoản đã bị khóa."); return; }
  if(!["owner","manager","staff","ctv"].includes(prof.role)){ block("Tài khoản này không dùng trang thực địa."); return; }
- ME=prof; try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
+ ME=prof; if(!OFFSTART) LS.set("me",prof); if(!EMBED) try{ localStorage.setItem("bvi_mode","field"); }catch(e){}
+ try{ const m=await SB.rpc("fw_mgr"); FWMGR=m.data===true; }catch(e){ FWMGR=false; } shell(true); navBar();
  try{ QUEUE=(await IDB.all("q")).filter(Boolean); NPTS=await IDB.count("pts"); }catch(e){ QUEUE=[]; }
  LASTPT=LS.get("lastpt",null);
- await loadPeople(); await loadPlaces(); await loadGps(); navBar(); await loadToday();
+ await Promise.all([loadPeople(),loadPlaces(),loadGps(),loadToday(),EMBED?null:loadSales()]); navBar();
  const d=dayState(); if(d&&!d.end) startWatch();
  regSW(); route(); sync(); remind();
 }
@@ -305,28 +327,37 @@ async function loadGps(){ try{ const {data}=await SB.from("sales_settings").sele
 // danh bạ điểm (DMS): có bảng fw_places trên máy chủ thì bật các phần danh bạ, tuyến, check-out, hẹn lần sau
 async function loadPlaces(){ try{ const {data,error}=await SB.from("fw_places").select("*").eq("active",true).order("name").limit(3000); DMS=!error; PLACES=data||[]; }catch(e){ DMS=false; PLACES=[]; } }
 const plName=id=>{ const p=PLACES.find(x=>x.id===id); return p?p.name:""; };
-async function loadPeople(){ const {data}=await SB.rpc("fw_people"); PEOPLE={}; (data||[]).forEach(p=>PEOPLE[p.id]=p); if(!PEOPLE[ME.id]) PEOPLE[ME.id]={id:ME.id,name:ME.name||ME.email,role:ME.role}; }
+async function loadPeople(){ let data=null; try{ data=(await SB.rpc("fw_people")).data; }catch(e){} PEOPLE={}; (data||[]).forEach(p=>PEOPLE[p.id]=p); if(!PEOPLE[ME.id]) PEOPLE[ME.id]={id:ME.id,name:ME.name||ME.email,role:ME.role}; }
 async function loadToday(){
  const t=today(), [a,b]=FW.dayRange(t);
  const [r1,r2]=await Promise.all([
   SB.from("fw_tasks").select("*").eq("assignee",ME.id).or("and(status.eq.open,due.lte."+t+"),due.eq."+t).order("due").limit(200),
   SB.from("fw_logs").select("*").eq("by",ME.id).gte("at",a).lt("at",b).order("at").limit(500)]);
+ const c0=LS.get("today",null); if((r1.error||r2.error)&&c0&&c0.u===ME.id&&c0.d===t&&(OFFSTART||!navigator.onLine)){ TASKS=c0.t; LOGS=c0.l; return true; }
  if(r1.error||r2.error){ $("#app").innerHTML='<div class="msg bad">Chưa tải được dữ liệu'+((r1.error||r2.error).code==="42P01"?" (chưa tạo bảng trên máy chủ)":"")+'. Kiểm tra mạng rồi tải lại trang.</div>'; return false; }
- TASKS=r1.data||[]; LOGS=r2.data||[];
+ TASKS=r1.data||[]; LOGS=r2.data||[]; LS.set("today",{u:ME.id,d:t,t:TASKS,l:LOGS});
  const d=dayState(); if(!d){ const s=LOGS.find(l=>l.kind==="start"), e=LOGS.slice().reverse().find(l=>l.kind==="end"); if(s) LS.set("day",{ymd:t,start:+new Date(s.at),end:e?+new Date(e.at):null}); }
  return true;
 }
 
 // ---------- Điều hướng ----------
+const NICO={"hom-nay":'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',"ke-hoach":'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',"khach":'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.6c1.9.9 3 2.9 3 5.4"/>',"them":'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 function navBar(){
- const items=[["hom-nay","☀","Hôm nay"],["lich-su","🕘","Lịch sử"]].concat(DMS?[["diem","📌","Điểm"]]:[]).concat(isMgr()?[["giam-sat","🗺","Giám sát"]]:[]);
- $("#bot").innerHTML=items.map(i=>'<a href="#'+i[0]+'" data-r="'+i[0]+'"><span>'+i[1]+'</span>'+i[2]+'</a>').join("");
- $("#topnav").innerHTML=items.map(i=>'<a href="#'+i[0]+'" data-r="'+i[0]+'">'+i[2]+'</a>').join("");
+ const kh=canCus(), items=[["hom-nay","Hôm nay"],["ke-hoach","Kế hoạch"]].concat(kh?[["khach","Khách"]]:[]).concat([["them","Thêm"]]);
+ const wide=items.slice(0,-1).concat([["lich-su","Lịch sử"]]).concat(DMS?[["diem","Điểm"]]:[]).concat(isMgr()?[["giam-sat","Giám sát"]]:[]).concat([["them","Cài đặt"]]);
+ const a=i=>'<a href="#'+i[0]+'" data-r="'+i[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+NICO[i[0]]+'</svg>'+i[1]+'</a>';
+ $("#bot").innerHTML=items.slice(0,2).map(a).join("")+'<button type="button" id="fab" aria-label="Check-in">📍<br>Check-in</button>'+items.slice(2).map(a).join("");
+ $("#fab").onclick=()=>openSheet({kind:"checkin"});
+ $("#topnav").innerHTML=wide.map(i=>'<a href="#'+i[0]+'" data-r="'+i[0]+'">'+i[1]+'</a>').join("");
+ $("#bApp").style.display=ME.role==="ctv"?"none":"";
 }
 function route(){
  if(!ME) return; closeSheet(); HIDELOC=false; if(MAP){ MAP.remove(); MAP=null; }
  const h=(location.hash||(EMBED?"#giam-sat":"#hom-nay")).slice(1), [r,arg]=h.split("/");
- $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r));
+ $$("[data-r]").forEach(a=>a.classList.toggle("on",a.dataset.r===r||(a.dataset.r==="them"&&["lich-su","diem","giam-sat","cai-dat"].includes(r)))); window.scrollTo(0,0);
+ if(r==="khach"&&canCus()) return vCus();
+ if(r==="ke-hoach") return vPlan();
+ if(r==="them") return vMore();
  if(r==="lich-su") return vHistory(arg||today());
  if(r==="diem"&&DMS) return vPlaces();
  if(r==="cai-dat"&&isOwner()) return vSettings();
@@ -346,21 +377,24 @@ function paintToday(){
   +(!d?'<button class="btn pri" id="bStart">▶ Bắt đầu ngày</button>':!d.end?'<button class="btn bad" id="bEnd">■ Kết thúc</button>':'<button class="btn sm" id="bReopen">Làm tiếp</button>')+'</div>'
   +'<div class="geo" id="gpsLine">'+gpsText()+'</div>'
   +'<div class="stats"><div><b>'+ci.length+'</b>Check-in</div><div><b>'+closed.length+'/'+TASKS.length+'</b>Việc xong</div><div><b>'+L.reduce((n,l)=>n+((l.photos||[]).length||l._n||0),0)+'</b>Ảnh</div><div><b>'+(QUEUE.length)+'</b>Chờ gửi</div></div></div>'
-  +'<div class="big"><button class="btn pri" id="bCi"><span>📍</span>Check-in tại điểm</button><button class="btn" id="bNote"><span>✎</span>Ghi việc nhanh</button></div>';
+  +'<div class="big"><button class="btn pri" id="bCi"><span>📍</span>Check-in tại điểm</button><button class="btn" id="bNote"><span>✎</span>Ghi việc, thêm ảnh</button></div>';
+ const T0=today(), KH=canCus()?cusOpen().filter(c=>c.nextOn&&c.nextOn<=T0).sort((a,b)=>a.nextOn.localeCompare(b.nextOn)):[], JB=JOBS.filter(j=>j.due_on===T0&&!planTasks().some(t=>t.job_id===j.id)), nOpen=open.length+KH.length+JB.length;
  const ov=DMS?FW.openVisit(L):null;
  if(ov) h='<div class="card" style="border:2px solid var(--brand);display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>Đang ở: '+esc(ov.place||plName(ov.place_id)||"điểm check-in")+'</b><div class="sub">Từ '+FW.hm(ov.at)+' · '+Math.max(0,Math.round((Date.now()-new Date(ov.at))/60e3))+' phút. Rời quá '+FW.OUT_M+' m sẽ tự check-out.</div></div><button class="btn" id="bOut">Check-out</button></div>'+h;
- h+='<h2>Việc hôm nay <span class="n">'+open.length+'</span><span style="flex:1"></span><button class="btn sm" id="bAddT">＋ Thêm việc</button></h2>';
- h+=open.length?open.map(taskRow).join(""):'<div class="empty">Không có việc đang mở. Bấm "Thêm việc" để tự lên kế hoạch.</div>';
+ h+='<h2>Cần làm hôm nay <span class="n">'+nOpen+'</span><span style="flex:1"></span><button class="btn sm" id="bPlan">＋ Lập kế hoạch</button></h2>';
+ h+=nOpen?KH.map(c=>cusCard(c,true)).join("")+open.map(taskRow).join("")+JB.map(jobRow).join(""):'<div class="empty">Chưa có gì cho hôm nay. Bấm Lập kế hoạch để chọn khách cần gặp và ghi việc.</div>';
  if(closed.length) h+='<h2>Đã xong <span class="n">'+closed.length+'</span></h2>'+closed.map(taskRow).join("");
  h+='<h2>Nhật ký hôm nay <span class="n">'+L.length+'</span><span style="flex:1"></span><a class="btn sm" href="#lich-su/'+today()+'">Check-in bổ sung</a></h2>'+(L.length?'<div class="tl">'+L.slice().reverse().map(logItem).join("")+'</div>':'<div class="empty">Chưa ghi gì.</div>');
- h+=setupCard();
  $("#app").innerHTML=h;
  const on=(s,f)=>{ const e=$(s); if(e) e.onclick=f; };
  on("#bStart",dayStart); on("#bEnd",()=>openSheet({kind:"end"})); on("#bReopen",()=>{ const x=dayState(); x.end=null; LS.set("day",x); startWatch(); paintToday(); });
- on("#bOut",()=>{ const v=FW.openVisit(allToday()); if(v) doOut(v,false); }); on("#bCi",()=>openSheet({kind:"checkin"})); on("#bNote",()=>openSheet({kind:"note"})); on("#bAddT",()=>openTask({assignee:ME.id}));
- $$("[data-ci]").forEach(b=>b.onclick=()=>openSheet({kind:"checkin",task:b.dataset.ci}));
- $$("[data-nav]").forEach(b=>b.onclick=()=>{ const t=TASKS.find(x=>x.id===b.dataset.nav); if(t) window.open("https://www.google.com/maps/dir/?api=1&destination="+t.lat+","+t.lng,"_blank","noopener"); });
- bindSetup(); photosLoad();
+ on("#bOut",()=>{ const v=FW.openVisit(allToday()); if(v) doOut(v,false); }); on("#bCi",()=>openSheet({kind:"checkin"})); on("#bNote",()=>openSheet({kind:"note"})); on("#bPlan",()=>openPlan({day:today()}));
+ cusBind($("#app")); taskBind(); photosLoad();
+}
+function taskBind(){
+ $$("[data-ci]").forEach(b=>b.onclick=()=>{ const t=planTasks().find(x=>x.id===b.dataset.ci); if(t&&!TASKS.includes(t)) TASKS.push(t); openSheet({kind:"checkin",task:b.dataset.ci}); });
+ $$("[data-nav]").forEach(b=>b.onclick=()=>{ const t=planTasks().find(x=>x.id===b.dataset.nav); if(t) goMap(t.lat+","+t.lng); });
+ $$("[data-jgo]").forEach(b=>b.onclick=()=>{ b.disabled=true; jobGo(b.dataset.jgo).finally(()=>b.disabled=false); });
 }
 function taskRow(t){
  const dd=POS&&t.lat!=null?FW.dist(POS.lat,POS.lng,t.lat,t.lng):null, od=t.status==="open"&&t.due<today();
@@ -432,7 +466,7 @@ function setupCard(){
   +(gpsNeed(ME.id)?'':'<div class="note">Bạn không cần ghi hành trình 15 phút. Vị trí chỉ lấy lúc bắt đầu ngày, check-in, kết thúc ngày.</div>')+'<div class="note">Vị trí ghi 15 phút một lần, chỉ khi trang đang mở. Tắt màn hình hoặc chuyển sang ứng dụng khác lâu thì điện thoại sẽ dừng lấy vị trí, quản lý sẽ thấy đoạn bị mất. Check-in và ảnh luôn có giờ, vị trí.</div></div>';
 }
 function bindSetup(){
- const n=$("#bNtf"); if(n) n.onclick=async()=>{ n.disabled=true; await regSW(); try{ await pushOn(false); toast("Đã bật nhận thông báo"); }catch(e){ toast(e.message||"Chưa bật được thông báo"); } paintToday(); };
+ const n=$("#bNtf"); if(n) n.onclick=async()=>{ n.disabled=true; await regSW(); try{ await pushOn(false); toast("Đã bật nhận thông báo"); }catch(e){ toast(e.message||"Chưa bật được thông báo"); } vMore(); };
  const a=$("#cAwake"); if(a) a.onchange=()=>{ LS.set("awake",a.checked); const d=dayState(); keepAwake(a.checked&&d&&!d.end); };
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ const d=dayState(); if(d&&!d.end){ stopWatch(); startWatch(); } sync(); remind(); } });
@@ -449,68 +483,83 @@ function lateBind(track,after){ $$("[data-late]").forEach(b=>b.onclick=e=>{ e.st
 function closeSheet(){ $("#sheet").classList.remove("open"); $("#sheetBg").classList.remove("on"); SH=null; }
 $("#sheetBg").onclick=closeSheet;
 function openSheet(p){
- const open=TASKS.filter(t=>t.status==="open");
- SH={kind:p.kind,task:p.task||"",files:[],result:p.task?"done":"",pos:p.late?p.late:POS&&Date.now()-POS.at<60e3?POS:null,late:p.late||null,after:p.after||null};
- const ttl=p.late?"Check-in bổ sung lúc "+FW.hm(p.late.at):p.kind==="checkin"?"Check-in tại điểm":p.kind==="end"?"Kết thúc ngày":"Ghi việc nhanh";
+ const kh=canCus()&&p.kind!=="end", MAXP=12, late=p.late||null;
+ SH={kind:p.kind,task:p.task||"",cus:p.cus||"",files:[],result:p.task?"done":"",sr:p.cus?"talk":"",nx:"",pos:late?late:POS&&Date.now()-POS.at<60e3?POS:null,late,after:p.after||null,touched:!!(p.task||p.cus)};
+ const me=SH, ttl=late?"Check-in bổ sung lúc "+FW.hm(late.at):p.kind==="checkin"?"Check-in tại điểm":p.kind==="end"?"Kết thúc ngày":p.cus?"Ghi liên hệ":"Ghi việc, thêm ảnh";
+ const OPT=(v,l)=>'<option value="'+esc(v)+'">'+esc(l)+'</option>', chip=(k,v,l)=>'<button type="button" class="chip" data-'+k+'="'+esc(v)+'">'+esc(l)+'</button>';
  let h='<div class="sh-h"><b>'+ttl+'</b><button class="btn sm" id="shX" aria-label="Đóng">✕</button></div>';
- if(p.late) h+='<div class="note">Giờ và vị trí lấy theo điểm máy tự ghi lúc '+FW.hm(p.late.at)+'. Quản lý sẽ thấy đây là check-in bổ sung. Ảnh có thể chọn từ thư viện.</div>';
- if(p.kind!=="end") h+='<div class="f"><label for="sTask">Việc</label><select class="in" id="sTask"><option value="">Không gắn việc nào</option>'+open.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===SH.task?" selected":"")+'>'+esc(t.title)+(t.place?" · "+esc(t.place):"")+'</option>').join("")+'</select></div>';
+ if(late) h+='<div class="note">Giờ và vị trí lấy theo điểm máy tự ghi lúc '+FW.hm(late.at)+'. Quản lý sẽ thấy đây là check-in bổ sung. Ảnh có thể chọn từ thư viện.</div>';
+ if(p.kind!=="end") h+='<div class="f"><label for="sWho">Ở đâu, gặp ai</label><select class="in" id="sWho"></select><input class="in" id="sPlace" placeholder="Tên người, địa điểm" style="margin-top:6px"></div>';
  h+='<div class="geo" id="sGeo">📍 Đang lấy vị trí…</div>';
- if(DMS&&p.kind!=="end") h+='<div class="f"><label for="sPl">Điểm trong danh bạ</label><select class="in" id="sPl"><option value="">Không chọn điểm</option></select><div class="sub">Tự chọn điểm gần nhất trong '+FW.OUT_M+' m. <a href="#diem" id="sPlAdd">Thêm điểm mới</a></div></div>';
- if(DMS&&p.kind==="checkin") h+='<div class="f"><label>Loại ghé</label><div class="chips">'+FW.VISITS.map(v=>'<button type="button" class="chip" data-vis="'+v[0]+'">'+v[1]+'</button>').join("")+'</div></div>';
- if(p.kind!=="end") h+='<div class="f"><label for="sPlace">Địa điểm, gặp ai</label><input class="in" id="sPlace" placeholder="VD: HTX Ea Siên, anh Tâm chủ vườn"></div>';
- h+='<div class="f"><label>Ảnh '+(p.kind==="checkin"?"(bắt buộc, tối đa 4)":"(tối đa 4)")+'</label><div class="row2"><label class="btn" for="sCam" style="flex:1">📷 Chụp ảnh</label><label class="btn" for="sLib" style="flex:1">🖼 Chọn ảnh</label></div>'
-  +'<input id="sCam" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0"><input id="sLib" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"><div class="thumbs" id="sThumbs"></div><div class="sub" id="sPhMsg"></div></div>';
- h+='<div class="f" id="sResW"'+(SH.task?'':' style="display:none"')+'><label>Kết quả việc</label><div class="chips">'+FW.RESULTS.map(r=>'<button type="button" class="chip'+(SH.result===r[0]?" on":"")+'" data-res="'+r[0]+'">'+r[1]+'</button>').join("")+'</div></div>';
- h+='<div class="f"><label for="sNote">'+(p.kind==="end"?"Tóm tắt kết quả trong ngày":"Đã làm gì, kết quả, hẹn tiếp")+'</label><textarea class="in" id="sNote" placeholder="'+(p.kind==="end"?"Đã gặp mấy khách, chốt được gì, ngày mai làm gì":"Ghi ngắn: gặp ai, nói gì, cần gì tiếp")+'"></textarea></div>';
- if(DMS&&p.kind!=="end") h+='<div class="f"><label for="sNx">Hẹn lần sau (nếu có)</label><div class="row2"><input class="in" id="sNx" maxlength="300" placeholder="VD: Gửi hồ sơ MSVT" style="flex:1;min-width:0"><input class="in" type="date" id="sNxD" min="'+today()+'" style="flex:none;width:150px"></div><div class="sub">Có ngày hẹn thì tự thêm việc nhắc vào ngày đó.</div></div>';
- h+='<div id="sMsg"></div><button class="btn pri full" id="sSave">'+(p.kind==="end"?"Kết thúc ngày":"Lưu")+'</button>';
+ h+='<div class="f"><label>Ảnh '+(p.kind==="checkin"&&!late?"(cần ít nhất 1, tối đa "+MAXP+")":"(tối đa "+MAXP+")")+'</label><div class="row2">'+(late?'':'<button type="button" class="btn" id="sShot" style="flex:1">📷 Chụp liên tiếp</button>')+'<label class="btn" for="sLib" style="flex:1">🖼 Chọn ảnh</label></div>'
+  +'<input id="sCam" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0" tabindex="-1" aria-hidden="true"><input id="sLib" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"><div class="thumbs" id="sThumbs"></div><div class="sub" id="sPhMsg"></div></div>';
+ if(p.kind!=="end") h+='<div class="f" id="sRes"></div>';
+ h+='<div class="f"><label for="sNote">'+(p.kind==="end"?"Tóm tắt kết quả trong ngày":"Ghi chú")+'</label><textarea class="in" id="sNote" placeholder="'+(p.kind==="end"?"Đã gặp mấy khách, chốt được gì, ngày mai làm gì":"Nói gì, chốt gì, vướng gì")+'"></textarea></div>';
+ if(p.kind!=="end"&&(DMS||kh)) h+='<div class="f" id="sNxW"><label id="sNxL">Hẹn lần sau</label><div class="chips">'+[[1,"Mai"],[3,"3 ngày"],[7,"1 tuần"],[14,"2 tuần"]].map(x=>chip("nx",FW.addDays(today(),x[0]),x[1])).join("")+'<input class="in" type="date" id="sNxD" min="'+today()+'" aria-label="Chọn ngày hẹn" style="width:150px"></div><input class="in" id="sNx" maxlength="200" placeholder="Lần sau làm gì" style="margin-top:6px;display:none"></div>';
+ if(DMS&&p.kind==="checkin") h+='<details class="f"><summary>Loại ghé</summary><div class="chips" style="margin-top:6px">'+FW.VISITS.map(v=>chip("vis",v[0],v[1])).join("")+'</div></details>';
+ h+='<div id="sMsg"></div><button class="btn pri full sv" id="sSave">'+(p.kind==="end"?"Kết thúc ngày":"Lưu")+'</button>';
  $("#sheet").innerHTML=h; embedPlace(); $("#sheet").classList.add("open"); $("#sheetBg").classList.add("on"); $("#sheet").scrollTop=0;
- const me=SH;
  $("#shX").onclick=closeSheet;
- let paintGeo=()=>{ if(SH!==me) return; const g=$("#sGeo"), t=TASKS.find(x=>x.id===me.task);
-  if(!me.pos){ g.innerHTML=me.posTried?'⚠ Không lấy được vị trí. <button type="button" class="btn sm" id="sReGeo">Thử lại</button>':'📍 Đang lấy vị trí…'; const r=$("#sReGeo"); if(r) r.onclick=()=>{ me.posTried=false; paintGeo(); getPos().then(v=>{ me.pos=v; me.posTried=true; me.addrAsked=false; paintGeo(); }); }; return; }
-  const dd=t&&t.lat!=null?FW.dist(me.pos.lat,me.pos.lng,t.lat,t.lng):null, far=dd!=null&&dd>(t.radius_m||300);
+ const T=()=>planTasks().find(x=>x.id===me.task), C=()=>me.cus&&CUS[me.cus]?Object.assign({},CUS[me.cus],{id:me.cus}):null, err=m=>{ $("#sMsg").innerHTML='<div class="msg bad">'+esc(m)+'</div>'; $("#sMsg").scrollIntoView({block:"nearest"}); };
+ // một ô chọn cho cả khách, việc, điểm: gần nhất và đến hẹn hôm nay ở trên
+ const who=()=>{ const s=$("#sWho"); if(!s) return; const far=c=>me.pos&&c.geo?FW.dist(me.pos.lat,me.pos.lng,c.geo.lat,c.geo.lng):null, sc=c=>{ const d=far(c); return d!=null&&d<=FW.OUT_M?0:c.nextOn&&c.nextOn<=today()?1:2; };
+  const K=kh?cusOpen().concat(me.cus&&!cusOpen().some(c=>c.id===me.cus)&&C()?[C()]:[]).sort((a,b)=>sc(a)-sc(b)||cusName(a).localeCompare(cusName(b),"vi")):[], O=planTasks(), P=DMS?FW.nearPlaces(PLACES,me.pos,3000).slice(0,20):[];
+  if(!me.touched&&me.kind==="checkin"){ const k=K.find(c=>sc(c)===0), pl=P[0]&&P[0].d<=FW.OUT_M?P[0].p:null, t=pl&&O.find(x=>x.place_id===pl.id); if(k) set("k:"+k.id,true); else if(t) set("t:"+t.id,true); else if(pl) set("p:"+pl.id,true); }
+  s.innerHTML=OPT("","Chọn khách, việc hoặc điểm")+(K.length?'<optgroup label="Khách">'+K.map(c=>{ const d=far(c); return OPT("k:"+c.id,cusName(c)+(d!=null?" · "+FW.fmtDist(d):"")); }).join("")+'</optgroup>':'')+(O.length?'<optgroup label="Việc của tôi">'+O.map(t=>OPT("t:"+t.id,t.title+(t.due>today()?" · "+dmy(t.due):""))).join("")+'</optgroup>':'')
+   +(P.length?'<optgroup label="Điểm gần đây">'+P.map(x=>OPT("p:"+x.p.id,x.p.name+" · "+FW.fmtDist(x.d))).join("")+'</optgroup>':'')+(kh&&ME.person_id?OPT("new","＋ Khách mới"):'')+(DMS?OPT("newp","＋ Lưu chỗ này vào danh bạ điểm"):'');
+  s.value=me.cus?"k:"+me.cus:me.task?"t:"+me.task:me.place_id?"p:"+me.place_id:""; };
+ const set=(v,auto)=>{ const [k,id]=[v.slice(0,1),v.slice(2)]; me.cus=me.task=""; me.place_id=null; me.addrT=0; let nm="";
+  if(v[1]===":"&&k==="k"){ me.cus=id; me.sr=me.sr||"talk"; nm=cusName(CUS[id]); } else if(v[1]===":"&&k==="t"){ me.task=id; me.result=me.result||"done"; const t=T(); nm=t&&(t.place||""); me.place_id=t&&t.place_id||null; } else if(v[1]===":"&&k==="p"){ me.place_id=id; nm=plName(id); }
+  const i=$("#sPlace"); if(i&&(!i.value||i.dataset.auto)){ i.value=nm||""; i.dataset.auto="1"; } if(!auto) me.touched=true; };
+ if(me.cus||me.task) set(me.cus?"k:"+me.cus:"t:"+me.task);
+ const res=()=>{ const b=$("#sRes"); if(!b) return; const c=C(), t=T(); b.style.display=c||t?"":"none";
+  b.innerHTML=c?'<label>Kết quả với khách</label><div class="chips">'+DH.SRES.map(r=>chip("sr",r[0],r[1])).join("")+'</div>'+(me.sr==="paid"?'<div class="row2" style="margin-top:6px"><input class="in" id="sAmt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Số tiền đã thu (triệu đồng)" value="'+esc(me.amt||"")+'"><label class="row2" style="flex:none"><input type="checkbox" id="sPart"'+(me.part?" checked":"")+' style="width:20px;height:20px"> Còn thu tiếp</label></div>':'')
+   :t?'<label>Kết quả việc</label><div class="chips">'+FW.RESULTS.map(r=>chip("res",r[0],r[1])).join("")+'</div>':'';
+  $$("[data-sr]").forEach(x=>{ x.classList.toggle("on",x.dataset.sr===me.sr); x.onclick=()=>{ me.sr=x.dataset.sr; res(); }; }); $$("[data-res]").forEach(x=>{ x.classList.toggle("on",x.dataset.res===me.result); x.onclick=()=>{ me.result=me.result===x.dataset.res?"":x.dataset.res; res(); }; });
+  if($("#sAmt")) $("#sAmt").oninput=e=>me.amt=e.target.value; if($("#sPart")) $("#sPart").onchange=e=>{ me.part=e.target.checked; res(); };
+  if($("#sNxW")){ const end=c&&(me.sr==="lost"||me.sr==="paid"&&!me.part); $("#sNxW").style.display=end?"none":""; $("#sNxL").textContent=c?"Hẹn lần sau (bắt buộc)":"Hẹn lần sau (nếu có)"; } };
+ const nx=()=>{ $$("[data-nx]").forEach(b=>b.classList.toggle("on",b.dataset.nx===me.nx)); const d=$("#sNxD"); if(d){ d.value=$$("[data-nx]").some(b=>b.dataset.nx===me.nx)?"":me.nx; $("#sNx").style.display=me.nx?"":"none"; } };
+ $$("[data-nx]").forEach(b=>b.onclick=()=>{ me.nx=me.nx===b.dataset.nx?"":b.dataset.nx; nx(); }); if($("#sNxD")) $("#sNxD").onchange=e=>{ me.nx=e.target.value>=today()?e.target.value:""; nx(); };
+ const paintGeo=()=>{ if(SH!==me) return; const g=$("#sGeo"), t=T(), c=C(), to=t&&t.lat!=null?{lat:t.lat,lng:t.lng,r:t.radius_m||300}:c&&c.geo?{lat:c.geo.lat,lng:c.geo.lng,r:FW.OUT_M}:null;
+  if(!me.pos){ g.innerHTML=me.posTried?'⚠ Không lấy được vị trí. <button type="button" class="btn sm" id="sReGeo">Thử lại</button>':'📍 Đang lấy vị trí…'; const r=$("#sReGeo"); if(r) r.onclick=()=>{ me.posTried=false; paintGeo(); getPos().then(v=>{ me.pos=v; me.posTried=true; me.addrAsked=false; paintGeo(); who(); }); }; return; }
+  const dd=to?FW.dist(me.pos.lat,me.pos.lng,to.lat,to.lng):null, out=dd!=null&&dd>to.r;
   if(!me.addrAsked){ me.addrAsked=true; addr(me.pos.lat,me.pos.lng).then(a=>{ me.addr=a; paintGeo(); }); }
-  g.innerHTML=(far?'⚠ ':'📍 ')+(me.addr?esc(me.addr)+'<br><span class="sub">':'')+me.pos.lat.toFixed(5)+', '+me.pos.lng.toFixed(5)+' · sai số '+me.pos.acc+' m'+(me.addr?'</span>':'')+(dd!=null?'<br><b style="color:var(--'+(far?"bad":"good")+')">Cách địa điểm của việc '+FW.fmtDist(dd)+(far?' (ngoài vùng '+(t.radius_m||300)+' m)':'')+'</b>':''); };
- const plFill=()=>{ const sp=$("#sPl"); if(!sp||me.plTouched) return; const L=FW.nearPlaces(PLACES,me.pos,3000).slice(0,20);
-  sp.innerHTML='<option value="">Không chọn điểm</option>'+L.map(x=>'<option value="'+esc(x.p.id)+'">'+esc(x.p.name)+' · '+FW.fmtDist(x.d)+'</option>').join("");
-  const t=TASKS.find(x=>x.id===me.task), pick=t&&t.place_id&&L.some(x=>x.p.id===t.place_id)?t.place_id:L[0]&&L[0].d<=FW.OUT_M?L[0].p.id:"";
-  sp.value=pick; me.place_id=pick||null; if(pick&&$("#sPlace")&&(!$("#sPlace").value||$("#sPlace").dataset.auto)){ $("#sPlace").value=plName(pick); $("#sPlace").dataset.auto="1"; } };
- const _pg=paintGeo; paintGeo=()=>{ _pg(); plFill(); };
- if($("#sPl")) $("#sPl").onchange=e=>{ me.plTouched=true; me.place_id=e.target.value||null; const n=plName(me.place_id); if(n&&(!$("#sPlace").value||$("#sPlace").dataset.auto)){ $("#sPlace").value=n; $("#sPlace").dataset.auto="1"; } };
+  g.innerHTML=(out?'⚠ ':'📍 ')+esc(me.addr||me.pos.lat.toFixed(5)+', '+me.pos.lng.toFixed(5))+' <span class="sub">· sai số '+me.pos.acc+' m</span>'+(dd!=null?'<br><b style="color:var(--'+(out?"bad":"good")+')">Cách điểm đã lưu '+FW.fmtDist(dd)+'</b>':''); };
+ if($("#sWho")) $("#sWho").onchange=e=>{ const v=e.target.value; if(v==="new"||v==="newp"){ if(me.files.length||$("#sNote").value.trim()){ toast("Lưu lần này trước rồi thêm sau"); who(); return; } closeSheet(); v==="new"?openNewCus():openPlace(null,{pos:me.pos}); return; } set(v); me.touched=true; res(); paintGeo(); };
  if($("#sPlace")) $("#sPlace").oninput=e=>{ delete e.target.dataset.auto; };
- if($("#sPlAdd")) $("#sPlAdd").onclick=e=>{ e.preventDefault(); closeSheet(); openPlace(null,{pos:me.pos}); };
  $$("[data-vis]").forEach(b=>b.onclick=()=>{ me.visit=me.visit===b.dataset.vis?null:b.dataset.vis; $$("[data-vis]").forEach(x=>x.classList.toggle("on",x.dataset.vis===me.visit)); });
  if(p.kind==="end"&&!$("#sNote").value) $("#sNote").value=FW.dayReport(allToday(),TASKS,null);
- paintGeo(); if(!me.late) getPos().then(v=>{ if(v){ me.pos=v; me.addrAsked=false; } me.posTried=true; paintGeo(); });
- const sel=$("#sTask"); if(sel) sel.onchange=()=>{ me.task=sel.value; $("#sResW").style.display=me.task?"":"none"; if(me.task&&!me.result){ me.result="done"; $$("[data-res]").forEach(b=>b.classList.toggle("on",b.dataset.res==="done")); } const t=TASKS.find(x=>x.id===me.task); if(t&&t.place&&!$("#sPlace").value) $("#sPlace").value=t.place; paintGeo(); };
- if(SH.task){ const t=TASKS.find(x=>x.id===SH.task); if(t&&t.place) $("#sPlace").value=t.place; }
- $$("[data-res]").forEach(b=>b.onclick=()=>{ me.result=me.result===b.dataset.res?"":b.dataset.res; $$("[data-res]").forEach(x=>x.classList.toggle("on",x.dataset.res===me.result)); });
- const addFiles=(list,cam)=>{ for(const f of list){ if(me.files.length>=4) break; if(!/^image\//.test(f.type||"image/")) continue; me.files.push({file:f,time:cam?Date.now():(f.lastModified||Date.now()),url:URL.createObjectURL(f)}); } paintThumbs(); };
- const paintThumbs=()=>{ $("#sThumbs").innerHTML=me.files.map((f,i)=>'<span><img src="'+f.url+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Bỏ ảnh">✕</button></span>').join("");
-  $$("[data-rm]").forEach(b=>b.onclick=()=>{ me.files.splice(+b.dataset.rm,1); paintThumbs(); });
-  const old=me.files.some(f=>Date.now()-f.time>FW.OLD_PHOTO_MS); $("#sPhMsg").innerHTML=old?'<span style="color:var(--warn)">Có ảnh chụp từ trước, quản lý sẽ thấy ghi chú "ảnh cũ".</span>':''; };
+ who(); res(); paintGeo(); if(!late) getPos().then(v=>{ if(v){ me.pos=v; me.addrAsked=false; } me.posTried=true; paintGeo(); if(SH===me){ who(); res(); } });
+ const paintThumbs=()=>{ if(SH!==me) return; $("#sThumbs").innerHTML=me.files.map((f,i)=>'<span><img src="'+f.url+'" alt=""><button type="button" data-rm="'+i+'" aria-label="Bỏ ảnh">✕</button></span>').join("");
+  $$("[data-rm]").forEach(b=>b.onclick=()=>{ URL.revokeObjectURL(me.files[+b.dataset.rm].url); me.files.splice(+b.dataset.rm,1); paintThumbs(); });
+  const old=!late&&me.files.some(f=>Date.now()-f.time>FW.OLD_PHOTO_MS); $("#sPhMsg").innerHTML=(me.files.length?me.files.length+" ảnh. ":"")+(old?'<span style="color:var(--warn)">Có ảnh chụp từ trước, quản lý sẽ thấy ghi chú "ảnh cũ".</span>':''); };
+ const addFiles=(list,cam)=>{ let over=0; for(const f of list){ if(me.files.length>=MAXP){ over++; continue; } if(!/^image\//.test(f.type||"image/")) continue; me.files.push({file:f,time:cam?Date.now():(f.lastModified||Date.now()),url:URL.createObjectURL(f)}); } if(over) toast("Tối đa "+MAXP+" ảnh, bỏ bớt "+over+" ảnh"); paintThumbs(); };
+ if($("#sShot")) $("#sShot").onclick=async()=>{ const left=MAXP-me.files.length; if(left<1){ toast("Đã đủ "+MAXP+" ảnh"); return; } if(me.noCam){ $("#sCam").click(); return; }
+  try{ await camera(left,b=>addFiles([b],true)); }catch(e){ me.noCam=true; $("#sShot").textContent="📷 Chụp ảnh"; toast("Chưa mở được máy ảnh trong trang, bấm Chụp ảnh lần nữa"); } };
  $("#sCam").onchange=e=>{ addFiles(e.target.files,true); e.target.value=""; };
  $("#sLib").onchange=e=>{ addFiles(e.target.files,false); e.target.value=""; };
  $("#sSave").onclick=async()=>{
-  const note=$("#sNote").value.trim(), place=$("#sPlace")?$("#sPlace").value.trim():"";
-  if(me.kind==="checkin"&&!me.files.length&&!me.late){ $("#sMsg").innerHTML='<div class="msg bad">Check-in cần ít nhất một ảnh tại điểm.</div>'; return; }
-  if(me.kind==="note"&&!note&&!me.files.length){ $("#sMsg").innerHTML='<div class="msg bad">Ghi vài chữ hoặc thêm ảnh.</div>'; return; }
-  if(me.kind==="end"&&!note){ $("#sMsg").innerHTML='<div class="msg bad">Ghi tóm tắt kết quả trong ngày.</div>'; return; }
+  const note=$("#sNote").value.trim(), place=$("#sPlace")?$("#sPlace").value.trim():"", c=C(), act=$("#sNx")?$("#sNx").value.trim():"", end=c&&(me.sr==="lost"||me.sr==="paid"&&!me.part);
+  if(me.kind==="checkin"&&!me.files.length&&!late) return err("Check-in cần ít nhất một ảnh tại điểm.");
+  if(me.kind==="note"&&!note&&!me.files.length&&!c) return err("Ghi vài chữ hoặc thêm ảnh.");
+  if(me.kind==="end"&&!note) return err("Ghi tóm tắt kết quả trong ngày.");
+  if(me.nx&&!c&&!act) return err("Ghi lần sau làm gì.");
+  const opp=c?{r:me.sr,nextOn:end?null:me.nx,nextAct:act||(end?"":"Liên hệ lại"),amt:me.amt,part:!!me.part}:null;
+  if(opp) try{ DH.oppApply(c,opp.r,{today:today(),at:"",note,nextOn:opp.nextOn,nextAct:opp.nextAct,amt:opp.amt,part:opp.part}); }catch(e){ return err(/ngày liên hệ/.test(e.message)?"Chọn ngày hẹn lần sau.":e.message+"."); }
   const b=$("#sSave"); b.disabled=true;
-  if(!me.pos&&!me.posTried&&!me.late){ b.textContent="Đang lấy vị trí…"; me.pos=await getPos(8000); }
+  if(!me.pos&&!me.posTried&&!late){ b.textContent="Đang lấy vị trí…"; me.pos=await getPos(8000); }
   b.textContent="Đang lưu…";
-  const nx=$("#sNx")?$("#sNx").value.trim():"", nxd=$("#sNxD")?$("#sNxD").value:"";
-  if(nxd&&!nx){ b.disabled=false; b.textContent="Lưu"; $("#sMsg").innerHTML='<div class="msg bad">Ghi việc hẹn lần sau.</div>'; return; }
-  try{ await record({kind:me.kind,task_id:me.task||null,place,note,result:me.task?me.result||null:null,files:me.files,pos:me.pos,at:me.late?me.late.at:null,late:!!me.late,
-   place_id:me.place_id||null,visit:me.visit||null,next_step:nx||null,next_on:nxd||null}); }
-  catch(e){ b.disabled=false; b.textContent="Lưu"; $("#sMsg").innerHTML='<div class="msg bad">Máy không lưu được. Thử lại.</div>'; return; }
-  if(me.task&&(me.result==="done"||me.result==="fail")){ const t=TASKS.find(x=>x.id===me.task); if(t) t.status=me.result==="done"?"done":"skip"; }
+  try{
+   // quên bấm Bắt đầu ngày: check-in đầu tiên tự bắt đầu ngày
+   if(me.kind==="checkin"&&!late&&!dayState()){ LS.set("day",{ymd:today(),start:Date.now(),end:null}); await record({kind:"start",pos:me.pos,at:Date.now()-1000}); startWatch(); }
+   await record({kind:me.kind,task_id:me.task||null,place:place||(c?cusName(c):null),note,result:me.task?me.result||null:null,files:me.files,pos:me.pos,at:late?late.at:null,late:!!late,
+    place_id:me.place_id||null,visit:me.visit||null,next_step:me.nx&&!end?act||(c?"Liên hệ lại":null):null,next_on:me.nx&&!end?me.nx:null,cus:c?me.cus:null,opp,prog:n=>{ b.textContent="Đang lưu ảnh "+n+"/"+me.files.length; }}); }
+  catch(e){ b.disabled=false; b.textContent="Lưu"; return err("Máy không lưu được. Thử lại."); }
+  if(me.task&&(me.result==="done"||me.result==="fail")){ const t=T(); if(t) t.status=me.result==="done"?"done":"skip"; }
   if(me.kind==="end"){ const d=dayState()||{ymd:today(),start:Date.now()}; d.end=Date.now(); LS.set("day",d); stopWatch(); }
-  me.files.forEach(f=>URL.revokeObjectURL(f.url)); closeSheet();
-  if(DMS&&nx&&nxd) followUp({title:nx,due:nxd,place,place_id:me.place_id,pos:me.pos,task:TASKS.find(x=>x.id===me.task)});
-  toast(navigator.onLine?"Đã lưu":"Đã lưu trên máy, có mạng sẽ tự gửi"); if(me.after) me.after(); else paintToday();
+  me.files.forEach(f=>URL.revokeObjectURL(f.url)); if(SH===me) closeSheet();
+  if(DMS&&!c&&act&&me.nx) followUp({title:act,due:me.nx,place,place_id:me.place_id,pos:me.pos,task:TASKS.find(x=>x.id===me.task)});
+  toast(navigator.onLine?"Đã lưu":"Đã lưu trên máy, có mạng sẽ tự gửi"); if(me.after) me.after(); else repaint();
  };
 }
 
@@ -520,7 +569,7 @@ async function followUp(o){
  const row={title:o.title.slice(0,200),place:o.place||(pl&&pl.name)||null,lat:pl?pl.lat:o.pos?o.pos.lat:null,lng:pl?pl.lng:o.pos?o.pos.lng:null,radius_m:300,due:o.due,assignee:ME.id,need_photo:true,place_id:o.place_id||null,job_id:o.task&&o.task.job_id||null};
  const {data,error}=await SB.from("fw_tasks").insert(row).select().single();
  if(error){ toast("Chưa thêm được việc nhắc ngày "+dmy(o.due)+". Thêm tay ở Thêm việc."); return; }
- if(data.due<=today()) TASKS.push(data); toast("Đã thêm việc nhắc ngày "+dmy(o.due));
+ if(data.due<=today()) TASKS.push(data); else PLAN.push(data); toast("Đã thêm việc nhắc ngày "+dmy(o.due));
 }
 
 // ---------- Thêm việc (tự lên kế hoạch hoặc quản lý giao) ----------
@@ -738,16 +787,19 @@ async function vMonitor(ymd){
  $("#mAssign").onclick=()=>openTask({due:ymd,after:()=>vMonitor(ymd)});
  if($("#mRoute")) $("#mRoute").onclick=()=>openRoute({due:ymd,after:()=>vMonitor(ymd)});
  const [r,reps]=await Promise.all([dayData(null,ymd),loadReps()]); if(!r) return;
- const ids=new Set(Object.keys(PEOPLE)); r.tasks.forEach(t=>ids.add(t.assignee)); r.logs.forEach(l=>ids.add(l.by));
- const rows=[...ids].map(id=>{ const tr=r.track?r.track.filter(p=>p.by===id):null, x=FW.review(r.tasks.filter(t=>t.assignee===id),r.logs.filter(l=>l.by===id),tr&&(tr.length||gpsNeed(id))?tr:null); return {id,name:PEOPLE[id]?PEOPLE[id].name:"Người khác",x}; })
-  .filter(o=>o.x.tasks||o.x.checkins||o.x.start||o.x.notes||(PEOPLE[o.id]&&(reps.length?reps.includes(o.id):["staff","ctv"].includes(PEOPLE[o.id].role))))
+ const ids=new Set([...Object.keys(PEOPLE),...reps]); r.tasks.forEach(t=>ids.add(t.assignee)); r.logs.forEach(l=>ids.add(l.by));
+ const did=o=>!!(o.x.tasks||o.x.checkins||o.x.start||o.x.notes), must=o=>reps.length?reps.includes(o.id):!!PEOPLE[o.id]&&["staff","ctv"].includes(PEOPLE[o.id].role);
+ const allR=[...ids].map(id=>{ const tr=r.track?r.track.filter(p=>p.by===id):null, x=FW.review(r.tasks.filter(t=>t.assignee===id),r.logs.filter(l=>l.by===id),tr&&(tr.length||gpsNeed(id))?tr:null); return {id,name:PEOPLE[id]?PEOPLE[id].name:"Người khác",x}; })
   .sort((a,b)=>b.x.issues.length-a.x.issues.length||a.name.localeCompare(b.name,"vi"));
+ // bảng chỉ gồm người owner chọn phải báo cáo; người khác có ghi trong ngày để ở một dòng riêng
+ const rows=allR.filter(must), extra=allR.filter(o=>!must(o)&&did(o));
  const act=rows.filter(o=>o.x.start||o.x.checkins).length, iss=rows.reduce((n,o)=>n+o.x.issues.length,0);
- let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+r.tasks.length+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';
- if(isOwner()) h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+rows.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người. Ghim to có chữ viết tắt tên là vị trí mới nhất. Ghim nhỏ là check-in ✓, ghi việc ✎, bắt đầu ▶, kết thúc ■ (viền đỏ là có cảnh báo). Chấm tròn là vị trí 15 phút một lần, nét đứt là đường đi tương đối. Bấm vào ghim, chấm để xem giờ, việc, địa chỉ, ảnh. Nút ⤢ để xem hết.</div>';
+ let h='<div class="card"><div class="stats" style="margin-top:0"><div><b>'+act+'/'+rows.length+'</b>Có đi làm</div><div><b>'+rows.reduce((n,o)=>n+o.x.checkins,0)+'</b>Check-in</div><div><b>'+rows.reduce((n,o)=>n+o.x.done,0)+'/'+rows.reduce((n,o)=>n+o.x.tasks,0)+'</b>Việc xong</div><div><b>'+iss+'</b>Cảnh báo</div></div></div>';
+ if(isOwner()) h+='<h2>Bản đồ cả đội</h2><div id="map"></div><div class="chips" id="mLeg">'+allR.filter(o=>o.x.points||o.x.checkins||o.x.start).map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'"><span class="dot" style="background:'+pcolor(o.id)+'"></span>'+esc(o.name)+'</button>').join("")+'</div><div class="sub" style="margin-top:4px">Mỗi màu một người. Ghim to có chữ viết tắt tên là vị trí mới nhất. Ghim nhỏ là check-in ✓, ghi việc ✎, bắt đầu ▶, kết thúc ■ (viền đỏ là có cảnh báo). Chấm tròn là vị trí 15 phút một lần, nét đứt là đường đi tương đối. Bấm vào ghim, chấm để xem giờ, việc, địa chỉ, ảnh. Nút ⤢ để xem hết.</div>';
  h+='<h2>Từng người <span class="n">'+rows.length+'</span></h2><div class="card" style="padding:0 6px;overflow-x:auto"><table class="tbl"><tr><th>Người</th><th>Giờ</th><th>Check-in</th><th>Việc</th>'+(DMS?'<th>Tuyến</th>':'')+'<th>Cảnh báo</th></tr>'
   +rows.map(o=>'<tr data-p="'+esc(o.id)+'"><td><b>'+esc(o.name)+'</b>'+(o.x.km!=null?'<div class="sub">'+String(o.x.km).replace(".",",")+' km</div>':'')+'</td><td>'+(o.x.start?FW.hm(o.x.start):'<span class="pill bad">Chưa</span>')+(o.x.end?'<br>'+FW.hm(o.x.end):'')+'</td><td>'+o.x.checkins+'</td><td>'+o.x.done+'/'+o.x.tasks+'</td>'+(DMS?'<td>'+(o.x.route?o.x.routeOk+'/'+o.x.route:'–')+'</td>':'')+'<td>'+(o.x.issues.length?'<span class="pill bad">'+o.x.issues.length+'</span>':'<span class="pill ok">0</span>')+'</td></tr>').join("")+'</table></div>';
- h+='<div class="note">Bấm vào một người để xem bản đồ hành trình, ảnh check-in và đối chiếu từng việc.</div>';
+ if(extra.length) h+='<div class="sub" style="margin:8px 2px 4px">Ngoài danh sách phải báo cáo, có ghi trong ngày:</div><div class="chips">'+extra.map(o=>'<button type="button" class="chip" data-p="'+esc(o.id)+'">'+esc(o.name)+'</button>').join("")+'</div>';
+ h+='<div class="note">'+(isOwner()?'Danh sách theo mục <b>Ai phải báo cáo</b> ở trang Tài khoản. ':'')+'Bấm vào một người để xem bản đồ hành trình, ảnh check-in và đối chiếu từng việc.</div>';
  $("#mBody").innerHTML=h;
  $$("[data-p]").forEach(t=>t.onclick=()=>location.hash="#giam-sat/"+t.dataset.p+"@"+ymd);
  if(isOwner()) drawTeam(r);
@@ -841,6 +893,7 @@ async function drawMap(r){
  $$("[data-mk]").forEach(e=>{ e.classList.add("go"); e.onclick=ev=>{ if(ev.target.closest("a")) return; const m=MK[e.dataset.mk]; if(!m) return; $("#map").scrollIntoView({behavior:"smooth",block:"center"}); MAP.setView(m.getLatLng(),Math.max(MAP.getZoom(),15)); m.openPopup(); }; });
 }
 
+document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("[data-app]")) try{ localStorage.setItem("bvi_mode","app"); }catch(x){} });
 $("#bLogout").onclick=()=>logout();
 $("#syncBtn").onclick=()=>{ if(!navigator.onLine) toast("Đang mất mạng, có mạng sẽ tự gửi"); else sync(); };
 (function boot(){

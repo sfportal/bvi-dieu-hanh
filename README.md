@@ -176,7 +176,7 @@ Tạo bảng, sửa ràng buộc, policy là thay đổi trên hệ thống th�
 
 ### Trang thực địa (`thuc-dia.html`)
 
-Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng trên điện thoại; độc lập, chưa đồng bộ với `docs`, `sales_leads`. SQL: `supabase/thuc-dia.sql` (có lệnh gỡ bỏ ở cuối). Logic: `thuc-dia-core.js`, kiểm thử `tools/thuc-dia-core.test.js`.
+Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng trên điện thoại. SQL: `supabase/thuc-dia.sql` (có lệnh gỡ bỏ ở cuối). Logic: `thuc-dia-core.js`, kiểm thử `tools/thuc-dia-core.test.js`.
 
 - Bảng `fw_tasks` (việc giao kèm địa điểm, bán kính check-in), `fw_logs` (bắt đầu ngày, check-in, ghi việc, kết thúc ngày; chỉ thêm, không sửa xóa), `fw_track` (điểm GPS hành trình). Bucket riêng tư `thuc-dia`, đường dẫn `<uid>/<ngày>/…`.
 - Quyền: owner, manager, staff, ctv dùng được; mỗi người chỉ đọc của mình; owner, manager đọc tất cả, giao việc. Nhân viên không sửa được việc quản lý giao (trạng thái đổi qua trigger khi check-in).
@@ -185,6 +185,9 @@ Trang viết tay (không qua build) cho sales, nhân viên thực địa dùng t
 - Nhắc việc qua Web Push từ máy chủ (SQL `supabase/nhac-push.sql`, Edge Function `fw-push`, `verify_jwt = false`): owner đặt lịch ở Giám sát › Nhắc việc, GPS (`sales_settings` key `fw_notify` {rules:[{id,on,name,kind,times,days,users,text}]}; kind: `tasks` việc hôm nay, `report` nhắc báo cáo nếu chưa báo cáo, `start` nhắc bắt đầu ngày, `custom` tự viết). pg_cron `fw-push` gọi hàm 15 phút một lần (khóa `app_secrets` `fw_push_cron`), khóa VAPID ở `app_secrets` `vapid`. Máy nhân sự bật ở Thực địa › Hôm nay hoặc nút Bật nhắc việc ở Công việc đơn vị (`push_subs`, hàm `push_sub_save`); service worker `thuc-dia-sw.js` báo đã nhận, đã mở về hàm, ghi `notify_log` (owner xem ai nhận, ai mở 7 ngày). iPhone phải thêm trang ra màn hình chính.
 - Công việc đơn vị có Báo cáo nhanh (nhắc đỏ sau 15h30): tick việc xong, hôm nay làm gì, cần hỗ trợ gì, mai làm gì, mai ở đâu; lưu vào `docs` col `daily` (id `<ngày>_<mã nhân sự>`) cùng chỗ với Báo cáo cuối ngày nên trang Báo cáo vẫn thấy.
 - DMS (SQL `supabase/thuc-dia-dms.sql`, chạy sau các file trên; trang tự bật khi có bảng `fw_places`): danh bạ điểm `fw_places` (tab Điểm), check-in tự chọn điểm gần nhất trong 300 m, loại ghé, hẹn lần sau (tự tạo việc nhắc), check-out tay hoặc tự khi rời điểm quá 300 m (`fw_logs.kind = 'out'`), báo cáo cuối ngày tự soạn, xếp tuyến (`fw_tasks.seq`), KPI đúng tuyến, phút ở điểm. Check-in bổ sung từ điểm vị trí trong nhật ký (hôm nay, hôm qua), cờ `late`.
+- Khách và kế hoạch: `thuc-dia-kh.js` (nạp sau `dh-core.js`). Khách là `docs` col `claims`, chung với Điều hành › Sales. Check-in, ghi liên hệ có chọn khách thì sau khi `fw_logs` gửi xong mới ghi bước, lịch hẹn vào khách bằng `DH.oppApply` và `doc_merge`; mỗi lần ghi có mã `hist[].ci` (= `fw_logs.client_id`) nên gửi lại không bị trùng. Vị trí khách ở `claims.geo`, không đưa vào `fw_places` vì ctv đọc được bảng đó.
+- Hai chế độ trên điện thoại: thanh dưới của app có Đi thực địa, trang này có Về Điều hành; `localStorage` `bvi_mode` nhớ chế độ dùng lần cuối.
+- Sửa file của trang này thì tăng `CACHE` trong `thuc-dia-sw.js`.
 - Đồng bộ với Công việc đơn vị: `fw_tasks.job_id`. Ở Công việc đơn vị, việc đang mở có khung Thực địa, nút "Gửi đi thực địa" (hàm `fw_task_from_job`). Check-in, ghi việc, check-out ở việc có `job_id` tự thành `job_logs` báo cáo tiến độ (`diff.src = 'field'`, trigger `fw_logs_job`); kết quả Xong chỉ ghi đề nghị, quản lý xác nhận hoàn thành. Trang Công việc đơn vị có khối Hôm nay (hạn hôm nay, quá hạn, đang thực địa, báo cáo hôm nay).
 
 ---

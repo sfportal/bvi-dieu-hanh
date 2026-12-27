@@ -337,7 +337,7 @@ function navLabel(v){ return VLAB[v]||(VIEWS.find(x=>x[0]===v)||[,v])[1]; }
 function renderNav(){ ui.navLast=ui.navLast||{}; const cur=ui.view, G=navGroup(cur); ui.navLast[G[0]]=cur;
   const gs=NAV.map(g=>[g,g[3].filter(navOk)]).filter(([,v])=>v.length); const tgt=([g,v])=>v.includes(ui.navLast[g[0]])?ui.navLast[g[0]]:v[0];
   $("#tabs").innerHTML=gs.map(x=>'<a href="#'+tgt(x)+'" data-g="'+x[0][0]+'"'+(x[0][0]===G[0]?' aria-current="page"':'')+'>'+x[0][1]+(x[1].length>1?' <span style="opacity:.5;font-size:11px">▾</span>':'')+'</a>').join("");
-  $("#bot").innerHTML=gs.map(x=>'<a href="#'+tgt(x)+'" data-g="'+x[0][0]+'"'+(x[0][0]===G[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(GICON[x[0][0]]||ICONS[x[1][0]]||"")+'</svg>'+x[0][2]+'</a>').join("");
+  $("#bot").innerHTML=gs.map(x=>'<a href="#'+tgt(x)+'" data-g="'+x[0][0]+'"'+(x[0][0]===G[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(GICON[x[0][0]]||ICONS[x[1][0]]||"")+'</svg>'+x[0][2]+'</a>').join("")+(typeof fieldBtn==="function"?fieldBtn():"");
   const sub=G[3].filter(navOk); $("#subnav").innerHTML=sub.length>1?sub.map(v=>'<a href="#'+v+'"'+(v===cur?' aria-current="page"':'')+'>'+esc(navLabel(v))+'</a>').join(""):""; }
 function renderShell(){
   route();

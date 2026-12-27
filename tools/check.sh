@@ -37,7 +37,7 @@ PY
 node --check /tmp/bvi_tl_check.js && echo "OK: tai-lieu.html hợp lệ"
 # trang thực địa
 node thuc-dia-core.test.js
-node --check ../thuc-dia-core.js && node --check ../thuc-dia-sw.js
+node --check ../thuc-dia-core.js && node --check ../thuc-dia-kh.js && node --check ../thuc-dia-sw.js
 python3 - <<'PY'
 import re
 s=open('../thuc-dia.html').read()

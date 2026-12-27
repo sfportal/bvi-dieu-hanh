@@ -116,6 +116,7 @@ async function startSession(){
   if(prof.role==="ctv"){ location.replace("sales.html"); return; } // cộng tác viên chỉ dùng trang sales
   PROFILE=prof; if(prof.must_change_pw){ showChangePw(true); return; }
   if(!REAL){ let v=null; try{ v=await vaStart(prof); }catch(e){ vaKey(""); toast("Chưa mở được chế độ xem như nhân viên, thử lại"); } if(v){ REAL=prof; PROFILE=prof=v; vaBar(); } }
+  if(fieldGo()) return;
   logEv("open"); if(!REAL&&!window._seenT){ window._seenT=setInterval(()=>{ if(document.visibilityState==="visible") logEv("open"); },15*60e3); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") logEv("open"); }); } userCan=["owner","manager"].includes(prof.role); me=prof.person_id||null; viewerName=prof.name||prof.email;
   if(prof.role!=="viewer") assetsNs=makeAssets();
   await menuLoad();
@@ -131,6 +132,10 @@ async function boot(){
   SB.auth.onAuthStateChange(ev=>{ if(ev==="SIGNED_OUT"){ PROFILE=null; ready=false; if(window.JobsUI) JobsUI.reset(); if(window.KqUI) KqUI.reset(); if(window.DhUI) DhUI.reset(); showLogin(); } });
   startSession();
 }
+// Hai chế độ trên điện thoại: Điều hành (trang này) và Đi thực địa (thuc-dia.html), chung phiên đăng nhập. Máy nhớ chế độ dùng lần cuối (localStorage bvi_mode).
+const phone=()=>matchMedia("(max-width:759px)").matches;
+function fieldBtn(){ return PROFILE&&!REAL&&["owner","manager","staff"].includes(PROFILE.role)?'<a href="thuc-dia.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Đi thực địa</a>':''; }
+function fieldGo(){ let m=""; try{ m=localStorage.getItem("bvi_mode"); }catch(e){} if(m!=="field"||REAL||location.hash.length>1||!phone()||!["owner","manager","staff"].includes(PROFILE.role)) return false; location.replace("thuc-dia.html"); return true; }
 function renderMe(){ const b=$("#meBtn"); if(b) b.textContent=(viewerName||"Tài khoản")+(PROFILE?" · "+ROLE_L[PROFILE.role]:""); }
 function openMe(){
   if(REAL){ showDrawer('<div class="dh"><div><h2>'+esc(PROFILE.name||PROFILE.email)+'</h2><div class="sub">'+ROLE_L[PROFILE.role]+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db"><p>'+esc(vaMsg())+'.</p><button class="btn pri" id="meBack">Về tài khoản của tôi</button></div>'); $("#meBack").addEventListener("click",()=>window.viewAs("")); return; }
