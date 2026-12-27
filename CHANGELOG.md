@@ -7,6 +7,16 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.0.0 (27/12/2026)
+
+Bản tinh gọn: chỉ còn các trang đang dùng.
+- Giữ: nhóm **Đơn vị** (Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị) và nhóm **Quản trị** (Tài khoản, Nhật ký, API đối tác).
+- Bỏ khỏi ứng dụng các trang đã ẩn từ 24/12/2026: Tổng quan, Mục tiêu, Đối soát việc, Thu chi, Công việc (cũ), Kế hoạch, Lịch, Hỗ trợ, Báo cáo, Thống kê, Vùng trồng, Hồ sơ, Hợp đồng, Công ty và soạn báo cáo khách, Sales, Nhân sự, Liên hệ, Hướng dẫn cũ, FAQ. Bỏ ô "Menu hiển thị", các quyền Kế hoạch, Duyệt nghỉ, Thu chi, Đối soát, Mục tiêu trong form tài khoản, và ô nhập JSON từ bản cũ.
+- **Không xóa dữ liệu**: mọi dữ liệu cũ (công việc cũ, hợp đồng, FAQ, hỗ trợ, lead, mục tiêu, thu chi…) vẫn nằm nguyên trên Supabase. Ứng dụng chỉ đọc các loại đang dùng (people, daily, events, leaves, claims, away, zones, units).
+- Không đổi: `sales.html`, `thuc-dia.html`, `bao-cao.html` (link đã gửi khách), API đối tác, extension FarmBase, Edge Function.
+- Bản đầy đủ có mọi tính năng cũ là tag `v1.10.0` (Releases). Cách chạy lại: README mục 2.2.
+- `index.html` từ khoảng 772 KB còn khoảng 200 KB. Thêm `tools/anh-huong-dan/thu-trang.js` mở từng trang bằng dữ liệu mẫu, báo lỗi và cuộn ngang ở 390px.
+
 ## 1.10.0 (25/12/2026)
 
 Thêm:
