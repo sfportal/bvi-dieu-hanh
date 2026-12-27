@@ -14,7 +14,7 @@ Trang Điều hành: việc lớn, marketing, tiền đã thu, team, quy định
 - **Việc lớn**: mục tiêu của công ty đo bằng số việc xong, số mã có mã nội địa, tiền đã thu hoặc số tự nhập; hiện tiến độ, ngày dự kiến xong và nguy cơ trễ. Nhân sự tạo việc ngay trong việc lớn, hoặc chọn **Thuộc việc lớn của công ty** trong form Công việc.
 - **Dự kiến ngày xong** của việc đang mở: theo tốc độ việc con, hoặc hạn cộng số ngày người đó thường trễ.
 - **Marketing**: kế hoạch, lịch đăng, chi phí, tiếp cận, khách mới, tiền thu theo kênh.
-- **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; ghi số tiền đã thu, thu nhiều lần.
+- **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; một form cho cả kết quả và lịch hẹn; số điện thoại nằm trong tên khách hiện thành nút Gọi cho người giữ khách và quản lý; ghi số tiền đã thu, thu nhiều lần.
 - Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.

@@ -14,7 +14,7 @@
   // việc lớn của công ty (docs col "goals"): cách đo; marketing (docs col "mkt"): bước, kênh
   const GK = [["viec", "Số việc xong"], ["ma", "Số mã có mã nội địa"], ["tien", "Tiền đã thu (triệu đồng)"], ["so", "Số tự nhập"]];
   const MS = ["Kế hoạch", "Đang làm", "Đã đăng, đang chạy", "Đã có kết quả"], CH = ["Fanpage", "Website", "Zalo", "TikTok, YouTube", "Sự kiện", "Quảng cáo", "Khác"];
-  const lab = (L, k) => (L.find(x => x[0] === (k || "")) || [k, ""])[1];
+  const lab = (L, k) => k === "plan" ? "Đổi lịch hẹn" : (L.find(x => x[0] === (k || "")) || [k, ""])[1];
   const vnDay = t => new Date((t ? new Date(t).getTime() : Date.now()) + 7 * 36e5).toISOString().slice(0, 10);
   const add = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const diff = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5);
