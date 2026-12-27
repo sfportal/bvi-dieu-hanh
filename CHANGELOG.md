@@ -17,11 +17,12 @@ Trang Điều hành: việc lớn, tiền đã thu, team, quy định và chăm 
 - **Công việc đơn vị là nơi gom mọi việc**: hẹn mã vùng trồng, hẹn khách, bước việc lớn chưa ai nhận đều hiện ở lịch, danh sách, Việc của tôi, Theo người. Bấm vào là ghi kết quả ngay trong khung, không phải sang trang Điều hành. Kết quả đã ghi vào Mới báo cáo và điền sẵn vào Báo cáo nhanh.
 - **Thêm việc** gọn lại: làm gì, ai làm, hạn chọn nhanh; mẫu việc có sẵn kết quả và việc con; tự chọn vùng, nhóm, trạng thái; lưu rồi thêm việc nữa; lỡ đóng không mất chữ đang nhập.
 - **Trang Công việc đơn vị**: mỗi việc một dòng, nhận làm và dời hạn ở cuối dòng; việc hôm nay ở trên cùng, việc trễ gom một dòng, bấm mới mở; bộ lọc một hàng; việc đã xong nhóm theo ngày xong, mới nhất trước, ghi giờ, người làm và số ngày làm; xử lý nhiều việc trễ một lần; lọc theo người đang trễ; việc đã xong gom một dòng trong lịch; nhân sự mở vào Việc của tôi; owner thấy ai chưa gửi báo cáo; Chủ nhật không nhắc báo cáo.
+- **Vùng đơn vị**: mỗi vùng một dòng gồm bước hiện tại, còn thiếu gì, việc kế tiếp, người phụ trách; vùng trễ hẹn ở trên cùng. Ghi kết quả, thêm việc, đặt ngày, giao người ngay tại trang. Sáu ô số để lọc nhanh, lọc theo bước và người phụ trách. Bảng đầy đủ và Lịch giữ nguyên.
 - **Dữ liệu mẫu**: owner nạp và xóa một lần ở mục Việc lớn; nhân sự không thấy.
 - **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; một form cho cả kết quả và lịch hẹn; số điện thoại nằm trong tên khách hiện thành nút Gọi cho người giữ khách và quản lý; ghi số tiền đã thu, thu nhiều lần.
 - Bỏ mục **Ghi việc** ở trang Điều hành: ghi kết quả ngay tại mã, tại khách hoặc ở Công việc đơn vị.
 - Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
-- **Ai phải báo cáo**: owner chọn ở Điều hành › Tuần này. Chỉ người được chọn bị nhắc khi chưa báo cáo và hiện trong bảng tuần, bảng Từng người của Thực địa, đầu bảng Theo người. Bảng tuần có thêm cột Báo cáo ngày; bấm vào tên để xem từng kết quả và việc đang trễ.
+- **Ai phải báo cáo**: owner chọn ở trang Tài khoản. Chỉ người được chọn bị nhắc khi chưa báo cáo và hiện trong bảng tuần, bảng Từng người của Thực địa, đầu bảng Theo người. Bảng tuần có thêm cột Báo cáo ngày; bấm vào tên để xem từng kết quả và việc đang trễ.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
 - Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.

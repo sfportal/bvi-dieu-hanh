@@ -729,7 +729,7 @@ function openRule(i){
 }
 
 // ---------- Giám sát (owner, quản lý) ----------
-// ai phải báo cáo (owner chọn ở Điều hành › Tuần này); rỗng là mọi nhân viên
+// ai phải báo cáo (owner chọn ở trang Tài khoản); rỗng là mọi nhân viên
 async function loadReps(){ try{ const {data}=await SB.from("sales_settings").select("value").eq("key","reporters").maybeSingle(); return Array.isArray(data&&data.value&&data.value.users)?data.value.users:[]; }catch(e){ return []; } }
 async function vMonitor(ymd){
  LS.set("mday",ymd);

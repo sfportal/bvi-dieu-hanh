@@ -230,12 +230,10 @@ const repTx=(n,st)=>{ const m=[0,1,2,3,4,5].filter(i=>D.add(st,i)<TD).length, x=
 function pRes(id,w,st){ const R=Object.keys(w).sort().reverse().map(d=>[d,w[d].filter(x=>!["plan","late","auto"].includes(x.k))]).filter(x=>x[1].length), L=T.filter(t=>t.assignee_id===id&&!t.parent_id&&D.live(t)&&t.due_on&&t.due_on<TD).sort((a,b)=>a.due_on.localeCompare(b.due_on));
  return '<div class="pb">'+(R.length?R.map(([d,X])=>'<p><b>'+WD[D.diff(st,d)]+' '+D.dm(d)+'</b></p>'+X.map(item).join("")).join(""):'<p class="sub">Tuần này chưa có kết quả nào được ghi.</p>')
   +(L.length?'<p style="margin-top:8px"><b>Đang trễ '+L.length+' việc</b></p>'+L.map(t=>'<p><span class="xg r">Trễ '+D.diff(t.due_on,TD)+' ngày</span> <a href="#viec-fb" data-job="'+esc(t.id)+'">'+esc(D.mask(t.title))+'</a></p>').join(""):'')+'</div>'; }
-// người không phải báo cáo: chỉ nhắc một dòng, để việc trễ của họ không bị khuất. Owner chọn lại tại đây
+// người không phải báo cáo: chỉ nhắc một dòng, để việc trễ của họ không bị khuất
 function outBox(st,dt,W){ if(!MGR) return ''; const X=reps().length?staff().filter(p=>!isRep(p.id)&&inT(p.id)):[], P=D.people(X.map(p=>p.id),st,dt,W);
  return (X.length?'<p class="sub" style="margin:8px 0">Không tính vào bảng: '+P.map(p=>esc(nm(p.id))+(p.late?' (<b>'+p.late+' việc đang trễ</b>)':'')).join(", ")+'.</p>':'')
-  +(ME.role==="owner"?'<details><summary>Ai phải báo cáo ('+(reps().length?staff().filter(p=>isRep(p.id)).length:staff().length)+')</summary><div class="xc"><div class="xr" style="gap:6px 16px;flex-wrap:wrap;justify-content:flex-start">'+staff().map(p=>'<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" data-rp="'+esc(p.id)+'"'+(isRep(p.id)?' checked':'')+' style="width:auto">'+esc(p.name)+'</label>').join("")+'</div><p class="sub">Người được chọn bị nhắc khi chưa báo cáo và hiện trong các bảng thống kê. Người không chọn vẫn được giao việc như thường.</p></div></details>':''); }
-async function setRep(id,on){ const all=staff().map(p=>p.id), L=all.filter(x=>x===id?on:isRep(x)); if(!L.length){ tst("Chọn ít nhất một người"); return draw(); }
- if(await setKey("reporters",{users:L},"Đã lưu người phải báo cáo")) await O.setReps(L); draw(); }
+  +(ME.role==="owner"?'<p class="sub" style="margin:8px 0"><a href="#tai-khoan">Chọn ai phải báo cáo</a> ở trang Tài khoản.</p>':''); }
 function teamSum(st,dt,W){ const C=claims(), P=D.people(staff().map(p=>p.id),st,dt,W); return '<div class="xc"><div class="tm"><span>Team</span><span>Lên bước</span><span>Việc xong</span><span>Đang trễ</span><span>Mã giữ</span><span>Thu (triệu)</span></div>'+TEAMS.map(t=>{ const L=P.filter(p=>t.m.includes(p.id)), s=k=>L.reduce((n,p)=>n+p[k],0); return '<div class="tm"><b>'+esc(t.n)+'</b><b>'+s("up")+'</b><span>'+s("done")+'</span><span>'+(s("late")?'<span class="xg r">'+s("late")+'</span>':0)+'</span><span>'+U.filter(u=>u.s<6&&t.m.includes(u.owner)).length+'</span><span>'+num(D.paidAll(C.filter(c=>t.m.includes(pidOf(c.person))),st,D.add(st,6)))+'</span></div>'; }).join("")+'</div>'; }
 function teamBox(){ return '<details style="margin-top:10px"'+(fm&&fm.k==="team"?' open':'')+'><summary>Chia team'+(TEAMS.length?' ('+TEAMS.length+')':'')+'</summary><div class="xc">'
   +(TEAMS.length?staff().map(p=>'<div class="xr xs" style="padding:4px 0"><span>'+esc(p.name)+'</span><select data-tm="'+esc(p.id)+'" aria-label="Team của '+esc(p.name)+'"><option value="">Chưa có team</option>'+TEAMS.map(t=>'<option value="'+esc(t.id)+'"'+(t.m.includes(p.id)?' selected':'')+'>'+esc(t.n)+'</option>').join("")+'</select></div>').join("")+'<div class="xr" style="margin-top:8px">'+TEAMS.map(t=>'<button class="xb" data-a="tx" data-id="'+esc(t.id)+'">Xóa '+esc(t.n)+'</button>').join("")+'</div>':'<p class="sub">Tạo team rồi chọn người. Có team thì lọc được mọi mục theo team.</p>')
@@ -363,7 +361,6 @@ async function change(e){ const d=e.target.dataset, v=e.target.value;
  else if("fos" in d){ foS=v; draw(); }
  else if("team" in d){ team=v; own=""; draw(); }
  else if(d.tm) await setTeam(d.tm,v);
- else if(d.rp){ e.target.disabled=true; await setRep(d.rp,e.target.checked); }
  else if(d.f){ fset(e.target); if("r" in d) draw(); }
  else if(d.lk){ if(v){ e.target.disabled=true; if(await O.put("goal_links",v,{goal:d.lk,at:new Date().toISOString(),by:ME.id})) tst("Đã gắn việc"); draw(); } }
  else if(d.k){ const [i,k]=d.k.split(","), N=DAYS.map(x=>[...x]); N[i][k]=Math.min(365,Math.max(0,Math.round(+v||0))); const r=await SB.from("sales_settings").upsert({key:"mvt_days",value:{d:N},updated_at:new Date().toISOString(),updated_by:ME.id}); if(r.error) tst("Chưa lưu được: "+errT(r.error)); else { DAYS=N; tst("Đã lưu số ngày dự báo"); } draw(); }
@@ -374,5 +371,8 @@ let CSS_ON=false;
 function mount(el,o){ setO(o); lastCb=null; if(one){ one=null; fm=null; q=Q0(); }
  if(!tab) tab="tuan"; if(!q.mode) q=Q0(); ROOT=el; el.classList.add("dx"); el.onclick=click; el.onchange=change; el.oninput=input;
  if(TD!==D.vnDay()) LOADED&&refresh(); draw(); if(!LOADED&&!LOADING&&!ERR) refresh(); }
-window.DhUI={mount,refresh,agenda,openOne,oneT,go:t=>{ tab=t; draw(); },reset:()=>{ LOADED=false; ERR=""; T=[]; U=[]; LG=[]; ST={}; FU=[]; tab=""; q={}; open=null; wk=0; fs=null; TEAMS=[]; RU={}; team=""; fm=null; openG=undefined; CT={}; fo=""; foS=""; openN=null; LQ=null; }};
+// tiến độ từng mã cho trang Vùng đơn vị: bước, người phụ trách, ngày và việc kế tiếp
+async function progress(o,fresh){ setO(o); await ensure(fresh); TD=D.vnDay(); mk(); return {mgr:MGR,st:D.ST,staff:staff().concat(ME.role==="owner"&&PF[ME.id]?[PF[ME.id]]:[]).map(p=>({id:p.id,name:p.name})),units:Object.fromEntries(U.map(u=>[u.id,{s:u.s,next:u.next,act:u.act,owner:u.owner,who:nm(u.owner),block:u.block&&u.s<6?D.lab(D.BLOCK,u.block):"",last:u.last}]))}; }
+async function setUnit(o,id,patch,msg,cb){ setO(o); await ensure(); lastCb=cb; if(patch.next_on&&patch.next_on<D.vnDay()){ tst("Chọn ngày từ hôm nay trở đi"); return false; } return !!await edit(id,patch,msg); }
+window.DhUI={mount,refresh,agenda,progress,setUnit,openOne,oneT,go:t=>{ tab=t; draw(); },reset:()=>{ LOADED=false; ERR=""; T=[]; U=[]; LG=[]; ST={}; FU=[]; tab=""; q={}; open=null; wk=0; fs=null; TEAMS=[]; RU={}; team=""; fm=null; openG=undefined; CT={}; fo=""; foS=""; openN=null; LQ=null; }};
 })();
