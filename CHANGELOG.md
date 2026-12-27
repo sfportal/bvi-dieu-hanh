@@ -15,6 +15,7 @@ Trang Điều hành: việc lớn, marketing, tiền đã thu, team, quy định
 - **Dự kiến ngày xong** của việc đang mở: theo tốc độ việc con, hoặc hạn cộng số ngày người đó thường trễ.
 - **Marketing**: kế hoạch, lịch đăng, chi phí, tiếp cận, khách mới, tiền thu theo kênh.
 - **Sales**: thông tin liên hệ (người, chức vụ, tổ chức, địa chỉ, SĐT, Zalo, email), nút gọi và Zalo, lấy từ kho lead; nhiều ghi chú, ai cũng thêm được; ghi liên hệ ngay trên thẻ khách; lọc khách cần gọi; ghi số tiền đã thu, thu nhiều lần.
+- Bỏ khung Kho lead và đường dẫn tới trang lead khỏi Sales. `sales.html` và dữ liệu lead giữ nguyên.
 - **Team**: owner chia team, lọc mọi mục theo team, bảng tổng từng team.
 - **Quy định làm việc**: owner sửa nội dung rồi ban hành, nhân sự chỉ thấy sau khi ban hành.
 - Máy chủ: khi mở bản này chạy `supabase/khach-lien-he.sql` (bảng `crm_contacts` và quyền ghi việc lớn). Chưa có bảng thì SĐT, Zalo, email chỉ lưu trên trình duyệt đang mở.

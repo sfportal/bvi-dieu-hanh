@@ -24,7 +24,7 @@ const WD=["T2","T3","T4","T5","T6","T7","CN"], TABS=[["tuan","Tuần này","Tu�
 const TKEY={tuan:1,viec:1,mvt:1,sales:1,mkt:1};
 const RULES="1. Xong việc nào ghi việc đó trong ngày, ở mục Ghi việc hoặc Công việc đơn vị.\n2. Mã vùng trồng, khách hàng luôn có ngày cho bước kế tiếp. Chưa hẹn được thì chọn Chưa hẹn được.\n3. Mỗi việc có hạn và kết quả cần đạt. Việc dài hơn 2 ngày thì chia việc con.\n4. Việc phục vụ mục tiêu chung thì gắn vào Việc lớn của công ty.\n5. Vướng thì chọn đúng chỗ vướng ngay hôm đó. Cần quản lý quyết thì quản lý trả lời trong ngày làm việc kế tiếp.\n6. Đi thực địa phải có ảnh và vị trí. Không ghi số điện thoại, CCCD của nông hộ.\n7. Thu tiền thì ghi số tiền trong ngày thu.\n8. Bài đăng, sự kiện marketing ghi ngày đăng, chi phí và nguồn khách.\n9. Thứ Hai hằng tuần xem lại mục Tuần này: việc trễ, mã đứng yên, việc lớn có nguy cơ trễ.";
 let O=null, SB=null, ME=null, MGR=false, ROOT=null, LOADED=false, LOADING=false, ERR="", AT="";
-let T=[], ST={}, LG=[], FU=[], U=[], PF={}, PIDS={}, LEAD=null, DAYS=D.DAYS, TD=D.vnDay();
+let T=[], ST={}, LG=[], FU=[], U=[], PF={}, PIDS={}, DAYS=D.DAYS, TD=D.vnDay();
 let CT={}, CTL=false, fo="", foS="", LQ=null;
 let TEAMS=[], RU={}, team="", fm=null, openG=null, openM=null;
 let tab="", wk=0, fs=null, own="", open=null, openS=null, q={}, sending=false;
@@ -58,8 +58,6 @@ async function load(){
  Object.entries(O.people()||{}).forEach(([k,p])=>{ if(!PIDS[k]){ const x=Object.values(PF).find(y=>y.active!==false&&D.norm(y.name)===D.norm(p.name)); if(x) PIDS[k]=x.id; } });
  T=tasks; ST={}; (st.data||[]).forEach(s=>ST[s.unit_id]=s); LG=lg; FU=fu; const sv={}; (days.data||[]).forEach(r=>sv[r.key]=r.value||{}); if(Array.isArray(sv.mvt_days?.d)) DAYS=sv.mvt_days.d; TEAMS=Array.isArray(sv.teams?.l)?sv.teams.l:[]; RU=sv.rules||{}; if(!TEAMS.some(t=>t.id===team)) team="";
  await loadCt();
- if(MGR){ const c=async f=>{ const r=await f(SB.from("sales_leads").select("id",{count:"exact",head:true})); return r.error?0:r.count||0; }, off=Object.values(PF).filter(p=>p.active===false).map(p=>p.id);
-  LEAD={n:await c(x=>x),lock:off.length?await c(x=>x.in("owner_id",off)):0,over:await c(x=>x.in("stage",[1,2,3,4,5,8]).lt("next_at",D.vnDay()))}; }
  TD=D.vnDay(); AT=new Date(Date.now()+7*36e5).toISOString().slice(11,16); mk(); }
 function mk(){ const by=D.linkTasks(T,FU);
  U=FU.map(f=>{ const s=ST[f.id]||{}, j=by[f.id]||[], ev=[], code=f.code, stg=D.stageOf(code,s.stage);
@@ -118,7 +116,6 @@ sales(){ const claims=()=>CALL().filter(c=>inT(pidOf(c.person))), L=opps().filte
     +(mine&&q.c===c.id&&q.inl?'<div style="margin-top:8px">'+cForm()+sendBtn()+'</div>':'')+(fm&&fm.k==="ct"&&fm.id===c.id?ctForm():'')+(openN===c.id?noteBox(c):'')+(openS===c.id?opDet(c):'')+'</div>'; }).join("")||'<div class="xc sub">'+(L.length?'Không có khách nào khớp.':'Chưa có cơ hội nào. Bấm Thêm khách để ghi khách đầu tiên.')+'</div>')
   +paidBox(claims())
   +(MGR?'<h2>Nguồn khách</h2><div class="xc">'+(Object.entries(src).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<div class="xr xs" style="padding:2px 0"><span>'+esc(k)+'</span><b>'+n+'</b></div>').join("")||'<span class="sub">Chưa có khách.</span>')+'</div>':'')
-  +(MGR&&LEAD&&LEAD.n?'<h2>Kho lead</h2><div class="x2"><div class="xc"><h3>'+LEAD.lock.toLocaleString("vi-VN")+' trên '+LEAD.n.toLocaleString("vi-VN")+' lead thuộc tài khoản đã khóa</h3><div class="sub">Chưa ai nhận lại. Nên chọn 50 lead hợp nhất để giao trước.</div></div><div class="xc"><h3>'+LEAD.over+' cuộc hẹn gọi đã quá hạn</h3><div class="sub"><a href="sales.html" target="_blank" rel="noopener">Mở trang lead</a></div></div></div>':'')
   +(end.length?'<details><summary>Đã thu tiền hoặc dừng ('+end.length+')</summary>'+end.map(c=>'<p>'+esc(oppN(c))+' <span class="xg '+(c.lost?'':'g')+'">'+(c.lost?'Dừng':'Đã thu '+(money(D.paid(c))||'tiền'))+'</span></p>').join("")+'</details>':''); },
 ghi(){ if(!q.mode) q=Q0(); const uS=q.mode==="u", mineU=U.filter(u=>u.s<6&&u.owner===ME.id), mineC=opps().filter(c=>pidOf(c.person)===ME.id), soon=D.add(TD,2);
  const todo=[...mineU.map(u=>({k:"u",id:u.id,t:D.short(u.name),d:u.next,a:u.act||D.ST[u.s]})),...mineC.map(c=>({k:"c",id:c.id,t:oppN(c),d:c.nextOn||"",a:c.nextAct||""}))].filter(x=>!x.d||x.d<=soon).sort((a,b)=>(a.d||"9").localeCompare(b.d||"9"));
@@ -338,5 +335,5 @@ let CSS_ON=false;
 function mount(el,o){ O=o; SB=o.sb; ME=o.me; MGR=["owner","manager"].includes(ME.role); if(!CSS_ON){ const s=document.createElement("style"); s.textContent=CSS; document.head.appendChild(s); CSS_ON=true; }
  if(!tab) tab=MGR?"tuan":"ghi"; if(!q.mode) q=Q0(); ROOT=el; el.classList.add("dx"); el.onclick=click; el.onchange=change; el.oninput=input;
  if(TD!==D.vnDay()) LOADED&&refresh(); draw(); if(!LOADED&&!LOADING&&!ERR) refresh(); }
-window.DhUI={mount,refresh,go:t=>{ tab=t; draw(); },reset:()=>{ LOADED=false; ERR=""; T=[]; U=[]; LG=[]; ST={}; FU=[]; LEAD=null; tab=""; q={}; open=null; wk=0; fs=null; TEAMS=[]; RU={}; team=""; fm=null; openG=null; openM=null; CT={}; fo=""; foS=""; openN=null; LQ=null; }};
+window.DhUI={mount,refresh,go:t=>{ tab=t; draw(); },reset:()=>{ LOADED=false; ERR=""; T=[]; U=[]; LG=[]; ST={}; FU=[]; tab=""; q={}; open=null; wk=0; fs=null; TEAMS=[]; RU={}; team=""; fm=null; openG=null; openM=null; CT={}; fo=""; foS=""; openN=null; LQ=null; }};
 })();
