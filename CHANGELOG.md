@@ -7,6 +7,13 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.5.0 (28/12/2026)
+
+- **Trang Hướng dẫn đơn vị làm lại**: danh sách theo việc cần làm, mỗi hướng dẫn mở riêng, có mục lục bên trái trên máy tính. Các bước xếp thành thẻ cùng khổ; bấm hình để xem to, bấm Trước, Tiếp để đi từng bước.
+- **39 hướng dẫn, 133 bước, bước nào cũng có hình riêng** khoanh đỏ đúng chỗ bấm, chụp từ dữ liệu mẫu.
+- **Bổ sung phần còn thiếu**: Việc lớn (nhận, gắn, tạo, giao, xem tiến độ), Thực địa (mở, kế hoạch, check-in từng bước, kết thúc ngày, bật nhắc, giám sát, giao việc), Khách (liên hệ, ghi chú, thông tin, gia hạn), lịch nhắc việc.
+- Hướng dẫn cho quản lý, owner chỉ hiện với đúng vai trò.
+
 ## 2.4.0 (28/12/2026)
 
 - **Khách đang giữ** dùng chung thẻ khách với Điều hành › Sales: bước, ngày hẹn, ghi liên hệ, nhiều ghi chú, lịch sử check-in có ảnh, gọi và Zalo. Vẫn giữ hạn bảo lưu 45 ngày, gia hạn, cách tính.

@@ -50,7 +50,7 @@ bao-cao.html            Trang báo cáo công khai cho khách (sửa trực ti�
 api.html                Trang hướng dẫn API, MCP cho đối tác (sửa trực tiếp)
 huong-dan/              Hướng dẫn cho nhân sự nằm trong app (#hd-don-vi); ba trang *-farmbase.html chỉ chuyển về đó. chay-sql.html: cho owner. PDF 05/11/2026 là bản trước 2.0, đã cũ
                         don-vi/: ảnh cho trang Hướng dẫn đơn vị (hd-ui.js), chụp lại bằng: node tools/anh-huong-dan/chup.js
-hd-ui.js                Trang Hướng dẫn đơn vị (#hd-don-vi), hướng dẫn nhanh trên trang (nút ?); sửa nội dung trong file này
+hd-ui.js                Trang Hướng dẫn đơn vị (#hd-don-vi), hướng dẫn nhanh trên trang (nút ?); sửa nội dung ở GUIDES trong file này; ảnh bước i là don-vi/<id>-<i>.jpg, thêm bước thì thêm luồng chụp cùng id trong chup.js
 tools/anh-huong-dan/    Supabase giả + dữ liệu mẫu (HTX Demo) để chụp ảnh hướng dẫn, không gọi máy chủ thật
 VERSION, CHANGELOG.md   Phiên bản và nhật ký thay đổi (mục 2.0)
 he-thong.js             Bắt lỗi giao diện, khung Hệ thống trong trang Tài khoản

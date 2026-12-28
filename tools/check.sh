@@ -28,6 +28,8 @@ node --check ../jobs-ui.js && node --check ../jobs-core.js && echo "OK: jobs-ui.
 node --check ../kq-ui.js && node --check ../kpi-core.js && echo "OK: kq-ui.js hợp lệ"
 node --check ../org-ui.js && echo "OK: org-ui.js hợp lệ"
 node --check ../hd-ui.js && echo "OK: hd-ui.js hợp lệ"
+# mỗi bước trong trang Hướng dẫn đơn vị phải có đúng một ảnh
+node -e 'global.window={addEventListener(){}};global.document={addEventListener(){}};require("../hd-ui.js");const h=require("fs").readdirSync("../huong-dan/don-vi"),w=window.HdUI.GUIDES.flatMap(g=>g.s.map((_,i)=>g.id+"-"+(i+1)+".jpg")),a=w.filter(x=>!h.includes(x)),b=h.filter(x=>!w.includes(x));if(a.length||b.length){console.error("LỖI ảnh hướng dẫn, thiếu:",a.join(" "),"thừa:",b.join(" "));process.exit(1)}console.log("OK: đủ "+w.length+" ảnh hướng dẫn")'
 # trang tài liệu có mã PIN
 python3 - <<'PY'
 import re
