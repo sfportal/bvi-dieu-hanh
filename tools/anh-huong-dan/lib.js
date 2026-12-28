@@ -32,7 +32,7 @@ async function open(browser, { as = "an", mobile = false, hash = "vung-fb", toda
     let s = fs.readFileSync(f, "utf8").replace(/\s+integrity="[^"]*"/g, "");
     r.fulfill({ contentType: "text/html; charset=utf-8", body: s });
   });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(6000);
   page.on("pageerror", e => console.log("[lỗi trang]", e.message));
   await page.clock.setFixedTime(new Date(today + "T" + hour + ":00+07:00"));
   await page.goto(`http://127.0.0.1:${PORT}/${file}#${hash}`);
