@@ -7,6 +7,11 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.5.1 (28/12/2026)
+
+- **Vùng đơn vị lấy đủ mọi tổ chức trên FarmBase**: trước đây chỉ lấy các tổ chức đã có sẵn trong danh sách nên tổ chức mới không bao giờ hiện. Giờ tổ chức mới, vùng mới đang hoạt động tự hiện sau mỗi giờ.
+- Bộ lọc tổ chức hiện cả tổ chức chưa có vùng đang hoạt động, xếp ở cuối.
+
 ## 2.5.0 (28/12/2026)
 
 - **Trang Hướng dẫn đơn vị làm lại**: danh sách theo việc cần làm, mỗi hướng dẫn mở riêng, có mục lục bên trái trên máy tính. Các bước xếp thành thẻ cùng khổ; bấm hình để xem to, bấm Trước, Tiếp để đi từng bước.
