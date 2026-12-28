@@ -798,12 +798,13 @@ function vFbUnits(){
   if(FBMERR) h+='<div class="alert" style="margin-top:8px">Chưa đọc được bước và ngày hẹn của các mã. Bấm Tải lại.</div>';
   if(!U.length) return h+'<div class="empty" style="margin-top:12px">Chưa có dữ liệu vùng từ FarmBase.</div>';
   h+='<div class="fk">'+FBK.map(([k,l,f,w])=>{ const n=cnt(f); return '<button data-fbk="'+k+'" aria-pressed="'+(F.k===k)+'"'+(w&&n?' class="w"':'')+'><b>'+n+'</b>'+l+'</button>'; }).join("")+'</div>';
-  const vens=[...new Set(U.map(u=>u.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"vi")), sts=[...new Set(U.map(u=>u.status).filter(Boolean))], M=id=>FBM.units[id]||{}, own=[...new Map(U.map(u=>[M(u.id).owner,M(u.id).who]).filter(x=>x[0]))], uc=(k,f)=>cnt(u=>f(u)===k);
+  // mọi tổ chức trên FarmBase (hàm farmbase-sync gửi trong last.counts.vendors), kể cả tổ chức chưa có vùng đang hoạt động
+  const vens=[...new Set(U.map(u=>u.vendor).concat((FBU.last?.counts?.vendors||[]).filter(v=>v.on).map(v=>v.name)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"vi")), sts=[...new Set(U.map(u=>u.status).filter(Boolean))], M=id=>FBM.units[id]||{}, own=[...new Map(U.map(u=>[M(u.id).owner,M(u.id).who]).filter(x=>x[0]))], uc=(k,f)=>cnt(u=>f(u)===k);
   const sel=(id,opts,v,lab)=>'<select id="'+id+'" aria-label="'+lab+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(String(k)===v?" selected":"")+'>'+esc(l)+'</option>').join("")+'</select>';
   h+='<div class="ff"><input id="fbuQ" type="search" aria-label="Tìm vùng" placeholder="Tìm tên, mã, xã, ghi chú" value="'+esc(F.q)+'">'
    +(FBM.st.length?sel("fbuS",[["","Mọi bước"],...FBM.st.map((l,i)=>[i,l+" ("+cnt(u=>M(u.id).s===i)+")"])],F.s,"Lọc theo bước"):'')
    +(own.length?sel("fbuOwn",[["","Mọi người phụ trách"],["-","Chưa giao ("+cnt(u=>!M(u.id).owner)+")"],...own.map(([k,l])=>[k,l+" ("+uc(k,u=>M(u.id).owner)+")"])],F.own,"Lọc theo người phụ trách"):'')
-   +sel("fbuVen",[["","Mọi tổ chức"],...vens.map(v=>[v,v+" ("+uc(v,u=>u.vendor)+")"])],F.ven,"Lọc theo tổ chức")
+   +sel("fbuVen",[["","Mọi tổ chức"],...vens.map(v=>[v,uc(v,u=>u.vendor)]).sort((a,b)=>(b[1]>0)-(a[1]>0)).map(([v,n])=>[v,v+(n?" ("+n+")":" (chưa có vùng hoạt động)")])],F.ven,"Lọc theo tổ chức")
    +(sts.length>1?sel("fbuSt",[["","Mọi trạng thái"],...sts.map(k=>[k,(FB_STL[k]||[k])[0]])],F.st,"Lọc theo trạng thái"):'')
    +(()=>{ const o=(k,l,c)=>c||k===F.crit||!k?'<option value="'+esc(k)+'"'+(k===F.crit?" selected":"")+'>'+esc(l)+(c!=null?" ("+c+")":"")+'</option>':'';
      return '<select id="fbuCrit" aria-label="Lọc theo mục còn thiếu">'+o("","Thiếu gì: tất cả")
@@ -812,7 +813,7 @@ function vFbUnits(){
   const view=F.view||"list", any=F.q||F.k||F.s!==""||F.own||F.ven||F.st||F.crit;
   h+='<div class="row between" style="gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0"><div class="sub">'+(any?'Đang lọc: '+L.length+'/'+U.length+' vùng <button class="btn sm" id="fbuNoCrit">Bỏ lọc</button>':'Vùng có hẹn gần nhất ở trên')+'</div><div class="row" style="gap:4px">'+[["list","Danh sách"],["cal","Lịch"],["tbl","Bảng đầy đủ"]].map(([k,l])=>'<button class="btn sm'+(view===k?" pri":"")+'" data-fbv="'+k+'">'+l+'</button>').join("")+'</div></div>';
   if(view==="cal") return h+fbCal(L);
-  h+=view==="tbl"?fbTable(L.slice(0,F.n)):L.length?'<div class="fl">'+L.slice(0,F.n).map(fbRow).join("")+'</div>':'<div class="empty">Không có vùng nào khớp.</div>';
+  h+=view==="tbl"?fbTable(L.slice(0,F.n)):L.length?'<div class="fl">'+L.slice(0,F.n).map(fbRow).join("")+'</div>':'<div class="empty">'+(F.ven&&!U.some(u=>u.vendor===F.ven)?esc(F.ven)+' chưa có vùng nào đang hoạt động trên FarmBase. Vùng được kích hoạt sẽ tự hiện ở đây trong vòng một giờ.':'Không có vùng nào khớp.')+'</div>';
   if(L.length>F.n) h+='<div class="row" style="margin-top:8px"><button class="btn" id="fbuMore">Xem thêm ('+(L.length-F.n)+' vùng)</button></div>';
   return h; }
 // Ghim hàng tiêu đề của bảng Vùng đơn vị khi cuộn trang (bảng cuộn ngang nên position:sticky không bám theo trang được)

@@ -39,11 +39,12 @@ const Q_UNITS = `query ($query: ProductionUnitPaginatedQueryInput!) { production
   crop { name } province { name } ward { name }
   ownerVendor { id name businessLicenseImages { id medias { id } } representativeIdCardFrontImage { id } representativeIdCardBackImage { id } }
   documentWarnings { code field } } } pageInfo { endCursor hasNextPage } } }`;
+const Q_VENDORS = `query ($query: VendorPaginatedQueryInput!) { vendorList(query: $query) { edges { node { id name enabled } } pageInfo { endCursor hasNextPage } } }`;
 const Q_FARMERS = `query ($pu: ID!) { puFarmerAll(productionUnit: $pu) { id fullName idCardNumber idCardFrontImage { id } idCardBackImage { id } } }`;
 const Q_PLOTS = `query ($pu: ID!, $query: PlotPaginatedQueryInput!) { puPlotList(productionUnit: $pu, query: $query) { edges { node {
   id code areaM2 cropCount cadastrePage cadastrePlot legalImages { id medias { id } } farmer { id fullName } } } pageInfo { endCursor hasNextPage } } }`;
 const Q_MEDIA = `query ($id: ID!) { productionUnit(id: $id) { id medias { id tags { name mediaIds } medias { id fileName } } } }`;
-for (const q of [Q_UNITS, Q_FARMERS, Q_PLOTS, Q_MEDIA]) if (!/^query\b/.test(q) || /\bmutation\b/i.test(q)) throw new Error("read_only_guard");
+for (const q of [Q_UNITS, Q_VENDORS, Q_FARMERS, Q_PLOTS, Q_MEDIA]) if (!/^query\b/.test(q) || /\bmutation\b/i.test(q)) throw new Error("read_only_guard");
 
 class FbError extends Error { constructor(public code: string, m: string) { super(m); } }
 async function gql(tok: string, query: string, variables: Record<string, unknown>, partial = false): Promise<any> {
@@ -118,17 +119,18 @@ const sigOf = (r: any) => JSON.stringify([r.status, r.checkedAt, r.flags, r.deep
 // thứ tự khóa trong deep khác bản extension, nên so theo giá trị chứ không so chuỗi thô
 const canon = (v: any): any => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
 
-async function run(by: string, dry: boolean) {
+async function run(by: string, dry: boolean | "list") {
   const tok = await token(); if (!tok) throw new FbError("no_token", "Chưa có token FarmBase");
   const ranAt = new Date().toISOString(), U = JSON.parse((await secret(K_UNITS)) || '{"units":{}}'); U.units ||= {};
-  // phạm vi: các tổ chức đang theo dõi (đã có vùng trong danh sách). Vùng mới của các tổ chức này tự hiện.
-  const vendors = [...new Set(Object.values(U.units).map((u: any) => u.vendorId).filter(Boolean))] as string[];
-  if (!vendors.length) throw new FbError("no_scope", "Chưa có tổ chức nào đang theo dõi");
-  const list = await paged(tok, Q_UNITS, (d) => d.productionUnitList, { query: { sort: [{ direction: "DESC", field: "id" }], filter: { and: [{ ownerVendor: { IN: vendors } }] } } }, 50);
+  // phạm vi: mọi tổ chức và vùng trên FarmBase mà token đọc được. Tổ chức mới, vùng mới tự hiện.
+  const [vl, list] = await Promise.all([paged(tok, Q_VENDORS, (d) => d.vendorList, {}, 50),
+    paged(tok, Q_UNITS, (d) => d.productionUnitList, { query: { sort: [{ direction: "DESC", field: "id" }] } }, 50)]);
+  const vendors = vl.filter((v: any) => v.id && v.name).map((v: any) => ({ id: str(v.id, 64), name: str(v.name), on: v.enabled !== false }));
   const rows = list.map(baseRow).filter((r) => r.id && (r.status === "ACTIVE" || U.units[r.id]));
   const had = Object.keys(U.units).length;
   // đọc được quá ít so với đang có: gần như chắc là lỗi quyền, không ghi
   if (rows.length < had * 0.7) throw new FbError("too_few", "FarmBase chỉ trả " + rows.length + "/" + had + " vùng, giữ nguyên số liệu cũ");
+  if (dry === "list") return { dry: true, had, vendors: vendors.map((v) => ({ ...v, units: list.filter((p: any) => p.ownerVendor?.id === v.id).reduce((a: any, p: any) => ({ ...a, [p.status]: (a[p.status] || 0) + 1 }), {}) })), noVendor: list.filter((p: any) => !vendors.some((v) => v.id === p.ownerVendor?.id)).map((p: any) => str(p.ownerVendor?.name) + "|" + p.status) };
   let i = 0, failed = 0;
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (i < rows.length) {
@@ -158,7 +160,7 @@ async function run(by: string, dry: boolean) {
   rows.forEach((r) => { const p = N.units[r.id]; if (p?.ranAt && p.ranAt > ranAt) return; N.units[r.id] = { ...r, ranAt, syncedAt: p?.syncedAt && same(p, r) ? p.syncedAt : syncedAt, seenAt: syncedAt }; });
   N.syncedAt = syncedAt; N.via = "api";
   await save(K_UNITS, N);
-  await save(K_LAST, { ranAt, syncedAt, key: "API FarmBase", sent: rows.length, counts: { updated: changed.length, same: rows.length - changed.length, old: 0, unmatched: 0, invalid: 0 }, unmatched: [] });
+  await save(K_LAST, { ranAt, syncedAt, key: "API FarmBase", sent: rows.length, counts: { updated: changed.length, same: rows.length - changed.length, old: 0, unmatched: 0, invalid: 0, vendors: vendors.map((v) => ({ name: v.name, on: v.on })) }, unmatched: [] }); // counts được API /fb trả nguyên cho app, bộ lọc tổ chức đọc ở đây
   // chỉ ghi nhật ký khi có thay đổi, để lịch mỗi giờ không làm đầy nhật ký
   if (changed.length) await db.from("activity_log").insert({ action: "farmbase_sync", col: "zones", doc_id: "farmbase", title: "Đồng bộ FarmBase", name: by, summary: "API FarmBase: " + rows.length + " vùng, thay đổi " + changed.length + (out.added ? ", vùng mới " + out.added : "") });
   return { ...out, syncedAt };
@@ -183,7 +185,7 @@ Deno.serve(async (req) => {
   }
   const at = new Date().toISOString();
   try {
-    const out = await run(by, !!cron && body?.dry === true);
+    const out = await run(by, cron ? (body?.dry === "list" ? "list" : body?.dry === true) : false);
     if (!body?.dry) await save(K_API, { at, ok: true, out });
     return json({ ok: true, ...out });
   } catch (e) {

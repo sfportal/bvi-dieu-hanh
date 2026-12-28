@@ -83,7 +83,7 @@ function fbUnits() {
   const notes = { fb1: { harvest: add(TODAY, 120), note: "Chờ 4 hộ bổ sung CCCD", steps: [{ d: add(TODAY, 2), act: "Thu CCCD 4 hộ còn lại", res: "Đủ 12/12 hộ", done: false }, { d: add(TODAY, -4), act: "Họp thôn chốt danh sách", res: "Có biên bản", done: true }], updatedAt: at(TODAY) },
     fb3: { note: "Hẹn bay flycam", steps: [{ d: add(TODAY, -2), act: "Bay flycam toàn vùng", res: "Ảnh flycam tải lên FarmBase", done: false }], updatedAt: at(TODAY) },
     fb2: { steps: [{ d: add(TODAY, 4), act: "Đo lại lô L-03, L-04", res: "Hết trùng tờ, thửa", done: false }] } };
-  return { syncedAt: at(TODAY, "06:05"), units, notes, last: { ranAt: at(TODAY, "06:00"), syncedAt: at(TODAY, "06:05"), sent: 5, counts: { updated: 2, same: 3 }, unmatched: 0 } };
+  return { syncedAt: at(TODAY, "06:05"), units, notes, last: { ranAt: at(TODAY, "06:00"), syncedAt: at(TODAY, "06:05"), sent: 5, counts: { updated: 2, same: 3, vendors: [{ name: "HTX Demo", on: true }, { name: "HTX Demo Mới", on: true }] }, unmatched: 0 } };
 }
 
 module.exports = { build, fbUnits, TODAY, U };
