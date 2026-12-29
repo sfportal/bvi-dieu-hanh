@@ -7,6 +7,12 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.6.0 (29/12/2026)
+
+- **Chọn tổ chức FarmBase để quản trị** (owner): Quản trị › Tài khoản › khung "Tổ chức FarmBase quản trị", hoặc Vùng đơn vị › Thêm › Chọn tổ chức. Chọn "Mọi tổ chức" hoặc tích từng tổ chức; có ô tìm, Chọn hết, Bỏ hết.
+- Tổ chức không chọn thì vùng của tổ chức đó không hiện ở Vùng đơn vị, Điều hành, Công việc đơn vị và bộ lọc tổ chức. Dữ liệu vẫn lấy đủ từ FarmBase, bỏ chọn không xóa gì, chọn lại là hiện ngay.
+- Khi đang ở chế độ chỉ tổ chức được chọn, tổ chức mới trên FarmBase không tự hiện, owner tích thêm.
+
 ## 2.5.1 (28/12/2026)
 
 - **Vùng đơn vị lấy đủ mọi tổ chức trên FarmBase**: trước đây chỉ lấy các tổ chức đã có sẵn trong danh sách nên tổ chức mới không bao giờ hiện. Giờ tổ chức mới, vùng mới đang hoạt động tự hiện sau mỗi giờ.
