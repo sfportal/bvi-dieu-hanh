@@ -181,8 +181,16 @@ async function handleFbView(req: Request) {
   if (!who?.user) return json({ error: "not_signed_in" }, 401);
   const { data: me } = await db.from("profiles").select("role,active,org_id").eq("id", who.user.id).single();
   if (!me || !me.active || !["owner", "manager", "staff"].includes(me.role)) return json({ error: "Chỉ owner, quản lý, nhân viên xem được" }, 403);
-  const org = me.org_id || BVI, K_NOTES = okey(org, FBS_NOTES), K_UNITS = okey(org, FBS_UNITS), K_LAST = okey(org, FBS_LAST);
+  const org = me.org_id || BVI, K_NOTES = okey(org, FBS_NOTES), K_UNITS = okey(org, FBS_UNITS), K_LAST = okey(org, FBS_LAST), K_ORGS = okey(org, FBS_ORGS);
   const body = await req.json().catch(() => ({}));
+  if (body && body.action === "orgs") {
+    // owner chọn tổ chức FarmBase được quản trị; all = theo dõi mọi tổ chức (mặc định)
+    if (me.role !== "owner") return json({ error: "Chỉ owner chọn được tổ chức" }, 403);
+    const L = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map((x) => fbStr(x, 160)).filter(Boolean))].slice(0, 500);
+    const v = body.all ? { all: true } : { all: false, ids: L(body.ids), names: L(body.names) };
+    await db.from("app_secrets").upsert({ k: K_ORGS, v: JSON.stringify({ ...v, at: new Date().toISOString(), by: who.user.id }) });
+    return json({ ok: true, orgs: v });
+  }
   if (body && body.action === "note") {
     // ghi chú, ngày vụ, bước tiếp theo của một vùng FarmBase (lưu ở app_secrets fbsync:notes), giữ nguyên tiến độ hồ sơ giấy (prog)
     const id = fbStr(body.id, 64); if (!id) return json({ error: "Thiếu id vùng" }, 400);
@@ -200,8 +208,20 @@ async function handleFbView(req: Request) {
   const { data: u0 } = await db.from("app_secrets").select("v").eq("k", K_UNITS).maybeSingle();
   const { data: n1 } = await db.from("app_secrets").select("v").eq("k", K_NOTES).maybeSingle();
   const { data: l0 } = await db.from("app_secrets").select("v").eq("k", K_LAST).maybeSingle();
+  const { data: o0 } = await db.from("app_secrets").select("v").eq("k", K_ORGS).maybeSingle();
   const U = u0 ? JSON.parse(u0.v as string) : { units: {} }, L = l0 ? JSON.parse(l0.v as string) : null;
-  return json({ syncedAt: U.syncedAt || null, units: Object.values(U.units || {}), notes: n1 ? JSON.parse(n1.v as string) : {}, last: L ? { ranAt: L.ranAt, syncedAt: L.syncedAt, sent: L.sent, counts: L.counts, unmatched: (L.unmatched || []).length } : null });
+  let O: any = { all: true }; try { if (o0) O = JSON.parse(o0.v as string); } catch (_) { /* giữ mặc định */ }
+  const all: any[] = Object.values(U.units || {}), vens: any[] = L?.counts?.vendors || [];
+  // tổ chức không được chọn thì không trả vùng nào của tổ chức đó (mọi trang dùng /api/fb: Vùng đơn vị, Điều hành, Công việc)
+  const pick = (id: string, name: string) => O.all !== false || (!!id && (O.ids || []).includes(id)) || (!!name && (O.names || []).includes(name));
+  const units = all.filter((u) => pick(u.vendorId, u.vendor));
+  // danh sách đủ mọi tổ chức để owner chọn (kể cả tổ chức chưa có vùng hoạt động)
+  const orgList = me.role === "owner" ? (() => { const m = new Map<string, any>();
+    vens.forEach((v) => m.set(v.name, { id: v.id || "", name: v.name, on: v.on !== false, n: 0 }));
+    all.forEach((u) => { if (!u.vendor) return; const x = m.get(u.vendor) || { id: u.vendorId || "", name: u.vendor, on: true, n: 0 }; x.n++; if (!x.id) x.id = u.vendorId || ""; m.set(u.vendor, x); });
+    return [...m.values()].map((x) => ({ ...x, sel: pick(x.id, x.name) })); })() : undefined;
+  const counts = L?.counts ? { ...L.counts, vendors: vens.filter((v) => pick(v.id || "", v.name)) } : undefined;
+  return json({ syncedAt: U.syncedAt || null, units, hidden: all.length - units.length, orgs: { all: O.all !== false, at: O.at || null }, orgList, notes: n1 ? JSON.parse(n1.v as string) : {}, last: L ? { ranAt: L.ranAt, syncedAt: L.syncedAt, sent: L.sent, counts, unmatched: (L.unmatched || []).length } : null });
 }
 
 // ---- trang "Mục tiêu công ty": chỉ owner và quản lý được owner cấp quyền xem; quản lý ghi nhận, phân công ----
@@ -370,6 +390,7 @@ function needKeys(arr: string[]): string[] {
 const FBS_LAST = "fbsync:last";
 const FB_N = 12;
 const FBS_NOTES = "fbsync:notes"; // ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase
+const FBS_ORGS = "fbsync:orgs"; // tổ chức FarmBase owner chọn để quản trị: { all, ids[], names[] }; chưa có = mọi tổ chức
 const FBS_UNITS = "fbsync:units"; // toàn bộ vùng FarmBase đã đồng bộ (trang "Vùng FarmBase")
 const FB_STATUS = ["ACTIVE", "PENDING", "INACTIVE"];
 const FB_DEEP = ["f", "fNoId", "fNoImg", "p", "pNoImg", "pNoPage", "pNoPlot", "pNoTrees", "pNoArea", "pZero", "dup", "issues"];

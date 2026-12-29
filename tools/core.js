@@ -170,6 +170,7 @@ function vAccounts(){
   h+=vMenus();
   h+=vTl();
   h+='<div id="htRoot"></div>'; setTimeout(()=>{ if(window.HT) HT.mount(document.getElementById("htRoot"),PROFILE); },0); // khung Hệ thống (he-thong.js)
+  h+=vFbOrgs();
   h+=vFbApi();
   return h;
 }
@@ -238,6 +239,7 @@ function vTl(){
 }
 function bindTl(A){
   bindFbApi(A);
+  A.querySelectorAll("[data-fborgs]").forEach(b=>b.addEventListener("click",openFbOrgs));
   if(!TL||TL.error) return;
   $("#tlPf")?.addEventListener("submit",async e=>{ e.preventDefault(); const m=$("#tlM"), v=$("#tlPin").value.trim(); if(v.length<6){ m.textContent="PIN cần ít nhất 6 ký tự."; return; }
     m.textContent="Đang lưu…"; const r=await tlPost({action:"set_pin",pin:v}); if(r.error){ m.textContent=r.error==="pin_length"?"PIN từ 6 đến 64 ký tự.":"Chưa lưu được: "+r.error; return; }
@@ -712,7 +714,40 @@ async function loadFbu(){ if(FBUL) return; FBUL=true;
     FBJ=jr.error?[]:(jr.data||[]);
     if(FBJ.length){ const jp=await SB.rpc("job_people"); FBJP={}; (jp.data||[]).forEach(x=>FBJP[x.id]=x.name); } }
   catch(e){ FBUERR="Không kết nối được máy chủ"; FBU={units:[]}; }
-  await fbProg(!!FBM.fresh); FBUL=false; if(ui.view==="vung-fb") render(); }
+  await fbProg(!!FBM.fresh); FBUL=false; if(ui.view==="vung-fb") render(); else if(ui.view==="tai-khoan") softRender(); }
+/* ---------- Tổ chức FarmBase quản trị (chỉ owner): chọn tổ chức nào hiện ở Vùng đơn vị, Điều hành, Công việc đơn vị.
+   Máy chủ lọc ở /api/fb (app_secrets fbsync:orgs). Đồng bộ vẫn lấy đủ mọi tổ chức, bỏ chọn không xóa dữ liệu. ---------- */
+const fbOrgN=()=>(FBU?.last?.counts?.vendors||[]).length;
+function vFbOrgs(){ if(!isOwner()) return "";
+  const s=FBU===null?"Đang tải…":FBUERR?esc(FBUERR):FBU.orgs?.all!==false?"Đang theo dõi <b>mọi tổ chức</b> trên FarmBase, tổ chức mới tự hiện.":"Đang quản trị <b>"+fbOrgN()+"</b> tổ chức"+(FBU.hidden?", ẩn "+FBU.hidden+" vùng của tổ chức khác":"")+".";
+  if(FBU===null) loadFbu();
+  return '<div class="panel" style="margin-top:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div style="min-width:0;flex:1 1 220px"><h2 style="margin:0">Tổ chức FarmBase quản trị</h2><div class="sub">'+s+'</div></div><button class="btn" data-fborgs>Chọn tổ chức</button></div></div>'; }
+async function openFbOrgs(){ if(!isOwner()) return;
+  if(!FBU?.orgList){ toast("Đang tải danh sách tổ chức…"); FBU=null; await loadFbu(); }
+  if(!FBU?.orgList){ toast(FBUERR||"Chưa tải được danh sách tổ chức"); return; }
+  const L=FBU.orgList.slice().sort((a,b)=>(b.n>0)-(a.n>0)||a.name.localeCompare(b.name,"vi")), all=FBU.orgs?.all!==false;
+  showDrawer('<div class="dh"><div style="min-width:0"><h2>Tổ chức FarmBase quản trị</h2><div class="sub">Chỉ vùng của tổ chức được chọn hiện ở Vùng đơn vị, Điều hành, Công việc đơn vị. Bỏ chọn không xóa dữ liệu.</div></div><button class="btn sm" data-close>Đóng</button></div>'
+   +'<div class="db"><label class="chk" style="display:flex"><input type="radio" name="fboM" value="all"'+(all?" checked":"")+'><span><b>Mọi tổ chức</b>, tổ chức mới tự hiện</span></label>'
+   +'<label class="chk" style="display:flex;margin-top:4px"><input type="radio" name="fboM" value="pick"'+(all?"":" checked")+'><span><b>Chỉ tổ chức được chọn</b>, tổ chức mới phải chọn thêm</span></label>'
+   +'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input id="fboQ" placeholder="Tìm tổ chức" style="flex:1 1 160px;min-width:0"><button class="btn sm" id="fboA">Chọn hết</button><button class="btn sm" id="fboN">Bỏ hết</button></div>'
+   +'<div class="sub" id="fboC" style="margin-top:6px"></div><div id="fboL" style="margin-top:4px">'+L.map(x=>'<label class="chk" data-fbon="'+esc(norm(x.name))+'" style="display:flex;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" class="fboOn" data-id="'+esc(x.id||"")+'" data-name="'+esc(x.name)+'"'+(all||x.sel?" checked":"")+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(x.name)+'<span class="sub" style="display:block;font-size:12px">'+(x.n?x.n+" vùng đang hoạt động":"Chưa có vùng hoạt động")+(x.on?"":" · đang khóa trên FarmBase")+'</span></span></label>').join("")+'</div>'
+   +'<div class="row" style="gap:6px;margin-top:10px;position:sticky;bottom:0;background:var(--bg);padding:8px 0"><button class="btn pri" id="fboS">Lưu</button><span class="sub" id="fboM"></span></div></div>');
+  const X=()=>[...document.querySelectorAll(".fboOn")], mode=()=>document.querySelector('input[name=fboM]:checked').value, pick=()=>{ document.querySelector('input[name=fboM][value=pick]').checked=true; cnt(); };
+  const cnt=()=>{ const on=X().filter(i=>i.checked); $("#fboC").textContent=mode()==="all"?"Theo dõi cả "+L.length+" tổ chức.":"Đã chọn "+on.length+"/"+L.length+" tổ chức, "+on.reduce((a,i)=>a+((L.find(x=>x.name===i.dataset.name)||{}).n||0),0)+" vùng."; };
+  document.querySelectorAll("input[name=fboM]").forEach(r=>r.addEventListener("change",()=>{ if(mode()==="all") X().forEach(i=>i.checked=true); cnt(); }));
+  X().forEach(i=>i.addEventListener("change",pick));
+  const vis=()=>X().filter(i=>i.closest("label").style.display!=="none");
+  $("#fboA").addEventListener("click",()=>{ vis().forEach(i=>i.checked=true); pick(); });
+  $("#fboN").addEventListener("click",()=>{ vis().forEach(i=>i.checked=false); pick(); });
+  $("#fboQ").addEventListener("input",e=>{ const q=norm(e.target.value); document.querySelectorAll("[data-fbon]").forEach(l=>l.style.display=!q||l.dataset.fbon.includes(q)?"flex":"none"); });
+  cnt();
+  $("#fboS").addEventListener("click",async()=>{ const on=X().filter(i=>i.checked), m=$("#fboM"), b=$("#fboS");
+    const body=mode()==="all"?{action:"orgs",all:true}:{action:"orgs",all:false,ids:on.map(i=>i.dataset.id).filter(Boolean),names:on.map(i=>i.dataset.name)};
+    if(!body.all&&!on.length){ m.textContent="Chọn ít nhất một tổ chức."; return; }
+    b.disabled=true; m.textContent="Đang lưu…";
+    const r=await fbPost(body).catch(()=>({error:"Không kết nối được máy chủ"})); if(r.error){ b.disabled=false; m.textContent="Chưa lưu được: "+r.error; return; }
+    closeDrawer(); toast(body.all?"Đã chuyển về theo dõi mọi tổ chức":"Đã lưu "+on.length+" tổ chức quản trị"); FBF.ven=""; FBU=null; render(); });
+}
 // tiến độ mã (bước, người phụ trách, việc kế tiếp) lấy chung với trang Điều hành
 let FBM={mgr:false,st:[],staff:[],units:{}}, FBMERR=false;
 async function fbProg(fresh){ if(!window.DhUI||!DhUI.progress) return; try{ FBM=await DhUI.progress(dhOpt(),fresh); FBMERR=false; }catch(e){ FBMERR=true; } }
@@ -793,7 +828,7 @@ function vFbUnits(){
   if(FBU===null){ loadFbu(); return '<div class="empty">Đang tải vùng…</div>'; }
   const U=FBU.units||[], L=fbuList(), F=FBF, cnt=f=>U.filter(f).length, old=FBU.syncedAt?fbDays(FBU.syncedAt):null, dk=U.filter(u=>u.deep&&!u.deep.error), sum=k=>dk.reduce((s,u)=>s+(u.deep[k]||0),0);
   let h=FBL_CSS+'<div class="row between" style="gap:8px;flex-wrap:nowrap;align-items:center"><div style="min-width:0"><h1 style="margin:0">Vùng đơn vị</h1></div>'
-   +'<div class="row" style="gap:6px;flex-wrap:nowrap">'+(fbCanSync()?'<button class="btn" id="fbuSync" style="white-space:nowrap"'+(FBSY?' disabled':'')+'>'+(FBSY?'Đang cập nhật…':'Cập nhật ngay')+'</button>':fbRl)+'<details class="fm-m"><summary class="btn" style="white-space:nowrap">Thêm ▾</summary><div>'+(fbCanSync()?fbRl:'')+'<button class="btn" id="fbuPdf">Xuất PDF</button><button class="btn" id="fbuCsv">Tải CSV</button><button class="btn" id="fbuHelp">Hướng dẫn</button></div></details></div></div><div class="sub" style="margin-top:4px">'+U.length+' vùng, '+fmtHa(U.reduce((a,u)=>a+(u.areaM2||0),0)/10000)+' ha, '+sum("f")+' hộ, '+sum("p")+' lô · Lấy từ FarmBase lúc <b>'+(FBU.syncedAt?fbWhen(FBU.syncedAt):"chưa có")+'</b>'+(old>0?' <span style="color:var(--bad)">(đã '+old+' ngày chưa cập nhật)</span>':', tự cập nhật mỗi giờ')+'</div>';
+   +'<div class="row" style="gap:6px;flex-wrap:nowrap">'+(fbCanSync()?'<button class="btn" id="fbuSync" style="white-space:nowrap"'+(FBSY?' disabled':'')+'>'+(FBSY?'Đang cập nhật…':'Cập nhật ngay')+'</button>':fbRl)+'<details class="fm-m"><summary class="btn" style="white-space:nowrap">Thêm ▾</summary><div>'+(fbCanSync()?fbRl:'')+'<button class="btn" id="fbuPdf">Xuất PDF</button>'+(isOwner()?'<button class="btn" data-fborgs>Chọn tổ chức</button>':'')+'<button class="btn" id="fbuCsv">Tải CSV</button><button class="btn" id="fbuHelp">Hướng dẫn</button></div></details></div></div><div class="sub" style="margin-top:4px">'+U.length+' vùng, '+fmtHa(U.reduce((a,u)=>a+(u.areaM2||0),0)/10000)+' ha, '+sum("f")+' hộ, '+sum("p")+' lô · Lấy từ FarmBase lúc <b>'+(FBU.syncedAt?fbWhen(FBU.syncedAt):"chưa có")+'</b>'+(old>0?' <span style="color:var(--bad)">(đã '+old+' ngày chưa cập nhật)</span>':', tự cập nhật mỗi giờ')+(FBU.orgs?.all===false?' · Quản trị '+fbOrgN()+' tổ chức'+(isOwner()?' <button class="btn sm" data-fborgs style="padding:0 8px">Đổi</button>':''):'')+'</div>';
   if(FBUERR) h+='<div class="alert bad" style="margin-top:8px">'+esc(FBUERR)+'</div>';
   if(FBMERR) h+='<div class="alert" style="margin-top:8px">Chưa đọc được bước và ngày hẹn của các mã. Bấm Tải lại.</div>';
   if(!U.length) return h+'<div class="empty" style="margin-top:12px">Chưa có dữ liệu vùng từ FarmBase.</div>';
@@ -866,6 +901,7 @@ function fbPdf(L){
   const w=window.open("","_blank"); if(!w){ toast("Trình duyệt chặn cửa sổ mới, hãy cho phép rồi bấm lại"); return; } w.document.open(); w.document.write(html); w.document.close(); }
 function bindFbUnits(A){
   $("#fbuPdf")?.addEventListener("click",()=>fbPdf(fbuList()));
+  A.querySelectorAll("[data-fborgs]").forEach(b=>b.addEventListener("click",openFbOrgs));
   setTimeout(()=>fbStickyHead(A),0);
   $("#fbuSync")?.addEventListener("click",fbSync);
   $("#fbuRe")?.addEventListener("click",()=>{ FBU=null; if(window.DhUI&&DhUI.progress) FBM.fresh=true; render(); });
