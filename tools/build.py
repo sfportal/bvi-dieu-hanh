@@ -50,7 +50,10 @@ _root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 _ver=open(os.path.join(_root,'VERSION')).read().strip()
 _JSZIP='<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>'
 assert s.count(_JSZIP)==1, 'thiếu thẻ script jszip'
-s=s.replace(_JSZIP,'<script>window.APP_VER="'+_ver+'";</script>\n<script src="he-thong.js"></script>\n'+_JSZIP)
+# JSZip không còn trang nào dùng (từ bản tinh gọn 2.0): bỏ để trang nhẹ hơn ~95 KB
+s=s.replace(_JSZIP,'<script>window.APP_VER="'+_ver+'";</script>\n<script src="he-thong.js"></script>')
+# mở sẵn kết nối tới máy chủ dữ liệu, thư viện, phông chữ để lần tải đầu nhanh hơn
+R('<link rel="preconnect" href="https://fonts.googleapis.com">','<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n<link rel="preconnect" href="https://pkckduidwfcncipwzdxa.supabase.co" crossorigin>')
 from sri import add_sri
 s=add_sri(s)
 import os

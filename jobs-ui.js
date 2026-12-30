@@ -20,11 +20,13 @@ const toast=t=>{ if(typeof window.toast==="function") window.toast(t); };
 const dtm=iso=>{ if(!iso) return ""; const d=new Date(new Date(iso).getTime()+7*3600e3).toISOString(); return d.slice(8,10)+"/"+d.slice(5,7)+" "+d.slice(11,16); };
 
 async function loadAll(){
+ // người và trang việc đầu tiên tải song song
+ const first=SB.from("job_tasks").select("*").order("created_at").range(0,999).then(r=>r); // .then để gửi ngay
  const p=await SB.rpc("job_people");
  if(p.error){ NOTABLE=true; MAIN.innerHTML='<div class="msg warn">'+esc(errText(p.error))+(ME.role==="owner"?' Làm theo <a href="huong-dan/chay-sql.html#cong-viec" target="_blank" rel="noopener"><b>hướng dẫn chạy SQL</b></a> (khoảng 1 phút).':' Báo owner chạy file cập nhật công việc trong Supabase.')+'</div>'; return false; }
  PEOPLE=(p.data||[]).sort((a,b)=>String(a.name).localeCompare(String(b.name),"vi")); PMAP={}; PEOPLE.forEach(x=>PMAP[x.id]=x);
  MGR=!!(PMAP[ME.id]&&PMAP[ME.id].mgr);
- const all=[]; for(let from=0;;from+=1000){ const {data,error}=await SB.from("job_tasks").select("*").order("created_at").range(from,from+999); if(error){ MAIN.innerHTML='<div class="msg bad">'+esc(errText(error))+'</div>'; return false; } all.push(...data); if(data.length<1000) break; }
+ const all=[]; for(let from=0;;from+=1000){ const {data,error}=from?await SB.from("job_tasks").select("*").order("created_at").range(from,from+999):await first; if(error){ MAIN.innerHTML='<div class="msg bad">'+esc(errText(error))+'</div>'; return false; } all.push(...data); if(data.length<1000) break; }
  TASKS=all; return true;
 }
 async function refresh(){ await loadAll(); route(); loadVS(); }
@@ -33,7 +35,7 @@ async function loadFb(){
  try{ const {data}=await SB.auth.getSession(); const hd={"Content-Type":"application/json",apikey:SBKEY,Authorization:"Bearer "+(data.session?.access_token||"")};
   const full=["owner","manager"].includes(ME.role);
   let j=null;
-  if(full){ const r=await fetch(SBURL+"/functions/v1/api/fb",{method:"POST",headers:hd,body:"{}"}); j=await r.json().catch(()=>null); }
+  if(full){ if(window.fbView) j=await window.fbView().catch(()=>null); else { const r=await fetch(SBURL+"/functions/v1/api/fb",{method:"POST",headers:hd,body:"{}"}); j=await r.json().catch(()=>null); } }
   if(!j||j.error){ const r=await SB.rpc("job_fb_units"); j=r.error?null:{units:r.data||[]}; }
   if(j&&!j.error){ FBUNITS=(j.units||[]).map(u=>({id:u.id,name:u.name||u.id,code:u.code||"",ward:u.ward||"",province:u.province||""})).sort((a,b)=>a.name.localeCompare(b.name,"vi")); if(full&&j.notes) FBNOTES=j.notes; }
   else FBUNITS=[];

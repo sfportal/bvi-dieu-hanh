@@ -87,6 +87,12 @@ extension/farmbase-ho-so-tu-dong/  Extension Chrome kiểm tra hồ sơ vùng, c
 
 Thêm một trang mới: thêm mã trang vào `NAV`, `VLAB` và `navOk` trong `source.html`, thêm route trong `build.py` (xem các dòng có `"api"` và `"thu-chi"` làm mẫu), viết `vTenTrang()` và `bindTenTrang(A)` trong `core.js`.
 
+### 2.1a Hiệu năng (từ 2.8.0)
+
+- Danh sách vùng FarmBase (`POST /api/fb`, ~100 KB, máy chủ ~1 giây) chỉ tải qua `window.fbView()` trong `tools/core.js`: dùng chung cho mọi trang, giữ 60 giây, tải trước khi đăng nhập xong. Ghi qua `fbPost` hoặc `fbView(true)` thì tải lại. Trang mới cần vùng FarmBase thì gọi hàm này, đừng tự `fetch`.
+- Truy vấn Supabase chỉ chạy khi gọi `.then`/`await`; muốn gửi song song thì gom vào `Promise.all` hoặc gọi `.then(r=>r)` ngay.
+- Policy RLS: bọc hàm vai trò trong `(select ...)` (`(select my_role())`, `(select auth.uid())`) để Postgres tính một lần mỗi truy vấn. Gọi hàm theo từng dòng như `job_can(id, …)` từng làm đọc 377 việc mất ~0,5 giây (xem `supabase/tang-toc-quyen.sql`).
+
 ### 2.2 Bản đầy đủ (1.10.0) và bản tinh gọn (2.0)
 
 - Từ 2.0.0, `main` là **bản tinh gọn**: chỉ giữ mã các trang đang hiện. Các trang đã ẩn từ 24/12/2026 (Tổng quan, Mục tiêu, Đối soát việc, Thu chi, Công việc cũ, Kế hoạch, Lịch, Hỗ trợ, Báo cáo, Thống kê, Vùng trồng, Hồ sơ, Hợp đồng, Công ty và soạn báo cáo khách, Sales, Nhân sự, Liên hệ, Hướng dẫn cũ, FAQ) chỉ còn ở **bản đầy đủ**: tag `v1.10.0` (trang Releases của repo), commit `1ef04be`.

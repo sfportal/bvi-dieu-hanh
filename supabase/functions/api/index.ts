@@ -205,10 +205,10 @@ async function handleFbView(req: Request) {
     await db.from("app_secrets").upsert({ k: K_NOTES, v: JSON.stringify(N) });
     return json({ ok: true, note: N[id] });
   }
-  const { data: u0 } = await db.from("app_secrets").select("v").eq("k", K_UNITS).maybeSingle();
-  const { data: n1 } = await db.from("app_secrets").select("v").eq("k", K_NOTES).maybeSingle();
-  const { data: l0 } = await db.from("app_secrets").select("v").eq("k", K_LAST).maybeSingle();
-  const { data: o0 } = await db.from("app_secrets").select("v").eq("k", K_ORGS).maybeSingle();
+  // một lần đọc thay cho bốn lần nối tiếp (trang Điều hành, Vùng đơn vị, Công việc đều chờ phần này)
+  const { data: kv } = await db.from("app_secrets").select("k,v").in("k", [K_UNITS, K_NOTES, K_LAST, K_ORGS]);
+  const row = (k: string) => (kv || []).find((r) => r.k === k) || null;
+  const u0 = row(K_UNITS), n1 = row(K_NOTES), l0 = row(K_LAST), o0 = row(K_ORGS);
   const U = u0 ? JSON.parse(u0.v as string) : { units: {} }, L = l0 ? JSON.parse(l0.v as string) : null;
   let O: any = { all: true }; try { if (o0) O = JSON.parse(o0.v as string); } catch (_) { /* giữ mặc định */ }
   const all: any[] = Object.values(U.units || {}), vens: any[] = L?.counts?.vendors || [];

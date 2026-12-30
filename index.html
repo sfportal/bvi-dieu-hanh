@@ -3,6 +3,9 @@
 <title>BVI Điều hành</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://pkckduidwfcncipwzdxa.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: sticky top bar + tabs on desktop, bottom nav on phone; content as working lists, drawer for detail. */
@@ -270,19 +273,18 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="2.7.0";</script>
+<script>window.APP_VER="2.8.0";</script>
 <script src="he-thong.js?v=291dad8f"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="sales-core.js?v=89950b8d"></script>
 <script src="jobs-core.js?v=dd8b214b"></script>
-<script src="jobs-ui.js?v=5b849011"></script>
+<script src="jobs-ui.js?v=d6e90f5f"></script>
 <script src="kpi-core.js?v=7cf4f3df"></script>
-<script src="kq-ui.js?v=4030d2da"></script>
+<script src="kq-ui.js?v=b8dd36dd"></script>
 <script src="org-ui.js?v=2083c719"></script>
 <script src="hd-ui.js?v=14e54030"></script>
 <script src="dh-core.js?v=ffb9aa43"></script>
-<script src="dh-ui.js?v=e77ce240"></script>
+<script src="dh-ui.js?v=76325773"></script>
 <script>
 "use strict";
 let assetsNs=null, userCan=false;
@@ -435,9 +437,11 @@ async function startSession(){
   if(fieldGo()) return;
   logEv("open"); if(!REAL&&!window._seenT){ window._seenT=setInterval(()=>{ if(document.visibilityState==="visible") logEv("open"); },15*60e3); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") logEv("open"); }); } userCan=["owner","manager"].includes(prof.role); me=prof.person_id||null; viewerName=prof.name||prof.email;
   if(prof.role!=="viewer") assetsNs=makeAssets();
-  await menuLoad();
+  // quyền menu, dữ liệu chung và vùng FarmBase (chậm nhất, ~1 giây) tải song song
+  const mL=menuLoad(), dL=loadAll(); dL.catch(()=>{}); if(["owner","manager"].includes(prof.role)) window.fbView().catch(()=>{});
+  await mL;
   shellAuth(true); renderShell(); $("#app").innerHTML='<div class="empty">Đang tải dữ liệu…</div>';
-  try{ await loadAll(); }catch(e){ $("#app").innerHTML='<div class="alert bad">Không đọc được dữ liệu: '+esc(e.message||"")+'. Tải lại trang.</div>'; return; }
+  try{ await dL; }catch(e){ $("#app").innerHTML='<div class="alert bad">Không đọc được dữ liệu: '+esc(e.message||"")+'. Tải lại trang.</div>'; return; }
   loadedCols=new Set(COLS); ready=true; subscribe(); render();
 }
 async function boot(){
@@ -908,7 +912,13 @@ function bindKq(){ const el=document.getElementById("kqRoot"); if(el&&window.KqU
 function bindJobs(){ const el=document.getElementById("vjRoot"); if(el&&window.JobsUI) JobsUI.mount(el,{sb:SB,url:SB_URL,key:SB_KEY,me:PROFILE,dh:dhOpt,goals:()=>Object.fromEntries(Object.entries(RAW.goals||{}).filter(([,g])=>!g.mau)),links:()=>RAW.goal_links||{},setGoal:(id,g)=>put("goal_links",id,{goal:g,at:new Date().toISOString(),by:PROFILE.id})}); }
 let FBU=null, FBUERR="", FBUL=false, FBN={}, FBJ=[], FBJP={}; const pname2=id=>FBJP[id]||""; // FBN: ghi chú, ngày vụ, bước tiếp theo, tiến độ hồ sơ giấy theo id vùng FarmBase (API /api/fb, lưu app_secrets fbsync:notes)
 window.fbSetNote=(id,n)=>{ FBN[id]=n; }; // trang Công việc đơn vị sửa bước tiếp theo thì cập nhật luôn ở đây
-async function fbPost(body){ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body||{})});
+// /api/fb (danh sách vùng FarmBase ~100 KB, máy chủ mất ~1 giây): các trang Điều hành, Vùng đơn vị, Công việc, Kết quả tháng dùng chung một lần tải, giữ 60 giây; ghi gì qua fbPost thì tải lại
+let FBV=null;
+window.fbView=force=>{ if(force||!FBV||Date.now()-FBV.t>60e3){ const p=(async()=>{ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"});
+    const j=await res.json().catch(()=>null); return j||{error:"Lỗi "+res.status}; })();
+  FBV={t:Date.now(),p}; p.then(j=>{ if(j.error&&FBV&&FBV.p===p) FBV=null; },()=>{ if(FBV&&FBV.p===p) FBV=null; }); }
+  return FBV.p; };
+async function fbPost(body){ if(body&&body.action) FBV=null; const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:JSON.stringify(body||{})});
   const j=await res.json().catch(()=>null); return j||{error:"Lỗi "+res.status}; }
 // Bước tiếp theo: [{d: ngày, act: làm gì, res: kết quả cần đạt, done}]
 const fbToday=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
@@ -1018,14 +1028,14 @@ function fbTable(L){
      +(u.flags||[]).map(f=>'<td class="c">'+cell(f)+'</td>').join("")
      +FB_DP.map(([k])=>'<td class="c"'+(k==="dup"&&d?.dupPlots?.length?' title="Lô trùng: '+esc(d.dupPlots.join(", "))+'"':'')+'>'+(!ok?'<span class="fn">–</span>':d[k]>0?'<span class="'+(k==="dup"||k==="pZero"?"n2":"n1")+'">'+d[k]+'</span>':'<span class="f0">✓</span>')+'</td>').join("")+'</tr>'; }).join("");
   return FBT_CSS+'<div class="fbt"><table>'+head+rows+'</table></div>'; }
-async function loadFbu(){ if(FBUL) return; FBUL=true;
-  try{ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"});
-    const j=await res.json().catch(()=>null); if(!j||j.error){ FBUERR=String(j?.error||("Lỗi "+res.status)); FBU={units:[]}; } else { FBUERR=""; FBU=j; }
+async function loadFbu(force){ if(FBUL) return; FBUL=true;
+  try{ // vùng FarmBase và công việc gắn vùng tải song song
+    const [j,jr,jp]=await Promise.all([window.fbView(force),SB.from("job_tasks").select("id,title,note,status,due_on,fb_unit_id,late,assignee_id,confirmed_at,last_report_at,created_at,auto_cancel").not("fb_unit_id","is",null).is("parent_id",null).limit(2000),SB.rpc("job_people")]);
+    if(!j||j.error){ FBUERR=String(j?.error||"Lỗi máy chủ"); FBU={units:[]}; } else { FBUERR=""; FBU=j; }
     FBN=(j&&!j.error&&j.notes)||{};
     // công việc (tab Công việc đơn vị) gắn với vùng FarmBase: hiện trong chi tiết vùng và lịch
-    const jr=await SB.from("job_tasks").select("id,title,note,status,due_on,fb_unit_id,late,assignee_id,confirmed_at,last_report_at,created_at,auto_cancel").not("fb_unit_id","is",null).is("parent_id",null).limit(2000);
     FBJ=jr.error?[]:(jr.data||[]);
-    if(FBJ.length){ const jp=await SB.rpc("job_people"); FBJP={}; (jp.data||[]).forEach(x=>FBJP[x.id]=x.name); } }
+    FBJP={}; (jp.data||[]).forEach(x=>FBJP[x.id]=x.name); }
   catch(e){ FBUERR="Không kết nối được máy chủ"; FBU={units:[]}; }
   await fbProg(!!FBM.fresh); FBUL=false; if(ui.view==="vung-fb") render(); else if(ui.view==="tai-khoan") softRender(); }
 /* ---------- Tổ chức FarmBase quản trị (chỉ owner): chọn tổ chức nào hiện ở Vùng đơn vị, Điều hành, Công việc đơn vị.
@@ -1036,7 +1046,7 @@ function vFbOrgs(){ if(!isOwner()) return "";
   if(FBU===null) loadFbu();
   return '<div class="panel" style="margin-top:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div style="min-width:0;flex:1 1 220px"><h2 style="margin:0">Tổ chức FarmBase quản trị</h2><div class="sub">'+s+'</div></div><button class="btn" data-fborgs>Chọn tổ chức</button></div></div>'; }
 async function openFbOrgs(){ if(!isOwner()) return;
-  if(!FBU?.orgList){ toast("Đang tải danh sách tổ chức…"); FBU=null; await loadFbu(); }
+  if(!FBU?.orgList){ toast("Đang tải danh sách tổ chức…"); FBU=null; await loadFbu(true); }
   if(!FBU?.orgList){ toast(FBUERR||"Chưa tải được danh sách tổ chức"); return; }
   const L=FBU.orgList.slice().sort((a,b)=>(b.n>0)-(a.n>0)||a.name.localeCompare(b.name,"vi")), all=FBU.orgs?.all!==false;
   showDrawer('<div class="dh"><div style="min-width:0"><h2>Tổ chức FarmBase quản trị</h2><div class="sub">Chỉ vùng của tổ chức được chọn hiện ở Vùng đơn vị, Điều hành, Công việc đơn vị. Bỏ chọn không xóa dữ liệu.</div></div><button class="btn sm" data-close>Đóng</button></div>'
@@ -1135,7 +1145,7 @@ const fbGone=u=>!!(u.seenAt&&FBU?.syncedAt&&new Date(FBU.syncedAt)-new Date(u.se
 async function fbSync(){ if(FBSY) return; FBSY=true; render(); let r;
   try{ const {data}=await SB.auth.getSession(); const res=await fetch(SB_URL+"/functions/v1/farmbase-sync",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"}); r=await res.json().catch(()=>null)||{error:"Lỗi "+res.status}; }catch(e){ r={error:"Không kết nối được máy chủ"}; }
   FBSY=false; if(r.error){ toast("Chưa cập nhật được: "+r.error); if(ui.view==="vung-fb") render(); return; }
-  toast(r.recent?"Số liệu vừa cập nhật dưới 1 phút trước":r.updated?"Đã cập nhật, "+r.updated+" vùng có thay đổi":"Đã cập nhật, không có gì thay đổi"); await loadFbu(); }
+  toast(r.recent?"Số liệu vừa cập nhật dưới 1 phút trước":r.updated?"Đã cập nhật, "+r.updated+" vùng có thay đổi":"Đã cập nhật, không có gì thay đổi"); await loadFbu(true); }
 function vFbUnits(){
   if(!canJobs()) return '<div class="alert bad">Chỉ owner, quản lý và nhân viên xem trang này.</div>';
   if(FBU===null){ loadFbu(); return '<div class="empty">Đang tải vùng…</div>'; }
@@ -1217,7 +1227,7 @@ function bindFbUnits(A){
   A.querySelectorAll("[data-fborgs]").forEach(b=>b.addEventListener("click",openFbOrgs));
   setTimeout(()=>fbStickyHead(A),0);
   $("#fbuSync")?.addEventListener("click",fbSync);
-  $("#fbuRe")?.addEventListener("click",()=>{ FBU=null; if(window.DhUI&&DhUI.progress) FBM.fresh=true; render(); });
+  $("#fbuRe")?.addEventListener("click",()=>{ FBU=null; FBV=null; if(window.DhUI&&DhUI.progress) FBM.fresh=true; render(); });
   $("#fbuHelp")?.addEventListener("click",()=>{ if(window.HdUI) HdUI.open("vung-fb"); else window.open("huong-dan/vung-farmbase.html","_blank"); });
   const set=(id,k,ev)=>$(id)?.addEventListener(ev||"change",e=>{ FBF[k]=e.target.value; FBF.n=60; if(ev==="input"){ clearTimeout(set.t); set.t=setTimeout(()=>{ render(); const q=$("#fbuQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },250); } else render(); });
   set("#fbuQ","q","input"); set("#fbuSt","st"); set("#fbuVen","ven"); set("#fbuS","s"); set("#fbuOwn","own"); set("#fbuCrit","crit");

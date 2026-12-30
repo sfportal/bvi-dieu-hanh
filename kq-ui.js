@@ -73,9 +73,10 @@ function who(p,st,r){ const hc=hcode(p.id); return '<button type="button" class=
 // ---------- dữ liệu ----------
 const monFrom=m=>m+"-01";
 async function load(){
+ const bd=Promise.all([SB.rpc("job_board",{p_from:monFrom(MON),p_to:KC.monthEnd(MON)}),SB.from("kq_months").select("*").eq("month",MON).maybeSingle(),SB.from("kq_months").select("month,data").lt("month",MON).order("month",{ascending:false}).limit(1)]);
  const pr=await SB.rpc("job_people"); if(pr.error) throw pr.error;
  PEOPLE=(pr.data||[]).sort((a,b)=>String(a.name).localeCompare(String(b.name),"vi")); PMAP={}; PEOPLE.forEach(p=>PMAP[p.id]=p); MGRJ=!!(PMAP[ME.id]&&PMAP[ME.id].mgr);
- const [b,k,pv]=await Promise.all([SB.rpc("job_board",{p_from:monFrom(MON),p_to:KC.monthEnd(MON)}),SB.from("kq_months").select("*").eq("month",MON).maybeSingle(),SB.from("kq_months").select("month,data").lt("month",MON).order("month",{ascending:false}).limit(1)]);
+ const [b,k,pv]=await bd;
  if(b.error) throw b.error; if(k.error) throw k.error;
  BOARD=b.data||[]; DATA=(k.data&&k.data.data)||{}; UPD=k.data?{at:k.data.updated_at,by:k.data.updated_by}:null; PREVNS=((pv.data||[])[0]||{}).data?.NS||{};
 }
@@ -220,7 +221,7 @@ function openEdit(){ const T={...T0,...(DATA.T||{})};
   if(error){ D$("#kqSave").disabled=false; D$("#kqM").textContent="Chưa lưu được: "+errText(error); return; }
   DATA=data; UPD={at:new Date().toISOString(),by:ME.id}; toast("Đã lưu kết quả tháng"); closeDrawer(); draw(); };
 }
-async function fbCodes(){ if(!isOwner()||FBCODES!=null) return; try{ const {data}=await SB.auth.getSession(); const r=await fetch(SBURL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SBKEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"}); const j=await r.json().catch(()=>null); if(j&&!j.error) FBCODES=(j.units||[]).filter(u=>u.code).length; }catch(e){} }
+async function fbCodes(){ if(!isOwner()||FBCODES!=null) return; try{ let j; if(window.fbView) j=await window.fbView(); else { const {data}=await SB.auth.getSession(); const r=await fetch(SBURL+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:SBKEY,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"}); j=await r.json().catch(()=>null); } if(j&&!j.error) FBCODES=(j.units||[]).filter(u=>u.code).length; }catch(e){} }
 async function refresh(){ ROOT.innerHTML='<div class="sub" style="padding:30px;text-align:center">Đang tải kết quả '+mLab(MON).toLowerCase()+'…</div>';
  try{ await load(); }catch(e){ ROOT.innerHTML='<div class="msg warn" style="margin:10px 0">'+esc(errText(e))+(isOwner()?' Làm theo <a href="huong-dan/chay-sql.html#ket-qua-thang" target="_blank" rel="noopener"><b>hướng dẫn chạy SQL</b></a> (khoảng 1 phút).':' Báo owner chạy file cập nhật trong Supabase.')+'</div>'; return; }
  if(document.body.contains(ROOT)) draw(); }
