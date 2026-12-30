@@ -20,7 +20,7 @@ const FB = (() => {
   const nv = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const vendorMatch = (name, keys = DEFAULT_VENDOR_KEYS) => { const n = ' ' + nv(name).replace(/[^a-z0-9]+/g, ' ') + ' '; return keys.some(k => /^\d+$/.test(k) ? n.includes(' ' + k + ' ') : n.includes(nv(k))); };
   const deepOk = r => r.deep && !r.deep.error && r.deep.sum.issues === 0;
-  // file scan hồ sơ (tên chứa "scan_hoso" trong thư viện vùng): 1 có, 0 chưa có, -1 lỗi đọc, null chưa kiểm tra
+  // file scan hồ sơ (tên có chữ "scan" trong thư viện vùng): 1 có, 0 chưa có, -1 lỗi đọc, null chưa kiểm tra
   const scanState = r => !r.scan ? null : r.scan.error ? -1 : r.scan.n > 0 ? 1 : 0;
 
   function summarize(rows) {

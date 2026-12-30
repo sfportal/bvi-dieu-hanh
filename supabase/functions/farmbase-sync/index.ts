@@ -106,7 +106,7 @@ async function deepOf(tok: string, pu: string) {
   s.dupG = dups.slice(0, 50).map((g) => g.slice(0, 20).map((r) => r.c).filter(Boolean)).filter((g) => g.length > 1);
   return s;
 }
-const isScan = (n: unknown) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s\-.]+/g, "_").includes("scan_hoso");
+const isScan = (n: unknown) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s\-.]+/g, "_").includes("scan");
 async function mediaOf(tok: string, id: string) {
   const d = await gql(tok, Q_MEDIA, { id }, true), m = d.productionUnit?.medias; if (!d.productionUnit) throw new FbError("error", "Không đọc được thư viện vùng");
   const sets = (Array.isArray(m) ? m : m ? [m] : []).filter(Boolean), all = sets.flatMap((x: any) => (x.medias || []).filter(Boolean)), ids = new Set(all.map((f: any) => String(f.id))), seen = new Set<string>(), g: Record<string, number> = {};
