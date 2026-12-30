@@ -112,8 +112,8 @@
     };
   }
 
-  // file scan hồ sơ đã ký: tên chứa "scan_hoso" (không phân biệt hoa thường, dấu cách, gạch ngang)
-  const isScan = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\-.]+/g, '_').includes('scan_hoso');
+  // file scan hồ sơ đã ký: tên có chữ "scan" (không phân biệt hoa thường, dấu cách, gạch ngang)
+  const isScan = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\-.]+/g, '_').includes('scan');
   // Thư viện vùng = một media set của vùng: medias (mọi file) + tags [{ name, mediaIds }].
   // name là mã nhóm (FarmBase giữ danh sách này ở frontend); file không thuộc nhóm nào là "Khác".
   const CAT_KEYS = ['GROWING_AREA', 'FLYCAM', 'PESTICIDE_STORAGE', 'HARVEST_PROCESS', 'INSECT_TRAP']; // theo thứ tự CRITERIA 4..8

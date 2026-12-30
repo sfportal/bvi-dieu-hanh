@@ -7,6 +7,10 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.6.1 (30/12/2026)
+
+- **File scan hồ sơ chỉ cần tên có chữ "scan"** (không phân biệt hoa thường), không bắt buộc `scan_hoso` nữa. Ví dụ "Scan MVT Đồi núi lửa Cư Suê" trong nhóm Khác của thư viện vùng giờ được tính. Áp dụng cho đồng bộ FarmBase mỗi giờ và extension 2.10.1.
+
 ## 2.6.0 (29/12/2026)
 
 - **Chọn tổ chức FarmBase để quản trị** (owner): Quản trị › Tài khoản › khung "Tổ chức FarmBase quản trị", hoặc Vùng đơn vị › Thêm › Chọn tổ chức. Chọn "Mọi tổ chức" hoặc tích từng tổ chức; có ô tìm, Chọn hết, Bỏ hết.

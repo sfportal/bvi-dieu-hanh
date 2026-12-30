@@ -93,7 +93,7 @@ const GUIDES=[
   ["Lọc đúng một mục ở ô Thiếu gì","Ví dụ Thiếu ảnh flycam, Lô thiếu ảnh sổ đỏ. Số trong ngoặc là số vùng."],
   ["Bấm tên vùng","Mỗi vùng có nhãn thiếu, bước đang làm, việc kế tiếp."],
   ["Xem từng hộ, từng lô còn thiếu","Bổ sung trên FarmBase, trong vòng một giờ nhãn thiếu tự mất. Quản lý bấm <b>Cập nhật ngay</b> để thấy liền."]],
-  n:"Số liệu tự lấy từ FarmBase mỗi giờ, không cần extension. Hồ sơ scan chỉ tính file có chữ <b>scan_hoso</b> trong tên."},
+  n:"Số liệu tự lấy từ FarmBase mỗi giờ, không cần extension. Hồ sơ scan chỉ tính file có chữ <b>scan</b> trong tên (không phân biệt hoa thường)."},
  {id:"vung-zalo",g:"Mã vùng trồng",t:"Nhắn Zalo xin bổ sung giấy tờ",v:"vung-fb",k:"tin nhan mau nong ho cccd so do",s:[
   ["Mở chi tiết vùng, chọn nội dung","Kéo xuống mục <b>Tin nhắn Zalo xin bổ sung</b>, chọn CCCD, sổ đỏ hoặc cả hai."],
   ["Bấm Chép tin nhắn","Sửa lời nếu cần, rồi dán vào Zalo gửi nông hộ."]]},

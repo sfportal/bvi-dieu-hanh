@@ -32,7 +32,7 @@ function filtered() {
 function renderTable() {
   const rows = filtered();
   $('count').textContent = `${rows.length} vùng`;
-  const head = `<tr><th><input type="checkbox" id="pickAll" title="Chọn tất cả vùng đang lọc"></th><th>#</th><th>Tên vùng trồng</th><th>Doanh nghiệp</th><th>Tỉnh / Xã</th><th>Trạng thái</th><th>Ngày KT</th><th>Thiếu</th><th>Nông hộ, lô</th><th title="File tên chứa scan_hoso trong thư viện vùng">Scan hồ sơ</th><th>BVI</th>${FB.SHORT.map((l, i) => `<th class="c" title="${esc(FB.LABELS[i])}">${esc(l)}</th>`).join('')}</tr>`;
+  const head = `<tr><th><input type="checkbox" id="pickAll" title="Chọn tất cả vùng đang lọc"></th><th>#</th><th>Tên vùng trồng</th><th>Doanh nghiệp</th><th>Tỉnh / Xã</th><th>Trạng thái</th><th>Ngày KT</th><th>Thiếu</th><th>Nông hộ, lô</th><th title="File tên có chữ scan trong thư viện vùng">Scan hồ sơ</th><th>BVI</th>${FB.SHORT.map((l, i) => `<th class="c" title="${esc(FB.LABELS[i])}">${esc(l)}</th>`).join('')}</tr>`;
   const cell = f => f === 1 ? '<span class="f1">Thiếu</span>' : f === 0 ? '<span class="f0">✓</span>' : '<span class="fn">?</span>';
   const bvCell = r => {
     const k = FB.bviState(r, SYNC.map), st = SYNC.map[r.id] || {}, [l, c] = FB.BVI_ST[k];
@@ -69,7 +69,7 @@ function scanCell(r) {
 }
 function openScan(id) {
   const r = DATA?.rows.find(x => x.id === id); if (!r?.scan?.files) return;
-  $('dlgBody').innerHTML = `<div class="dh"><div><b>${esc(r.name)}</b> <span class="muted">File scan hồ sơ (tên chứa scan_hoso)</span></div><button id="dlgX">Đóng</button></div>` +
+  $('dlgBody').innerHTML = `<div class="dh"><div><b>${esc(r.name)}</b> <span class="muted">File scan hồ sơ (tên có chữ scan)</span></div><button id="dlgX">Đóng</button></div>` +
     `<table><tr><th>Tên file</th><th>Nhóm trong thư viện</th><th>Ngày tải lên</th></tr>${r.scan.files.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.set)}</td><td>${f.at ? FB.fmtTime(f.at) : ''}</td></tr>`).join('')}</table>`;
   $('dlg').showModal(); $('dlgX').onclick = () => $('dlg').close();
 }

@@ -605,7 +605,7 @@ const fbAll=id=>[...(FBN[id]?.steps||[]),...FBJ.filter(t=>t.fb_unit_id===id&&t.s
 function fbStepCell(u){ const all=fbAll(u.id), x=fbNextStep({steps:all}); if(!all.length) return '<span class="fn">Chưa có</span>';
   if(!x) return fbBadge("Xong "+all.length+" bước","ok");
   const late=x.d&&x.d<fbToday(); return (x.d?fbBadge((late?"Trễ · ":"")+fbDate(x.d),late?"err":""):'')+'<div style="overflow-wrap:anywhere">'+esc(x.act||"")+'</div>'+(x.res?'<div class="sub" style="font-size:12px">→ '+esc(x.res)+'</div>':'')+(all.filter(y=>!y.done).length>1?'<div class="sub" style="font-size:12px">+'+(all.filter(y=>!y.done).length-1)+' bước nữa</div>':''); }
-// Hồ sơ scan: lấy từ FarmBase qua extension (file tên chứa "scan_hoso" trong thư viện vùng), chỉ cần có hay chưa
+// Hồ sơ scan: lấy từ FarmBase qua extension (file tên có chữ "scan" trong thư viện vùng), chỉ cần có hay chưa
 function fbScanCell(u){ return u.scan>0?fbBadge("Có"+(u.scan>1?" ("+u.scan+" file)":""),"ok"):u.scan===0?fbBadge("Chưa có","err"):u.scan===-1?fbBadge("Lỗi đọc thư viện","err"):'<span class="fn">Chưa kiểm tra</span>'; }
 const fbDate=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"";
 function openFbNote(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) return; const n=FBN[id]||{};
@@ -660,7 +660,7 @@ function openFbDetail(id){ const u=(FBU?.units||[]).find(x=>x.id===id); if(!u) r
   if(m&&m.s<6&&FBM.mgr) h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px"><label>Đang ở bước<select class="in" data-fe="stage" style="width:100%">'+FBM.st.map((l,i)=>'<option value="'+i+'"'+(i===m.s?' selected':'')+'>'+esc(l)+'</option>').join("")+'</select></label><label>Người phụ trách<select class="in" data-fe="owner_id" style="width:100%"><option value="">Chưa giao</option>'+FBM.staff.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===m.owner?' selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select></label><label>Ngày kế tiếp<input class="in" type="date" data-fe="next_on" min="'+fbToday()+'" value="'+esc(m.next||"")+'" style="width:100%"></label></div>';
   if(ok) h+='<div class="sub">'+d.f+' nông hộ, '+d.p+' lô</div><div>'+(FB_DP.filter(([k])=>d[k]>0).map(([k,l])=>fbBadge(l+": "+d[k],k==="dup"||k==="pZero"?"err":"")).join("")||fbBadge("Nông hộ, lô đủ giấy tờ","ok"))+'</div>';
   else h+='<div class="alert'+(d?.error?' bad':'')+'">'+(d?.error?'Chưa đọc được nông hộ, lô của vùng này trên FarmBase.':'Lần cập nhật này chưa kiểm tra nông hộ, lô.')+'</div>';
-  h+='<div style="margin-top:10px">'+(u.scan>0?fbBadge("Có "+u.scan+" file scan hồ sơ trong thư viện","ok"):u.scan===0?fbBadge("Chưa có file scan hồ sơ (tên chứa scan_hoso) trong thư viện","err"):u.scan===-1?fbBadge("Không đọc được thư viện vùng","err"):fbBadge("Chưa kiểm tra file scan hồ sơ",""))+'</div>';
+  h+='<div style="margin-top:10px">'+(u.scan>0?fbBadge("Có "+u.scan+" file scan hồ sơ trong thư viện","ok"):u.scan===0?fbBadge("Chưa có file scan hồ sơ (tên có chữ scan) trong thư viện","err"):u.scan===-1?fbBadge("Không đọc được thư viện vùng","err"):fbBadge("Chưa kiểm tra file scan hồ sơ",""))+'</div>';
   // chi tiết ai thiếu, lô nào (extension 2.7.0 trở lên)
   const X='<span style="'+FBB+'background:#fee2e2;color:#b91c1c;margin:0">Thiếu</span>', V='<span style="color:var(--good)">✓</span>', yn=v=>v?X:V;
   const TB='<div style="overflow-x:auto;flex-shrink:0;border:1px solid var(--line);border-radius:8px"><table style="border-collapse:collapse;width:100%;font-size:13px">', TH='padding:6px 8px;text-align:left;background:var(--sunk);font-weight:600;white-space:nowrap', TD='padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap';
@@ -871,7 +871,7 @@ function fbPdf(L){
   const td=fbToday(), e=esc, fn=[];
   const z=L.map(u=>{ const d=u.deep, ok=d&&!d.error, fl=u.flags||[], n=FBN[u.id]||{}, x=[];
     const h12=fl.map((f,i)=>f===1?FB12S[i]:null).filter(Boolean); if(h12.length) x.push('<li><b>Hồ sơ vùng ('+h12.length+'/12):</b> '+e(h12.join(", "))+'</li>');
-    if(u.scan===0) x.push('<li><b>Chưa có file scan hồ sơ</b> (tên chứa scan_hoso)</li>'); else if(u.scan===-1) x.push('<li>Không đọc được thư viện vùng</li>');
+    if(u.scan===0) x.push('<li><b>Chưa có file scan hồ sơ</b> (tên có chữ scan)</li>'); else if(u.scan===-1) x.push('<li>Không đọc được thư viện vùng</li>');
     if(ok){ const fm=(d.farmers||[]).map(f=>e(f.n||"?")+' ('+[f.i?"số CCCD":"",f.f&&f.b?"ảnh CCCD 2 mặt":f.f?"ảnh CCCD trước":f.b?"ảnh CCCD sau":""].filter(Boolean).join(", ")+')');
       if(fm.length) x.push('<li><b>Nông hộ thiếu ('+fm.length+'):</b> '+fm.join("; ")+'</li>'); else if(d.fNoId||d.fNoImg) x.push('<li><b>Nông hộ:</b> '+d.fNoId+' thiếu số CCCD, '+d.fNoImg+' thiếu ảnh CCCD</li>');
       const pm=(d.plots||[]).filter(p=>p.img||p.pg||p.pl||p.t||p.a||p.z).map(p=>e(p.c||"?")+(p.o?' – '+e(p.o):'')+' ('+[p.img?"ảnh sổ đỏ":"",p.pg?"số tờ":"",p.pl?"số thửa":"",p.t?"số cây":"",p.a?"diện tích":"",p.z?"diện tích 0":""].filter(Boolean).join(", ")+')');
