@@ -50,18 +50,17 @@ async function saveCt(id,v){ if(O.ro){ tst(O.ro); return false; } if(CTL){ CT[id
 // ---------- đọc ----------
 async function all(t,cols,f){ const o=[]; for(let i=0;;i+=1000){ let x=SB.from(t).select(cols); if(f) x=f(x); const {data,error}=await x.order("id").range(i,i+999); if(error) throw error; o.push(...data); if(data.length<1000) return o; } }
 async function units(){
- if(MGR){ const {data}=await SB.auth.getSession(); const r=await fetch(O.url+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:O.key,Authorization:"Bearer "+(data.session?.access_token||"")},body:"{}"}).then(r=>r.json()).catch(()=>null);
+ if(MGR){ const r=await (window.fbView?window.fbView():fetch(O.url+"/functions/v1/api/fb",{method:"POST",headers:{"Content-Type":"application/json",apikey:O.key,Authorization:"Bearer "+((await SB.auth.getSession()).data.session?.access_token||"")},body:"{}"}).then(r=>r.json())).catch(()=>null);
   if(r&&!r.error&&r.units) return r.units.map(u=>({id:u.id,name:u.name||u.id,code:u.code||"",k:String(u.vendor||"").replace(/^Công ty /,""),ha:(u.areaM2||0)/1e4,note:((r.notes||{})[u.id]||{}).note||""})); }
  const r=await SB.rpc("job_fb_units"); if(r.error) throw r.error; return (r.data||[]).map(u=>({id:u.id,name:u.name||u.id,code:u.code||"",k:"",ha:0,note:""})); }
 async function load(){
- const [ppl,tasks,st,lg,fu,days,prof]=await Promise.all([SB.rpc("job_people"),all("job_tasks","*"),SB.from("mvt_state").select("*"),all("mvt_logs","id,unit_id,by,at,kind,result,block,note,next_on,next_act,photos,patch,from_stage,to_stage",x=>x.gte("at",D.add(D.vnDay(),-180)+"T00:00:00Z")),units(),SB.from("sales_settings").select("key,value").in("key",["mvt_days","teams","rules"]),SB.from("profiles").select("id,name,role,active,person_id")]);
+ const [ppl,tasks,st,lg,fu,days,prof]=await Promise.all([SB.rpc("job_people"),all("job_tasks","*"),SB.from("mvt_state").select("*"),all("mvt_logs","id,unit_id,by,at,kind,result,block,note,next_on,next_act,photos,patch,from_stage,to_stage",x=>x.gte("at",D.add(D.vnDay(),-180)+"T00:00:00Z")),units(),SB.from("sales_settings").select("key,value").in("key",["mvt_days","teams","rules"]),SB.from("profiles").select("id,name,role,active,person_id"),loadCt()]);
  if(ppl.error) throw ppl.error; if(st.error) throw st.error;
  PF={}; (prof.data||[]).forEach(p=>PF[p.id]={...p}); (ppl.data||[]).forEach(p=>PF[p.id]={active:true,...PF[p.id],id:p.id,name:p.name,role:p.role});
  PIDS={}; Object.values(PF).forEach(p=>{ if(p.person_id) PIDS[p.person_id]=p.id; });
  // nhân viên không đọc được tài khoản người khác: ghép theo tên nhân sự
  Object.entries(O.people()||{}).forEach(([k,p])=>{ if(!PIDS[k]){ const x=Object.values(PF).find(y=>y.active!==false&&D.norm(y.name)===D.norm(p.name)); if(x) PIDS[k]=x.id; } });
  T=tasks; ST={}; (st.data||[]).forEach(s=>ST[s.unit_id]=s); LG=lg; FU=fu; const sv={}; (days.data||[]).forEach(r=>sv[r.key]=r.value||{}); if(Array.isArray(sv.mvt_days?.d)) DAYS=sv.mvt_days.d; TEAMS=Array.isArray(sv.teams?.l)?sv.teams.l:[]; RU=sv.rules||{}; if(!TEAMS.some(t=>t.id===team)) team="";
- await loadCt();
  TD=D.vnDay(); AT=new Date(Date.now()+7*36e5).toISOString().slice(11,16); mk(); }
 function mk(){ const by=D.linkTasks(T,FU);
  U=FU.map(f=>{ const s=ST[f.id]||{}, j=by[f.id]||[], ev=[], code=f.code, stg=D.stageOf(code,s.stage);

@@ -7,6 +7,15 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.8.0 (30/12/2026)
+
+- **Mở app nhanh hơn.** Quyền menu và dữ liệu chung tải cùng lúc thay vì lần lượt; danh sách vùng FarmBase (phần chậm nhất, khoảng 1 giây) bắt đầu tải ngay khi đăng nhập.
+- **Chuyển trang nhanh hơn.** Điều hành, Vùng đơn vị, Công việc đơn vị, Kết quả tháng dùng chung một lần tải danh sách vùng FarmBase (giữ 60 giây, sửa ghi chú hay bấm Cập nhật thì tải lại). Trước đây mỗi trang tự tải lại khoảng 100 KB.
+- Công việc đơn vị, Kết quả tháng, Điều hành gửi các truy vấn song song thay vì chờ nhau.
+- Bỏ thư viện JSZip không còn dùng (nhẹ hơn khoảng 95 KB), mở sẵn kết nối tới máy chủ dữ liệu.
+- Máy chủ `/api/fb` đọc 4 khóa dữ liệu trong một lần thay vì bốn lần nối tiếp.
+- File `supabase/tang-toc-quyen.sql`: quyền đọc bảng công việc, nhật ký kiểm tra vai trò một lần mỗi truy vấn thay vì mỗi dòng (đo trên dữ liệu thật: từ khoảng 0,5 giây còn khoảng 2 ms; ai thấy gì không đổi).
+
 ## 2.7.0 (30/12/2026)
 
 - **Việc không còn biến mất khi việc cha đã bấm xong mà việc con chưa xong.** Việc như vậy vẫn hiện ở Công việc của tôi (ghi "Đã bấm xong nhưng còn N việc con"), ở Việc lớn › Phần của tôi, và không tính là xong khi đo tiến độ việc lớn.
