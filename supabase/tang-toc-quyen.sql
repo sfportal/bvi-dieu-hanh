@@ -1,7 +1,8 @@
 -- Tăng tốc quyền đọc (RLS) cho job_tasks, job_logs, activity_log. Bản 2.8.0, 30/12/2026.
 -- Không đổi ai được thấy gì: chỉ để máy chủ kiểm tra vai trò một lần mỗi truy vấn thay vì một lần mỗi dòng.
 -- Đo trên dữ liệu thật (377 việc): đọc job_tasks từ ~410-510 ms còn ~2 ms, số dòng mỗi vai trò không đổi.
--- Chạy trong Supabase › SQL Editor. Hoàn tác: phần cuối file.
+-- ĐÃ CHẠY trên Supabase ngày 30/12/2026 (migration tang_toc_quyen_job_log, tang_toc_quyen_job_logs). Đo lại sau khi chạy, 16 tài khoản: job_tasks, job_logs, activity_log đều dưới 12 ms.
+-- Hoàn tác: phần cuối file.
 
 -- người thấy mọi việc: owner, quản lý, người có quyền Quản lý công việc (job_perms)
 create or replace function public.job_see_all() returns boolean
@@ -28,8 +29,8 @@ alter policy job_tasks_upd on public.job_tasks using (
 alter policy job_tasks_del on public.job_tasks using (
   (select public.job_mgr()) or ((select public.job_user()) and creator_id = (select auth.uid()) and confirmed_at is null and not late));
 
--- job_logs: người thấy mọi việc thì khỏi kiểm từng dòng
-alter policy job_logs_sel on public.job_logs using ((select public.job_see_all()) or public.job_can(task_id, false));
+-- job_logs: người thấy mọi việc thì khỏi kiểm từng dòng; nhân viên thấy nhật ký của những việc mình thấy (tập việc tính một lần)
+alter policy job_logs_sel on public.job_logs using ((select public.job_see_all()) or ((select public.job_user()) and task_id in (select t.id from public.job_tasks t)));
 
 -- activity_log (trang Nhật ký, Tài khoản)
 alter policy log_read on public.activity_log using ((select public.is_active()) and (select public.my_role()) in ('owner','manager'));
