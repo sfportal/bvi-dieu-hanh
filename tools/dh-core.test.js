@@ -52,4 +52,8 @@ const ag = D.agenda({ today: "2026-12-27", tasks: [], links: {}, pidOf: p => "P"
 eq(ag.map(x => [x.src, x.id, x.d, x.done]), [["ma", "a", "2026-12-28", false], ["ma", "e", "", false], ["ma", "a", "2026-12-26", true], ["kh", "k", "2026-12-20", false], ["kh", "k", "2026-12-19", true], ["vl", "g", "2026-12-31", false]]);
 eq([ag[3].name, ag[3].pid], ["HTX", "Ph"]);
 D.GT.forEach(x => assert.ok(x.s.every(t => t.length < 60) && new Set(x.s).size === x.s.length)); D.GT.forEach(x => assert.ok(D.GK.some(k => k[0] === x.kind)));
+// việc lớn: việc đã bấm xong nhưng còn việc con đang mở vẫn tính là đang làm
+{ const T2 = [{ id: "p", status: "done", due_on: "2027-01-28", assignee_id: "h" }, { id: "k1", parent_id: "p", status: "done", assignee_id: "h" }, { id: "k2", parent_id: "p", status: "new", assignee_id: "h" }, { id: "q", status: "done", assignee_id: "h" }];
+  const g = D.goal({ id: "g", kind: "viec", from: "2026-12-20" }, { today: "2026-12-27", tasks: T2, links: { p: { goal: "g" }, q: { goal: "g" } }, units: [], claims: [] });
+  eq([g.have, g.target, g.rows.map(r => r.open)], [1, 2, [true, false]]); }
 console.log("OK: dh-core");

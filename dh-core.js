@@ -81,7 +81,8 @@
   // tiến độ một việc lớn. d: {today, tasks, links: {mã việc: {goal}}, units, claims, days}
   function goal(g, d) {
     const T = d.tasks.filter(t => !t.parent_id && t.status !== "cancel" && ((d.links || {})[t.id] || {}).goal === g.id), L = d.lags || lags(d.tasks, d.today);
-    const rows = T.map(t => ({ t, eta: live(t) ? taskEta(t, d.tasks.filter(x => x.parent_id === t.id), d.today, L) : null }));
+    // open: việc còn làm, kể cả việc đã bấm xong mà còn việc con đang mở
+    const rows = T.map(t => { const S = d.tasks.filter(x => x.parent_id === t.id), open = live(t) || (t.status === "done" && S.some(live)); return { t, open, eta: open ? taskEta(t, S, d.today, L) : null }; });
     const from = g.from || d.today, el = Math.max(1, diff(from, d.today)), mx = (a, b) => a > b ? a : b;
     let have = 0, target = +g.target || 0, eta = null, why = "";
     const pace = () => { if (!(have > 0) || from > d.today) { why = "Chưa có kết quả nào để tính tốc độ"; return; } const n = Math.ceil((target - have) * el / have); if (n > 1500) { why = "Tốc độ hiện tại quá chậm"; return; } const e = add(d.today, n); eta = [e, e]; };
@@ -93,7 +94,7 @@
     } else if (g.kind === "tien") { have = paidAll(d.claims, g.from, g.due); if (have < target) pace(); }
     else if (g.kind === "so") { have = +g.val || 0; if (have < target) pace(); }
     else {
-      have = T.filter(t => t.status === "done").length; target = Math.max(target, T.length, T.length + (g.steps || []).filter(x => !T.some(t => d.links[t.id].step === x)).length); const no = rows.filter(r => live(r.t) && !r.eta).length, more = target - T.length;
+      have = rows.filter(r => r.t.status === "done" && !r.open).length; target = Math.max(target, T.length, T.length + (g.steps || []).filter(x => !T.some(t => d.links[t.id].step === x)).length); const no = rows.filter(r => r.open && !r.eta).length, more = target - T.length;
       if (!T.length) why = ((g.steps || []).length ? "Chưa bước nào có người nhận" : "Chưa có việc nào gắn vào"); else if (no) why = no + " việc chưa có hạn"; else if (more > 0) why = "Còn " + more + " bước chưa có người nhận"; else if (have < target) { const e = rows.filter(r => r.eta).reduce((a, r) => mx(a, r.eta.d), d.today); eta = [e, e]; }
     }
     const ok = target > 0 && have >= target, pct = target > 0 ? Math.min(100, Math.floor(have / target * 100)) : 0;

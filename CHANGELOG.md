@@ -7,6 +7,13 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.7.0 (30/12/2026)
+
+- **Việc không còn biến mất khi việc cha đã bấm xong mà việc con chưa xong.** Việc như vậy vẫn hiện ở Công việc của tôi (ghi "Đã bấm xong nhưng còn N việc con"), ở Việc lớn › Phần của tôi, và không tính là xong khi đo tiến độ việc lớn.
+- **Báo cáo nhanh** không cho tick cả việc khi còn việc con đang mở; thay vào đó tick từng việc con đã làm trong ngày. Trước đây tick cả kế hoạch làm ẩn hết các việc con.
+- Công việc của tôi hiện cả việc của người khác mà mình có việc con đang làm.
+- **Quyền từng thành viên** gom một chỗ: Quản trị › Tài khoản. Mỗi người có các ô Phải báo cáo, Xem Thực địa, sales, Quản lý công việc, Ghi vị trí 15 phút; người chưa gắn nhân sự có nhãn cảnh báo. Ô cấp quyền ở Công việc đơn vị › Theo người chuyển về đây.
+
 ## 2.6.1 (30/12/2026)
 
 - **File scan hồ sơ chỉ cần tên có chữ "scan"** (không phân biệt hoa thường), không bắt buộc `scan_hoso` nữa. Ví dụ "Scan MVT Đồi núi lửa Cư Suê" trong nhóm Khác của thư viện vùng giờ được tính. Áp dụng cho đồng bộ FarmBase mỗi giờ và extension 2.10.1.

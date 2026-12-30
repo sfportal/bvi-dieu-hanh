@@ -192,9 +192,9 @@ const GUIDES=[
   ["Chọn người ở Xem như nhân viên","Hoặc Công việc đơn vị › Theo người › <b>Xem như</b>."],
   ["Xem đúng màn hình của người đó","Chỉ xem, không ghi được gì. Đổi người ở thanh vàng, bấm <b>Thoát</b> để về tài khoản của mình."]],
   n:"Trên máy tính, thanh vàng có thêm nút <b>Đi thực địa</b> để xem màn hình thực địa của người đó."},
- {id:"tk-bao-cao",g:"Dành cho owner",t:"Chọn ai phải báo cáo công việc",v:"tai-khoan",r:"owner",k:"thiet lap thong ke",s:[
-  ["Mở Quản trị › Tài khoản","Kéo xuống mục <b>Ai phải báo cáo công việc</b>."],
-  ["Tick người cần theo dõi","Lưu ngay khi tick. Người khác vẫn nhận việc như thường nhưng không bị nhắc."]]},
+ {id:"tk-bao-cao",g:"Dành cho owner",t:"Bật tắt quyền từng thành viên",v:"tai-khoan",r:"owner",k:"thiet lap thong ke phan quyen bao cao thuc dia quan ly cong viec gps",s:[
+  ["Mở Quản trị › Tài khoản","Kéo xuống mục <b>Quyền từng thành viên</b>. Mọi thiết lập theo người nằm ở đây."],
+  ["Tick ô cần bật cho từng người","Phải báo cáo, Xem Thực địa, sales, Quản lý công việc, Ghi vị trí 15 phút. Lưu ngay khi tick, người đó tải lại trang là thấy."]]},
  {id:"tk-gan",g:"Dành cho owner",t:"Gắn tài khoản với nhân sự",v:"tai-khoan",r:"owner",k:"lien ket nhan su",s:[
   ["Mở Quản trị › Tài khoản, bấm một người","Cột Nhân sự trống là chưa gắn."],
   ["Chọn tên ở ô Gắn với nhân sự","Rồi bấm <b>Lưu</b>. Chưa gắn thì khách, báo vắng không nhận ra là của người đó."]]},
