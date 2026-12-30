@@ -120,7 +120,9 @@ Vai trò `ctv` (cộng tác viên) chỉ thấy lead của mình, không đọc 
 
 Quyền ghi `docs`: owner, manager ghi mọi loại; staff ghi mọi loại trừ people, units, contracts; viewer chỉ đọc.
 
-Quyền tính năng bật theo từng nhân sự (trong `docs` loại people): `canPlan` (kế hoạch tuần), `canLeave` (duyệt nghỉ phép), `canExpense` (ghi thu chi), `canRecon` (trang Đối soát việc; quản lý luôn có). Owner bật trong trang Tài khoản.
+Quyền tính năng bật theo từng thành viên (từ 2.7.0 gom ở Tài khoản › **Quyền từng thành viên**, `vMenus` trong `tools/core.js`): Phải báo cáo (`sales_settings` key `reporters`), Xem Thực địa, sales (`fw_view`), Quản lý công việc (bảng `job_perms`), Ghi vị trí 15 phút (`fw_gps`, rỗng là mọi người). Thêm quyền mới theo người thì thêm cột vào `PERM_COLS` ở đó, không đặt ô bật tắt ở trang khác. Các cờ cũ trong `docs` loại people (`canPlan`, `canLeave`, `canExpense`, `canRecon`) chỉ dùng ở bản đầy đủ.
+
+Việc cha đã `done` nhưng còn việc con đang mở vẫn tính là đang mở ở Công việc đơn vị (`isLive` trong `jobs-ui.js`) và ở tiến độ việc lớn (`rows[].open` trong `DhCore.goal`). Báo cáo nhanh chỉ cho tick từng việc con của những việc này.
 
 Menu (bản 2.0, từ 27/12/2026): ứng dụng chỉ còn nhóm **Đơn vị** (Vùng đơn vị, Công việc đơn vị, Kết quả tháng đơn vị, Khách đang giữ, Thực địa, Sự kiện công ty, Hướng dẫn đơn vị) và nhóm **Quản trị** (Tài khoản, Nhật ký, API đối tác; chỉ owner). Các trang cũ đã bỏ khỏi mã, không còn ô bật/tắt menu; key `ui_menus` trong `sales_settings` không còn dùng. Vào địa chỉ trang không còn sẽ được chuyển về trang đầu tiên được phép. Danh sách trang ở `NAV` trong `tools/source.html`, quyền từng trang ở `navOk`. Thêm trang mới: thêm vào `NAV`, `navOk`, route trong `build.py`. Bản đầy đủ có mọi trang cũ: xem mục 2.2.
 

@@ -11,6 +11,9 @@ const tday=()=>JC.vnToday(new Date(Date.now()));
 const dm=JC.dm, now=()=>new Date(Date.now());
 const canSeeAll=()=>MGR||(ME&&["owner","manager"].includes(ME.role));
 const task=id=>TASKS.find(t=>t.id===id);
+// việc cha đã bấm xong nhưng còn việc con đang mở: vẫn tính là đang mở để không biến mất khỏi danh sách
+const kidsOpen=id=>TASKS.filter(x=>x.parent_id===id&&JC.isOpen(x));
+const isLive=t=>JC.isOpen(t)||(!t.parent_id&&t.status==="done"&&kidsOpen(t.id).length>0);
 const subsOf=id=>TASKS.filter(t=>t.parent_id===id).sort((a,b)=>(a.sort-b.sort)||String(a.created_at).localeCompare(String(b.created_at)));
 const errText=e=>{ const m=String((e&&e.message)||e||""); return /relation .*job_|does not exist|schema cache/i.test(m)?"Máy chủ chưa bật phần công việc (cần chạy file SQL).":m||"Lỗi mạng"; };
 const toast=t=>{ if(typeof window.toast==="function") window.toast(t); };
@@ -45,7 +48,7 @@ function drawNav(r){ const n=ROOT.querySelector(".vnav"); if(n) n.outerHTML=navH
 
 // ---------- mục từ Điều hành: hẹn mã vùng trồng, hẹn khách, bước việc lớn chưa ai nhận (dh-ui.js). Bấm vào là xử lý ngay trong khung ----------
 const SRC={ma:["Mã","vung","background:#dff1e6;color:#14532d"],kh:["Khách","sales","background:#e6e4f7;color:#3b2f80"],vl:["Việc lớn","khac","background:var(--chip);color:inherit"]};
-const isOp=o=>o.t?JC.isOpen(o.t):o.v?!o.v.done:!o.fb.x.done;
+const isOp=o=>o.t?isLive(o.t):o.v?!o.v.done:!o.fb.x.done;
 const vOk=v=>v.src!=="vl"&&(!F.who||v.pid===(F.who==="me"?ME.id:F.who))&&(!F.grp||SRC[v.src][1]===F.grp);
 async function loadVS(fresh){ if(!OPT.dh||!window.DhUI||!DhUI.agenda) return; let L; try{ L=await DhUI.agenda(OPT.dh(),TASKS,fresh); }catch(e){ return; }
  VS=L; if(!ROOT||!document.body.contains(ROOT)) return; const r=PATH.split("/")[0]; if(["tat-ca","toi","nguoi"].includes(r)&&!(document.activeElement&&MAIN.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))){ const y=window.scrollY, key=x=>x.dataset.k||(x.querySelector("summary")?.textContent||"").replace(/\d+/g,""), was={}; MAIN.querySelectorAll("details").forEach(x=>was[key(x)]=x.open); await route(1); MAIN.querySelectorAll("details").forEach(x=>{ const k=key(x); if(k in was) x.open=was[k]; }); window.scrollTo(0,y); } }
@@ -78,9 +81,9 @@ const SUBO=new Set(); // việc con đang mở xem
 function subRows(t){ const L=subsOf(t.id).filter(x=>x.status!=="cancel"); if(!L.length) return ""; const can=(MGR||t.assignee_id===ME.id||t.creator_id===ME.id||t.support_id===ME.id)&&!JC.locked(t,MGR,now()), nx=L.find(x=>x.status!=="done");
  return '<details class="sb" data-k="s'+esc(t.id)+'"'+(SUBO.has(t.id)?' open':'')+'><summary>Việc con '+L.filter(x=>x.status==="done").length+'/'+L.length+(nx?' · tiếp: '+esc(nx.title):'')+'</summary>'+L.map(x=>'<label style="display:flex;gap:6px;align-items:flex-start;padding:2px 0;cursor:pointer'+(x.status==="done"?';text-decoration:line-through;color:var(--muted)':'')+'"><input type="checkbox" data-qsub="'+esc(x.id)+'"'+(x.status==="done"?' checked':'')+(can?'':' disabled')+' style="width:16px;height:16px;margin:1px 0 0;flex:none"><span style="overflow-wrap:anywhere;min-width:0">'+esc(x.title)+'</span>'+(x.status==="done"&&x.done_at?'<span class="sub" style="flex:none;margin-left:auto">'+esc(pname(x.done_by||x.assignee_id))+' '+dm(JC.vnToday(new Date(x.done_at)))+'</span>':'')+'</label>').join("")+'</details>'; }
 function listOf(tab){ const n=F.q.trim().toLowerCase();
- return TASKS.filter(t=>!t.parent_id).filter(t=>tab==="toi"?t.assignee_id===ME.id:tab==="giao"?t.creator_id===ME.id&&t.assignee_id!==ME.id:tab==="ht"?t.support_id===ME.id&&t.assignee_id!==ME.id:true)
+ return TASKS.filter(t=>!t.parent_id).filter(t=>tab==="toi"?t.assignee_id===ME.id||kidsOpen(t.id).some(x=>x.assignee_id===ME.id):tab==="giao"?t.creator_id===ME.id&&t.assignee_id!==ME.id:tab==="ht"?t.support_id===ME.id&&t.assignee_id!==ME.id:true)
   .filter(t=>!F.grp||t.grp===F.grp).filter(t=>tab!=="tat-ca"||!F.who||t.assignee_id===F.who)
-  .filter(t=>{ const k=JC.state(t,now()).k; return F.st==="all"?true:F.st==="open"?JC.isOpen(t):F.st==="closed"?!JC.isOpen(t):k===F.st; })
+  .filter(t=>{ const k=JC.state(t,now()).k; return F.st==="all"?true:F.st==="open"?isLive(t):F.st==="closed"?!isLive(t):k===F.st&&(k!=="done"||!isLive(t)); })
   .filter(t=>!n||[t.title,t.note,t.fb_unit_name,pname(t.assignee_id),pname(t.creator_id),t.support_id?pname(t.support_id):""].join(" ").toLowerCase().includes(n)); }
 function drawList(tab){
  const L=listOf(tab), rank={red:0,yellow:1,wait:2,ok:3,done:4,donelate:4,cancel:5};
@@ -266,6 +269,7 @@ function itemRow(o,dn){ let at, css, tt, ti, m;
   at='data-ed="'+esc(t.id)+'"'; css=ITEM_BG[t.status==="cancel"?"cancel":s.k==="cancel"?"ok":s.k]; ti=(v||JC.lab(JC.GROUPS,t.grp))+": "+t.title+(t.note?" → "+t.note:"")+(t.memo?" · Ghi chú: "+t.memo:"")+" · Làm: "+who+(t.creator_id!==t.assignee_id?" · Giao: "+pname(t.creator_id):"")+" · "+s.label+(s.why?" ("+s.why+")":"");
   tt=(t.status==="cancel"?'<span style="font-size:11px;font-weight:700;background:#cfd8dc;color:#37474f;border-radius:6px;padding:0 6px;margin-right:4px">'+(t.auto_cancel?'Tự hủy':'Đã hủy')+'</span>':'')+'<b>'+esc(v||JC.lab(JC.GROUPS,t.grp))+'</b> '+esc(t.title);
   m=[my?(t.creator_id!==t.assignee_id?"Giao: "+pname(t.creator_id):""):who,s.k==="ok"||!s.why?"":s.why.split(",")[0]];
+  const ko=t.status==="done"&&!t.parent_id?kidsOpen(t.id).length:0; if(ko&&!dn){ css=ITEM_BG.ok; m.push("Đã bấm xong nhưng còn "+ko+" việc con"); }
   if(dn){ css=css.replace("text-decoration:line-through",""); const by=doneWho(o), k=doneDay(o); m=[who,t.done_by&&t.done_by!==t.assignee_id?by+(t.status==="cancel"?" hủy":" bấm xong"):"",t.status==="done"?doneIn(t):"",t.due_on&&k>t.due_on&&t.status==="done"?"sau hạn "+JC.dayDiff(k,t.due_on)+" ngày":""]; ti+=t.done_at?" · "+(t.status==="cancel"?"Hủy":"Xong")+" "+dtm(t.done_at)+", người bấm: "+by+(t.confirmed_at?" · Nhận "+dtm(t.confirmed_at):" · Tạo "+dtm(t.created_at)):""; } }
  else if(o.v){ const v=o.v, k=SRC[v.src], late=!v.done&&v.d&&v.d<tday();
   at='data-v="'+v.src+'" data-vid="'+esc(v.id)+'"'; css=k[2]+(v.done?';opacity:.7':late?';box-shadow:inset 3px 0 0 var(--bad)':''); ti=k[0]+" · "+v.name+": "+v.act+(v.n?" → "+v.n:"")+(v.done?"":" · Bấm để ghi kết quả");
@@ -334,14 +338,20 @@ function openDaily(td){
  const k=dqMe(); if(!k){ toast("Tài khoản chưa gắn với tên trong danh sách nhân sự."); return; }
  const r0=dqRep(td), tm=JC.addDays(td,1);
  const mine=TASKS.filter(t=>t.assignee_id===ME.id), can=t=>(MGR||t.assignee_id===ME.id)&&!JC.locked(t,MGR,now())&&!(t.late&&!MGR);
- const L=mine.filter(t=>JC.isOpen(t)&&((t.due_on&&t.due_on<=td)||t.status==="doing"||(t.start_on&&t.start_on<=td))).sort((a,b)=>String(a.due_on||"9").localeCompare(String(b.due_on||"9")));
+ // việc có việc con đang mở: không tick cả việc (dễ làm mất việc con), tick từng việc con
+ const kidsMe=t=>kidsOpen(t.id).filter(x=>x.assignee_id===ME.id||MGR), L0=mine.filter(t=>JC.isOpen(t)&&((t.due_on&&t.due_on<=td)||t.status==="doing"||(t.start_on&&t.start_on<=td)))
+  .concat(TASKS.filter(t=>!t.parent_id&&t.status==="done"&&kidsOpen(t.id).some(x=>x.assignee_id===ME.id))), PK=new Set(L0.filter(t=>!t.parent_id&&kidsMe(t).length).map(t=>t.id));
+ const L=L0.filter(t=>!PK.has(t.parent_id)).sort((a,b)=>String(a.due_on||"9").localeCompare(String(b.due_on||"9")));
+ const dqBox=t=>'<input type="checkbox" data-dq="'+esc(t.id)+'" style="width:20px;height:20px;flex:none;margin-top:1px"'+(can(t)?'':' disabled')+'>';
+ const dqRow=t=>{ if(PK.has(t.id)){ const K=kidsMe(t); return '<div style="padding:6px 0;border-bottom:1px solid var(--line)">'+esc(t.title)+'<span class="sub"> · '+(t.status==="done"?'đã bấm xong nhưng ':'')+'còn '+K.length+' việc con</span><details style="margin-top:4px"><summary class="sub" style="cursor:pointer">Tick việc con đã xong hôm nay</summary>'+K.map(x=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0 4px 8px">'+dqBox(x)+'<span style="flex:1;min-width:0">'+esc(x.title)+'</span></label>').join("")+'</details></div>'; }
+  return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)">'+dqBox(t)+'<span style="flex:1;min-width:0">'+esc(t.title)+'<span class="sub"> · '+(t.due_on?'hạn '+dm(t.due_on):'chưa có hạn')+'</span>'+(can(t)?'':'<span class="sub"> · cần quản lý đổi trạng thái</span>')+'</span></label>'; };
  const doneToday=mine.filter(t=>t.status==="done"&&String(t.done_at||"").slice(0,10)===td);
  const next=mine.filter(t=>JC.isOpen(t)&&(t.due_on===tm||(t.start_on&&t.start_on<=tm&&(!t.due_on||t.due_on>=tm))));
  const vl=(f)=>[...new Set(VS.filter(v=>v.src!=="vl"&&v.pid===ME.id&&f(v)).map(v=>"- "+v.name+": "+v.act+(v.n?". "+v.n:"")))];
  const pre=r0||{done:doneToday.map(t=>"- "+t.title).concat(vl(v=>v.done&&v.d===td)).join("\n"),next:next.map(t=>"- "+t.title).concat(vl(v=>!v.done&&v.d===tm)).join("\n")};
  const IN="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;color:inherit";
  drawer('<div class="dh"><div><h2>Báo cáo nhanh '+dm(td)+'</h2><div class="sub">'+esc(pname(ME.id)||"")+'</div></div><button class="btn sm" data-close>Đóng</button></div><div class="db">'
-  +(L.length?'<div class="sub" style="font-weight:600;margin-bottom:4px">Tick việc đã xong hôm nay</div>'+L.map(t=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-dq="'+esc(t.id)+'" style="width:20px;height:20px;flex:none;margin-top:1px"'+(can(t)?'':' disabled')+'><span style="flex:1;min-width:0">'+esc(t.title)+'<span class="sub"> · '+(t.due_on?'hạn '+dm(t.due_on):'chưa có hạn')+'</span>'+(can(t)?'':'<span class="sub"> · cần quản lý đổi trạng thái</span>')+'</span></label>').join(""):'<div class="sub">Không có việc đang mở đến hạn hôm nay.</div>')
+  +(L.length?'<div class="sub" style="font-weight:600;margin-bottom:4px">Tick việc đã xong hôm nay</div>'+L.map(dqRow).join(""):'<div class="sub">Không có việc đang mở đến hạn hôm nay.</div>')
   +'<label class="sub" style="display:block;margin-top:10px">Hôm nay làm gì, kết quả *<textarea id="dq1" rows="4" maxlength="2000" style="'+IN+'">'+esc(pre.done||"")+'</textarea></label>'
   +'<label class="sub" style="display:block;margin-top:8px">Cần hỗ trợ gì, cần ai gỡ<textarea id="dq2" rows="2" maxlength="1000" placeholder="Để trống nếu không cần" style="'+IN+'">'+esc(pre.block||"")+'</textarea></label>'
   +'<label class="sub" style="display:block;margin-top:8px">Mai dự kiến làm gì<textarea id="dq3" rows="3" maxlength="1000" style="'+IN+'">'+esc(pre.next||"")+'</textarea></label>'
@@ -563,14 +573,10 @@ function drawPeople(){
  let h='<h1>Theo người</h1><div class="sub" style="margin:0 2px 8px">Trễ việc gồm việc đang đỏ và việc xong sau khi đã chuyển đỏ. Hủy gồm cả việc tự hủy trước đây, từ '+JC.CANCEL_WARN+' việc trong 30 ngày là cảnh báo KPI. Chỉ tính việc lớn.</div><div class="tw"><table class="tbl"><thead><tr><th>Người</th><th>Đang mở</th><th>Cảnh báo</th><th>Đỏ</th><th>Xong đúng hạn</th><th>Trễ việc</th><th>Tỉ lệ đúng hạn</th><th>Hủy (30 ngày)</th><th>Mã, khách có hẹn</th>'+(own?'<th>Giao việc, duyệt việc trễ</th>':'')+'</tr></thead><tbody>'
   +ppl.map((p,i)=>{ const s=S[p.id]||{open:0,yellow:0,red:0,done:0,ontime:0,late:0,cancel:0}, tot=s.ontime+s.late;
    return (i===nR&&nR?'<tr><td colspan="'+(own?10:9)+'" class="sub">Không phải báo cáo</td></tr>':'')+'<tr><td><b>'+esc(p.name)+'</b>'+(p.mgr?' <span class="pill">quản lý việc</span>':'')+(own&&p.role!=="owner"&&window.viewAs?' <button class="btn sm" type="button" data-as="'+esc(p.id)+'">Xem như</button>':'')+'</td><td>'+s.open+'</td><td'+(s.yellow?' style="color:var(--warn);font-weight:600"':'')+'>'+s.yellow+'</td><td'+(s.red?' style="color:var(--bad);font-weight:600"':'')+'>'+s.red+'</td><td>'+s.ontime+'</td><td>'+s.late+'</td><td>'+(tot?Math.round(s.ontime*100/tot)+'%':'–')+'</td><td'+(s.cancel>=JC.CANCEL_WARN?' style="color:var(--bad);font-weight:600" title="Hủy nhiều, cảnh báo KPI"':'')+'>'+s.cancel+(s.cancel>=JC.CANCEL_WARN?' ⚠':'')+'</td>'+(()=>{ const V=VS.filter(v=>v.src!=="vl"&&!v.done&&v.d&&v.pid===p.id), l=V.filter(v=>v.d<tday()).length; return '<td>'+V.length+(l?', <b style="color:var(--bad)">trễ '+l+'</b>':'')+'</td>'; })()
-    +(own?'<td>'+(p.role==="owner"?'<span class="sub">Owner</span>':'<label class="row" style="gap:6px"><input type="checkbox" data-perm="'+p.id+'"'+(p.mgr?' checked':'')+'> Được cấp</label>')+'</td>':'')+'</tr>'; }).join("")+'</tbody></table></div>'
-  +(own?'<div class="sub" style="margin-top:8px">Ai cũng giao việc được. Người được cấp quyền xem mọi việc, đổi trạng thái, chuyển việc về Chờ và xác nhận hoàn thành việc đỏ.</div>':'');
+    +(own?'<td>'+(p.role==="owner"?'<span class="sub">Owner</span>':p.mgr?'Được cấp':'<span class="sub">Chưa cấp</span>')+'</td>':'')+'</tr>'; }).join("")+'</tbody></table></div>'
+  +(own?'<div class="sub" style="margin-top:8px">Ai cũng giao việc được. Người được cấp quyền xem mọi việc, đổi trạng thái, chuyển việc về Chờ và xác nhận hoàn thành việc đỏ. Cấp hoặc bỏ quyền ở <a href="#tai-khoan">Quản trị › Tài khoản › Quyền từng thành viên</a>.</div>':'');
  MAIN.innerHTML=h;
  $$("[data-as]").forEach(b=>b.onclick=()=>window.viewAs(b.dataset.as));
- $$("[data-perm]").forEach(c=>c.onchange=async()=>{ c.disabled=true; const uid=c.dataset.perm;
-  const r=c.checked?await SB.from("job_perms").insert({user_id:uid,granted_by:ME.id}):await SB.from("job_perms").delete().eq("user_id",uid);
-  c.disabled=false; if(r.error){ c.checked=!c.checked; toast("Chưa lưu được: "+errText(r.error)); return; }
-  PMAP[uid].mgr=c.checked; toast(c.checked?"Đã cấp quyền cho "+pname(uid):"Đã bỏ quyền của "+pname(uid)); drawPeople(); });
 }
 
 

@@ -261,7 +261,7 @@ const FLOWS = {
   }],
   "tk-bao-cao": [app("tai-khoan", "own"), async (p, S) => {
     await accounts(p); await S("[data-g=g-qt]:visible", { nav: 1, keep: 1 });
-    await S("#repAcc input[type=checkbox] >> nth=0", { pad: 6 });
+    await S("#permBox [data-perm] >> nth=0", { pad: 6 });
   }],
   "tk-gan": [app("tai-khoan", "own"), async (p, S) => {
     await accounts(p); await S("text=Phạm Văn Cường >> nth=0");
