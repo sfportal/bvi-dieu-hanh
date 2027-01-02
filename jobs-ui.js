@@ -157,8 +157,9 @@ async function drawTask(id){
 }
 // link chia sẻ: không công khai, người mở phải đăng nhập; máy chủ (RLS job_tasks) chỉ trả việc họ được xem
 const jobLink=id=>location.origin+location.pathname+"#viec-fb/viec/"+encodeURIComponent(id);
-async function copyLink(t){ const u=jobLink(t.id), ok=()=>toast("Đã copy link. Người nhận phải đăng nhập và có quyền xem việc này mới mở được");
+async function copyLink(t,box){ const u=jobLink(t.id), ok=()=>toast("Đã copy link. Người nhận phải đăng nhập và có quyền xem việc này mới mở được");
  try{ await navigator.clipboard.writeText(u); return ok(); }catch(e){}
+ if(box){ box.innerHTML='<input class="in" readonly value="'+esc(u)+'" style="width:100%;margin-top:6px">'; const i=box.querySelector("input"); i.focus(); i.select(); return; }
  drawer('<div class="dh"><div><h2>Link công việc</h2></div><button class="btn sm" data-close>Đóng</button></div><div class="db"><input class="in" id="vjLk" readonly value="'+esc(u)+'" style="width:100%"><div class="sub" style="margin-top:6px">Giữ vào ô để chọn và copy. Người nhận phải đăng nhập và có quyền xem việc này mới mở được.</div></div>');
  const i=document.getElementById("vjLk"); if(i){ i.focus(); i.select(); } }
 async function setStatus(t,st,btn){
@@ -463,7 +464,7 @@ async function openEd(t,pre){
   +'<label>Nhóm việc<select id="eG" style="'+IN+'"'+(ro?' disabled':'')+'>'+JC.GROUPS.map(([k,x])=>'<option value="'+k+'"'+(t.grp===k?' selected':'')+'>'+x+'</option>').join("")+'</select></label>'
   +(OPT.goals?'<label>Việc lớn<select id="eB" style="'+IN+'"'+(ro&&!isA?' disabled':'')+'>'+goalOpts(gCur)+'</select></label>':'')+'</div><div class="sub" style="margin-top:6px">Người tạo: '+esc(pname(t.creator_id))+'</div></details>'
   +(JC.isOpen(t)&&!t.parent_id?'<div id="eFw"></div>':'')
-  +'<div class="row" style="'+BARS+'">'+(!ro?'<button class="btn pri" type="button" id="eSave">Lưu</button>':'')+'<button class="btn" type="button" id="eMore">Nhật ký</button>'
+  +'<div class="row" style="'+BARS+'">'+(!ro?'<button class="btn pri" type="button" id="eSave">Lưu</button>':'')+'<button class="btn" type="button" id="eMore">Nhật ký</button><button class="btn" type="button" id="eLink" title="Người nhận phải đăng nhập và có quyền xem việc này">Copy link</button>'
   +(MGR||(isC&&!t.confirmed_at&&!t.late)?'<button class="btn" type="button" id="eDel" style="color:var(--bad)">Xóa</button>':'')+'<span class="sub" id="eM"></span></div></div>';
  drawer(h);
  if(D$("#eFw")) fwBox(t,canEd);
@@ -484,6 +485,7 @@ async function openEd(t,pre){
  if(D$("#ePS")) D$("#ePS").onclick=async()=>{ const v=D$("#eP").value.trim(); if(!v){ msg("Ghi vài chữ tiến độ."); return; } D$("#ePS").disabled=true;
   const {error}=await SB.from("job_logs").insert({task_id:t.id,kind:"report",note:v,by:ME.id}); if(error){ D$("#ePS").disabled=false; msg("Chưa gửi được: "+errText(error)); return; } after("Đã báo cáo tiến độ"); };
  if(D$("#eMore")) D$("#eMore").onclick=()=>{ closeDr(); go("viec/"+t.id); };
+ if(D$("#eLink")) D$("#eLink").onclick=()=>copyLink(t,D$("#eM"));
  if(D$("#eDel")) D$("#eDel").onclick=async()=>{ if(!confirm("Xóa hẳn việc này?")) return; const {error}=await SB.from("job_tasks").delete().eq("id",t.id); if(error){ msg("Chưa xóa được: "+errText(error)); return; } TASKS=TASKS.filter(x=>x.id!==t.id&&x.parent_id!==t.id); after("Đã xóa"); };
  if(D$("#eSave")) D$("#eSave").onclick=async()=>{
   const title=D$("#eA").value.trim(), due=D$("#eD").value, vid=D$("#eV").value, vu=(FBUNITS||[]).find(u=>u.id===vid);
