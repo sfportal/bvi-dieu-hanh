@@ -7,6 +7,12 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.9.0 (02/01/2027)
+
+- **Copy link một công việc để gửi cho thành viên.** Trong trang chi tiết việc (Công việc đơn vị › bấm vào việc) có nút **Copy link** cạnh nút Sửa. Dán link qua Zalo, người nhận bấm vào là mở thẳng việc đó.
+- Link không công khai: người mở phải đăng nhập BVI Điều hành, và chỉ xem được khi tài khoản có quyền với việc đó (người giao, người làm, người hỗ trợ, quản lý công việc). Không có quyền thì thấy báo "Không mở được việc này", không lộ nội dung.
+- Link dạng `https://sfportal.github.io/bvi-dieu-hanh/#viec-fb/viec/<mã việc>`; chưa đăng nhập thì đăng nhập xong vẫn mở đúng việc.
+
 ## 2.8.0 (30/12/2026)
 
 - **Mở app nhanh hơn.** Quyền menu và dữ liệu chung tải cùng lúc thay vì lần lượt; danh sách vùng FarmBase (phần chậm nhất, khoảng 1 giây) bắt đầu tải ngay khi đăng nhập.

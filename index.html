@@ -273,12 +273,12 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="2.8.0";</script>
+<script>window.APP_VER="2.9.0";</script>
 <script src="he-thong.js?v=291dad8f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="sales-core.js?v=89950b8d"></script>
 <script src="jobs-core.js?v=dd8b214b"></script>
-<script src="jobs-ui.js?v=d6e90f5f"></script>
+<script src="jobs-ui.js?v=2ea8364c"></script>
 <script src="kpi-core.js?v=7cf4f3df"></script>
 <script src="kq-ui.js?v=b8dd36dd"></script>
 <script src="org-ui.js?v=2083c719"></script>
@@ -1399,7 +1399,8 @@ function renderShell(){
   route();
 }
 function route(){
-  const h=(location.hash||"").replace("#","");
+  let h=(location.hash||"").replace("#","");
+  if(/^viec-fb\//.test(h)){ window.VJ_DEEP=h.slice(8); h="viec-fb"; history.replaceState(null,"","#viec-fb"); if(ready&&window.JobsUI&&ui.view==="viec-fb"&&document.getElementById("vjRoot")){ const p=window.VJ_DEEP; window.VJ_DEEP=""; JobsUI.go(p); return; } }
   ui.view=VIEWS.some(v=>v[0]===h)||h==="tai-khoan"||h==="nhat-ky"||h==="api"||h==="vung-fb"||h==="viec-fb"||h==="kq-fb"||h==="thuc-dia"||h==="khach-giu"||h==="hd-don-vi"||h==="dieu-hanh"?h:"dieu-hanh";
   if(typeof navFix==="function") navFix();
   renderNav();
