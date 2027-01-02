@@ -128,7 +128,9 @@ Quyền ghi `docs`: owner, manager ghi mọi loại; staff ghi mọi loại tr�
 
 Quyền tính năng bật theo từng thành viên (từ 2.7.0 gom ở Tài khoản › **Quyền từng thành viên**, `vMenus` trong `tools/core.js`): Phải báo cáo (`sales_settings` key `reporters`), Xem Thực địa, sales (`fw_view`), Quản lý công việc (bảng `job_perms`), Ghi vị trí 15 phút (`fw_gps`, rỗng là mọi người). Thêm quyền mới theo người thì thêm cột vào `PERM_COLS` ở đó, không đặt ô bật tắt ở trang khác. Các cờ cũ trong `docs` loại people (`canPlan`, `canLeave`, `canExpense`, `canRecon`) chỉ dùng ở bản đầy đủ.
 
-Tab **Nhật ký 14 ngày** ở Công việc đơn vị (từ 2.9.0) đọc qua hàm `job_feed` (`supabase/nhat-ky-14-ngay.sql`, security definer): mọi người dùng Công việc thấy nhật ký `job_logs` 14 ngày của mọi việc trong doanh nghiệp, trừ việc lớn giao cho owner (và việc con của nó) chỉ owner thấy. Gom theo ngày, người ở `JC.feedDays` (`jobs-core.js`).
+Link chia sẻ một việc (từ 2.9.0, nút Copy link ở trang chi tiết việc): `#viec-fb/viec/<mã>`. `route()` (dòng `R` trong `tools/build.py`) giữ phần sau vào `window.VJ_DEEP`, đưa thanh địa chỉ về `#viec-fb`; `JobsUI.mount` mở đúng việc. Không có link công khai: người mở phải đăng nhập, quyền xem do RLS `job_tasks` quyết định.
+
+Tab **Nhật ký 14 ngày** ở Công việc đơn vị (từ 2.10.0) đọc qua hàm `job_feed` (`supabase/nhat-ky-14-ngay.sql`, security definer): mọi người dùng Công việc thấy nhật ký `job_logs` 14 ngày của mọi việc trong doanh nghiệp, trừ việc lớn giao cho owner (và việc con của nó) chỉ owner thấy. Gom theo ngày, người ở `JC.feedDays` (`jobs-core.js`).
 
 Việc cha đã `done` nhưng còn việc con đang mở vẫn tính là đang mở ở Công việc đơn vị (`isLive` trong `jobs-ui.js`) và ở tiến độ việc lớn (`rows[].open` trong `DhCore.goal`). Báo cáo nhanh chỉ cho tick từng việc con của những việc này.
 

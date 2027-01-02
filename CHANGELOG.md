@@ -7,9 +7,15 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
-## 2.9.0 (02/01/2027)
+## 2.10.0 (02/01/2027)
 
 - **Nhật ký 14 ngày ở Công việc đơn vị.** Tab mới xem theo từng ngày trong 14 ngày gần nhất ai đã cập nhật việc gì (tạo, sửa, đổi trạng thái, báo cáo tiến độ, việc con), gom theo người, lọc theo người. Mọi thành viên dùng Công việc đều xem được, kể cả việc không giao cho mình. Nhật ký việc giao cho owner chỉ owner thấy, chặn ở máy chủ (hàm `job_feed`, `supabase/nhat-ky-14-ngay.sql`).
+
+## 2.9.0 (02/01/2027)
+
+- **Copy link một công việc để gửi cho thành viên.** Trong trang chi tiết việc (Công việc đơn vị › bấm vào việc) có nút **Copy link** cạnh nút Sửa. Dán link qua Zalo, người nhận bấm vào là mở thẳng việc đó.
+- Link không công khai: người mở phải đăng nhập BVI Điều hành, và chỉ xem được khi tài khoản có quyền với việc đó (người giao, người làm, người hỗ trợ, quản lý công việc). Không có quyền thì thấy báo "Không mở được việc này", không lộ nội dung.
+- Link dạng `https://sfportal.github.io/bvi-dieu-hanh/#viec-fb/viec/<mã việc>`; chưa đăng nhập thì đăng nhập xong vẫn mở đúng việc.
 
 ## 2.8.0 (30/12/2026)
 

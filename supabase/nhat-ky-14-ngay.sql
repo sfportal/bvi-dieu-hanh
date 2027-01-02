@@ -1,4 +1,4 @@
--- Nhật ký cập nhật công việc 14 ngày (tab "Nhật ký 14 ngày" ở Công việc đơn vị, bản 2.9.0, 02/01/2027).
+-- Nhật ký cập nhật công việc 14 ngày (tab "Nhật ký 14 ngày" ở Công việc đơn vị, bản 2.10.0, 02/01/2027).
 -- Mọi thành viên dùng Công việc (owner, quản lý, nhân viên) xem được ai đã cập nhật việc gì mỗi ngày,
 -- kể cả việc không giao cho mình. Trừ công việc của owner: nhật ký của việc lớn giao cho owner làm
 -- (và việc con của nó) không trả cho người khác. Chặn ở máy chủ: hàm security definer tự lọc,
