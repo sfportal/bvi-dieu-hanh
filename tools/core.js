@@ -76,7 +76,7 @@ function showChangePw(first){
    Trang tải lại rồi dựng theo hồ sơ người được chọn (vai trò, menu, việc của họ). Phiên đăng nhập vẫn là của owner, nên mọi lệnh ghi
    bị chặn ở vaClient và vaFetch, và dữ liệu đọc được lọc lại đúng theo quyền trên máy chủ (RLS) của người đó. Chỉ có tác dụng ở tab đang mở. */
 let REAL=null, VA_L=[]; // REAL: hồ sơ owner khi đang xem như người khác
-const VA_READ=["job_people","job_fb_units","job_board"];
+const VA_READ=["job_people","job_fb_units","job_board","job_feed"];
 const vaMsg=()=>"Đang xem như "+(PROFILE?.name||PROFILE?.email||"nhân viên")+", chỉ xem, không ghi được";
 const vaKey=id=>{ try{ if(id===undefined) return sessionStorage.getItem("vaAs")||""; id?sessionStorage.setItem("vaAs",id):sessionStorage.removeItem("vaAs"); }catch(e){} return ""; };
 window.viewAs=id=>{ if((REAL||PROFILE)?.role!=="owner") return; vaKey(id||""); if(id) history.replaceState(null,"","#viec-fb"); location.reload(); };

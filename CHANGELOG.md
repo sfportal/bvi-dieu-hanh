@@ -7,6 +7,10 @@ Trong app, owner xem phiên bản đang chạy ở trang Tài khoản › khung 
 
 
 
+## 2.9.0 (02/01/2027)
+
+- **Nhật ký 14 ngày ở Công việc đơn vị.** Tab mới xem theo từng ngày trong 14 ngày gần nhất ai đã cập nhật việc gì (tạo, sửa, đổi trạng thái, báo cáo tiến độ, việc con), gom theo người, lọc theo người. Mọi thành viên dùng Công việc đều xem được, kể cả việc không giao cho mình. Nhật ký việc giao cho owner chỉ owner thấy, chặn ở máy chủ (hàm `job_feed`, `supabase/nhat-ky-14-ngay.sql`).
+
 ## 2.8.0 (30/12/2026)
 
 - **Mở app nhanh hơn.** Quyền menu và dữ liệu chung tải cùng lúc thay vì lần lượt; danh sách vùng FarmBase (phần chậm nhất, khoảng 1 giây) bắt đầu tải ngay khi đăng nhập.

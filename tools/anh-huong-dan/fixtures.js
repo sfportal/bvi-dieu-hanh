@@ -47,6 +47,12 @@ function build(as) {
   ["Gọi 12 hộ nhắc mang CCCD", "Chụp CCCD 2 mặt", "Nhập lên FarmBase"].forEach((t, i) => T.push({ id: "s" + i, parent_id: j1, title: t, assignee_id: U.an, grp: "vung", status: i === 0 ? "done" : "new", sort: i, creator_id: U.dung, created_at: at(add(TODAY, -3)), updated_at: at(TODAY) }));
   const logs = [{ id: 1, task_id: j1, by: U.an, at: at(add(TODAY, -1), "16:10"), kind: "report", note: "Đã thu 8/12 hộ. Còn 4 hộ hẹn sáng thứ Năm.", diff: null }, { id: 2, task_id: j1, by: U.dung, at: at(add(TODAY, -3)), kind: "create", note: null, diff: null }];
   const board = T.filter(t => !t.parent_id).map(t => ({ ...t }));
+  // nhật ký 14 ngày (hàm job_feed): thêm vài cập nhật mẫu, gắn tên việc
+  logs.push({ id: 3, task_id: "j2", by: U.cuong, at: at(TODAY, "09:20"), kind: "report", note: "Đã đo 6 lô, còn 2 lô chiều mai", diff: null },
+    { id: 4, task_id: "j5", by: U.binh, at: at(TODAY, "10:05"), kind: "edit", note: null, diff: { due_on: [add(TODAY, 2), add(TODAY, 3)] } },
+    { id: 5, task_id: j1, by: U.an, at: at(TODAY, "11:30"), kind: "sub", note: 'Việc con "Gọi 12 hộ nhắc mang CCCD": xong', diff: { status: ["new", "done"] } },
+    { id: 6, task_id: "j7", by: U.dung, at: at(add(TODAY, -2), "15:00"), kind: "status", note: null, diff: { status: ["doing", "done"] } });
+  const feed = logs.map(l => ({ ...l, title: (T.find(t => t.id === l.task_id) || {}).title || "", own: false })).sort((a, b) => b.at.localeCompare(a.at));
 
   // thực địa
   const fwTasks = [{ id: "f1", title: "Gặp chủ vựa Bảy Hùng", place: "Vựa sầu riêng Bảy Hùng", lat: 12.71, lng: 108.21, radius_m: 300, due: TODAY, assignee: me, status: "open", need_photo: true, seq: 1, created_at: at(TODAY, "07:00") },
@@ -64,7 +70,7 @@ function build(as) {
       mvt_state: [["fb1", 3, U.an, 2, "Gặp xã chốt lịch"], ["fb2", 0, null, null, null], ["fb3", 4, U.cuong, -2, "Hỏi biên bản"], ["fb4", 2, U.an, 0, "Nộp hồ sơ"]].map(([unit_id, stage, owner_id, d, next_act]) => ({ unit_id, stage, owner_id, next_on: d == null ? null : add(TODAY, d), next_act, confirmed: stage > 2, block: unit_id === "fb3" ? "quyet" : null, last_on: add(TODAY, unit_id === "fb2" ? -20 : -3), last_note: "Đã gọi cán bộ xã" })),
       mvt_logs: [{ id: 1, unit_id: "fb1", by: U.an, at: at(add(TODAY, -1), "10:00"), kind: "report", result: "done", from_stage: 2, to_stage: 3, photos: [], note: "Xã đã nhận" }], sales_leads: [],
       fw_tasks: fwTasks, fw_logs: fwLogs, fw_track: [], fw_places: places, push_subs: [], notify_log: [], activity_log: [] },
-    rpc: { job_people: profiles.map(p => ({ id: p.id, name: p.name, role: p.role, mgr: ["owner", "manager"].includes(p.role) })), job_board: board, job_expire: 0, log_event: null, fw_mgr: ["owner", "manager"].includes(ROLE[me]),
+    rpc: { job_people: profiles.map(p => ({ id: p.id, name: p.name, role: p.role, mgr: ["owner", "manager"].includes(p.role) })), job_board: board, job_feed: feed, job_expire: 0, log_event: null, fw_mgr: ["owner", "manager"].includes(ROLE[me]),
       fw_people: profiles.map(p => ({ id: p.id, name: p.name, role: p.role })), job_fb_units: fbUnits().units.map(u => ({ id: u.id, name: u.name, code: u.code, ward: u.ward, province: u.province })), sales_people: profiles.map(p => ({ id: p.id, name: p.name })) }
   };
 }

@@ -44,7 +44,7 @@ async function loadFb(){
 }
 
 // ---------- điều hướng ----------
-const NAV=()=>[["tat-ca","Tất cả"],["toi","Việc của tôi"],["giao","Tôi giao"],["ht","Tôi hỗ trợ"],["nguoi","Theo người"]];
+const NAV=()=>[["tat-ca","Tất cả"],["toi","Việc của tôi"],["giao","Tôi giao"],["ht","Tôi hỗ trợ"],["nguoi","Theo người"],["nk","Nhật ký 14 ngày"]];
 function navHtml(r){ return '<nav class="vnav">'+NAV().filter(x=>x[0]!=="nguoi"||canSeeAll()).map(([k,t])=>'<a href="#viec-fb" data-go="'+k+'"'+(r===k||(r==="viec"&&k===PREV)?' class="on"':'')+'>'+t+'</a>').join("")+'<a href="#hd-don-vi" data-hdgo="viec-fb">Hướng dẫn</a></nav>'; }
 function drawNav(r){ const n=ROOT.querySelector(".vnav"); if(n) n.outerHTML=navHtml(r); }
 
@@ -68,6 +68,7 @@ function route(keep){
  if(r==="tao"){ drawAll(); const pre={}; String(arg||"").split("&").forEach(x=>{ const [k,v]=x.split("="); if(k) pre[k]=decodeURIComponent(v||""); }); PATH="tat-ca"; return openEd(null,pre); }
  if(r==="sua"&&arg){ PATH="tat-ca"; drawAll(); return openEd(task(arg)); }
  if(r==="nguoi") return drawPeople();
+ if(r==="nk") return drawFeed();
  if(r==="giao"||r==="toi"||r==="ht") return drawList(r);
  return drawAll();
 }
@@ -582,8 +583,34 @@ function drawPeople(){
 }
 
 
+// ---------- nhật ký 14 ngày: ai cập nhật việc gì mỗi ngày (hàm job_feed, supabase/nhat-ky-14-ngay.sql) ----------
+// Mọi người dùng Công việc đều xem được, kể cả việc không giao cho mình; việc của owner máy chủ chỉ trả cho owner.
+let FEED=null, FWHO="";
+async function drawFeed(){
+ MAIN.innerHTML='<h1>Nhật ký 14 ngày</h1><div class="sub" style="padding:20px">Đang tải…</div>';
+ const {data,error}=await SB.rpc("job_feed",{p_days:14}); if(PATH.split("/")[0]!=="nk") return;
+ if(error){ MAIN.innerHTML='<h1>Nhật ký 14 ngày</h1><div class="msg warn">'+esc(/job_feed|does not exist|schema cache/i.test(error.message||"")?"Máy chủ chưa bật nhật ký 14 ngày (cần chạy file SQL nhat-ky-14-ngay.sql).":errText(error))+'</div>'; return; }
+ FEED=data||[]; feedHtml(); }
+function feedHtml(){
+ const td=tday(), D=JC.feedDays(FEED,td,14,ME.role!=="owner"), who=FWHO, pn=id=>id?pname(id):"Hệ thống";
+ const ids=[...new Set(D.flatMap(x=>x.people.map(p=>p.by)))].sort((a,b)=>pn(a).localeCompare(pn(b),"vi"));
+ const tot=D.reduce((s,x)=>s+x.n,0);
+ const line=l=>{ const t=task(l.task_id), w=l.kind==="report"||l.kind==="sub"&&l.note?[l.note]:[l.note,...JC.diffText(l.diff,pname)].filter(Boolean), txt=w.join(" · ")||JC.FEED_KIND[l.kind]||"Sửa";
+  const head='<span class="sub">'+dtm(l.at).slice(6)+'</span> <b>'+esc(l.title||"Việc")+'</b>';
+  const body='<div class="sub" style="color:inherit;overflow-wrap:anywhere">'+(l.kind==="sub"?"":esc((JC.FEED_KIND[l.kind]||"")+(l.kind==="report"&&l.diff&&l.diff.src==="field"?" từ thực địa":"")+": "))+esc(txt.length>300?txt.slice(0,300)+"…":txt)+'</div>';
+  return t?'<a href="#viec-fb" data-go="viec/'+esc(l.task_id)+'" class="tdi">'+head+body+'</a>':'<div class="tdi">'+head+body+'</div>'; };
+ let h='<h1>Nhật ký 14 ngày</h1><div class="sub" style="margin:0 2px 8px">Ai đã cập nhật việc gì trên hệ thống mỗi ngày: tạo, sửa, đổi trạng thái, báo cáo tiến độ, việc con. Mọi thành viên đều xem được, trừ việc của owner.</div>'
+  +'<div class="fl"><select class="in" id="fWho" aria-label="Người"><option value="">Mọi người ('+tot+' cập nhật)</option>'+ids.map(id=>'<option value="'+esc(id)+'"'+(who===id?' selected':'')+'>'+esc(pn(id))+'</option>').join("")+'</select></div>';
+ h+=D.map((x,i)=>{ const P=x.people.filter(p=>!who||p.by===who), n=P.reduce((s,p)=>s+p.items.length,0);
+  return '<details class="card bx'+(x.d===td?' td':'')+'" data-k="nk'+x.d+'"'+(i===0&&n||who&&n&&i<3?' open':'')+'><summary><b>'+dwm(x.d)+'</b>'+(x.d===td?' <span class="sub">hôm nay</span>':'')+'<span class="sub">'+(n?n+' cập nhật'+(who?'':', '+P.length+' người'):'Không có cập nhật')+'</span></summary>'
+   +(n?'<div class="dd">'+P.map(p=>'<div style="margin-bottom:8px"><div style="font-weight:700">'+esc(pn(p.by))+' <span class="sub" style="font-weight:400">'+p.items.length+' cập nhật, '+p.tasks+' việc</span></div>'+p.items.map(line).join("")+'</div>').join("")+'</div>':'')+'</details>'; }).join("");
+ if(!tot) h+='<div class="sub" style="margin-top:8px">Chưa có ai cập nhật việc trong 14 ngày qua.</div>';
+ MAIN.innerHTML=h;
+ const s=$("#fWho"); if(s) s.onchange=e=>{ FWHO=e.target.value; feedHtml(); };
+}
+
 function onClick(e){ const a=e.target.closest("[data-go]"); if(!a||!ROOT.contains(a)) return; e.preventDefault(); go(a.dataset.go); }
-function go(p){ p=decodeURIComponent(p||"tat-ca"); const r=p.split("/")[0]; if(["toi","giao","ht","tat-ca","lich","nguoi"].includes(r)) PREV=p; PATH=p; route(); }
+function go(p){ p=decodeURIComponent(p||"tat-ca"); const r=p.split("/")[0]; if(["toi","giao","ht","tat-ca","lich","nguoi","nk"].includes(r)) PREV=p; PATH=p; route(); }
 let CSS_ON=false, LOADED=false, OPT={};
 async function mount(el,opt){
  if(!CSS_ON){ const st=document.createElement("style"); st.textContent=CSS; document.head.appendChild(st); CSS_ON=true; }

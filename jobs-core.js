@@ -75,6 +75,19 @@
     }
     return out;
   }
-  const JC = { TPL, dueQuick, GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText, gapDays, GAP_DAYS };
+  // Nhật ký 14 ngày: gom nhật ký theo ngày (giờ VN, mới nhất trước), trong ngày theo người (nhiều cập nhật trước).
+  // hideOwn: bỏ nhật ký việc của owner (máy chủ đã lọc cho người khác; dùng khi owner xem như nhân viên).
+  function feedDays(rows, today, n, hideOwn) {
+    n = n || 14; const out = [], by = {};
+    for (let i = 0; i < n; i++) { const d = addDays(today, -i), x = { d, n: 0, people: [] }; out.push(x); by[d] = x; }
+    (rows || []).filter(l => !(hideOwn && l.own)).slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach(l => {
+      const x = by[vnToday(new Date(l.at))]; if (!x) return; x.n++;
+      const k = l.by || ""; let p = x.people.find(q => q.by === k); if (!p) { p = { by: k, items: [], tasks: 0 }; x.people.push(p); }
+      p.items.push(l); });
+    out.forEach(x => { x.people.forEach(p => { p.tasks = new Set(p.items.map(l => l.task_id)).size; }); x.people.sort((a, b) => (b.items.length - a.items.length) || String(a.by).localeCompare(String(b.by))); });
+    return out;
+  }
+  const FEED_KIND = { create: "Tạo việc", edit: "Sửa việc", status: "Đổi trạng thái", report: "Báo cáo tiến độ", sub: "Việc con", note: "Ghi chú" };
+  const JC = { feedDays, FEED_KIND, TPL, dueQuick, GROUPS, STATUS, YELLOW_DAYS, RED_DAYS, REPORT_DAYS, WAIT_DAYS, DUE_EDIT_HOURS, CANCEL_WARN, canEditDue, lab, vnToday, addDays, dayDiff, dm, isOpen, state, locked, stats, diffText, gapDays, GAP_DAYS };
   if (typeof module !== "undefined" && module.exports) module.exports = JC; else root.JC = JC;
 })(typeof window !== "undefined" ? window : globalThis);
