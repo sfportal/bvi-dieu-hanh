@@ -110,7 +110,7 @@ function drawList(tab){
 async function drawTask(id){
  let t=task(id);
  if(!t){ const {data}=await SB.from("job_tasks").select("*").eq("id",id).maybeSingle(); if(data){ TASKS.push(data); t=data; } }
- if(!t){ MAIN.innerHTML='<div class="card">Không tìm thấy việc hoặc bạn không có quyền xem. <a href="#viec-fb" data-go="toi">Về danh sách</a></div>'; return; }
+ if(!t){ MAIN.innerHTML='<div class="card"><b>Không mở được việc này.</b><div class="sub" style="margin-top:4px">Việc đã bị xóa, hoặc tài khoản '+esc(ME.name||ME.email||"")+' không có quyền xem (chỉ người giao, người làm, người hỗ trợ và người quản lý công việc xem được). Nhờ người gửi link kiểm tra lại.</div><div style="margin-top:8px"><a href="#viec-fb" data-go="toi">Về danh sách</a></div></div>'; return; }
  if(t.parent_id) return drawTask(t.parent_id);
  const s=JC.state(t,now()), isA=t.assignee_id===ME.id, isC=t.creator_id===ME.id, isS=!!t.support_id&&t.support_id===ME.id, canEd=MGR||isA||isC||isS, lk=JC.locked(t,MGR,now()), open=JC.isOpen(t), subs=subsOf(t.id), pg=progressOf(t);
  let acts='';
@@ -121,7 +121,7 @@ async function drawTask(id){
  if(!open&&(MGR||(!t.late&&canEd))) acts+='<button class="btn" data-st="doing">Mở lại</button>';
  if(open&&canEd&&!lk) acts+='<button class="btn bad" data-st="cancel">Hủy việc</button>';
  const canDel=MGR||(isC&&!t.confirmed_at&&!t.late);
- let h='<div class="row" style="justify-content:space-between;margin-bottom:6px"><a href="#viec-fb" data-go="'+esc(PREV)+'" class="sub">‹ Quay lại</a>'+(canEd&&!lk?'<button class="btn sm" type="button" data-ed="'+esc(t.id)+'">Sửa</button>':'')+'</div>'
+ let h='<div class="row" style="justify-content:space-between;margin-bottom:6px"><a href="#viec-fb" data-go="'+esc(PREV)+'" class="sub">‹ Quay lại</a><div class="row" style="gap:6px"><button class="btn sm" type="button" id="bLink" title="Người nhận phải đăng nhập và có quyền xem việc này">Copy link</button>'+(canEd&&!lk?'<button class="btn sm" type="button" data-ed="'+esc(t.id)+'">Sửa</button>':'')+'</div></div>'
   +'<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h1 style="margin:0;overflow-wrap:anywhere">'+esc(t.title)+'</h1>'+stPill(t)+'</div>'
   +(s.why?'<div class="msg '+(s.k==="red"?'bad':s.k==="yellow"?'warn':'ok')+'">'+esc(s.why)+(s.k==="red"?'. Việc tính là trễ. Chỉ quản lý công việc đổi trạng thái hoặc xác nhận hoàn thành, người làm vẫn báo cáo tiến độ được.':'')+'</div>':'')
   +'<dl class="kv" style="margin:10px 0 0"><dt>Nhóm</dt><dd>'+esc(JC.lab(JC.GROUPS,t.grp))+'</dd>'+(t.fb_unit_name?'<dt>Vùng đơn vị</dt><dd>'+esc(t.fb_unit_name)+'</dd>':'')
@@ -140,6 +140,7 @@ async function drawTask(id){
  MAIN.innerHTML=h;
  $$("[data-st]").forEach(b=>b.onclick=()=>setStatus(t,b.dataset.st,b));
  $$("[data-ed]").forEach(b=>b.onclick=()=>openEd(t));
+ if($("#bLink")) $("#bLink").onclick=()=>copyLink(t);
  if($("#bRep")) $("#bRep").onclick=()=>{ $("#repBox").innerHTML='<div class="f" style="margin-top:10px"><label for="repT">Tiến độ đến hôm nay (đã làm gì, vướng gì, bước tiếp)</label><textarea class="in" id="repT" maxlength="4000"></textarea></div><div class="row"><button class="btn pri" id="repS">Gửi báo cáo</button><span class="sub" id="repM"></span></div>'; $("#repT").focus();
   $("#repS").onclick=async()=>{ const v=$("#repT").value.trim(); if(!v){ $("#repM").textContent="Ghi vài dòng tiến độ."; return; } $("#repS").disabled=true;
    const {error}=await SB.from("job_logs").insert({task_id:t.id,kind:"report",note:v,by:ME.id}); if(error){ $("#repS").disabled=false; $("#repM").textContent="Chưa gửi được: "+errText(error); return; }
@@ -153,6 +154,12 @@ async function drawTask(id){
  if($("#bDel")) $("#bDel").onclick=async()=>{ if(!confirm("Xóa hẳn việc này và các việc con? Nhật ký cũng bị xóa.")) return; const {error}=await SB.from("job_tasks").delete().eq("id",t.id); if(error){ toast("Chưa xóa được: "+errText(error)); return; } TASKS=TASKS.filter(x=>x.id!==t.id&&x.parent_id!==t.id); toast("Đã xóa"); go("toi"); };
  drawLog(t);
 }
+// link chia sẻ: không công khai, người mở phải đăng nhập; máy chủ (RLS job_tasks) chỉ trả việc họ được xem
+const jobLink=id=>location.origin+location.pathname+"#viec-fb/viec/"+encodeURIComponent(id);
+async function copyLink(t){ const u=jobLink(t.id), ok=()=>toast("Đã copy link. Người nhận phải đăng nhập và có quyền xem việc này mới mở được");
+ try{ await navigator.clipboard.writeText(u); return ok(); }catch(e){}
+ drawer('<div class="dh"><div><h2>Link công việc</h2></div><button class="btn sm" data-close>Đóng</button></div><div class="db"><input class="in" id="vjLk" readonly value="'+esc(u)+'" style="width:100%"><div class="sub" style="margin-top:6px">Giữ vào ô để chọn và copy. Người nhận phải đăng nhập và có quyền xem việc này mới mở được.</div></div>');
+ const i=document.getElementById("vjLk"); if(i){ i.focus(); i.select(); } }
 async function setStatus(t,st,btn){
  if(st==="cancel"&&!confirm("Hủy việc này?")) return;
  if(st==="done"){ const open=subsOf(t.id).filter(x=>x.status==="new"||x.status==="doing").length; if(open&&!confirm("Còn "+open+" việc con chưa xong. Vẫn đánh dấu hoàn thành?")) return; }
@@ -591,7 +598,8 @@ async function mount(el,opt){
  ROOT=el; ROOT.classList.add("vj"); ROOT.innerHTML='<nav class="vnav"></nav><div class="vjm"></div>'; MAIN=ROOT.querySelector(".vjm");
  ROOT.removeEventListener("click",onClick); ROOT.addEventListener("click",onClick);
  if(window.JobsUI.pending){ PATH=window.JobsUI.pending; window.JobsUI.pending=""; }
- if(!LOADED){ MAIN.innerHTML='<div class="sub" style="padding:30px;text-align:center">Đang tải công việc…</div>'; NOTABLE=false; const ok=await loadAll(); if(!ok) return; LOADED=true; if(PATH==="tat-ca"&&!canSeeAll()) PATH=PREV="toi"; }
+ if(window.VJ_DEEP){ PATH=window.VJ_DEEP; window.VJ_DEEP=""; } // mở từ link chia sẻ #viec-fb/viec/<mã>
+ if(!LOADED){ MAIN.innerHTML='<div class="sub" style="padding:30px;text-align:center">Đang tải công việc…</div>'; NOTABLE=false; const ok=await loadAll(); if(!ok) return; LOADED=true; if(!canSeeAll()){ if(PATH==="tat-ca") PATH="toi"; if(PREV==="tat-ca") PREV="toi"; } }
  else { FBUNITS=null; FBNOTES=null; loadAll().then(ok=>{ if(ok&&ROOT===el&&document.body.contains(el)){ route(); loadVS(true); } }); }
  route(); if(!VS.length) loadVS();
 }
