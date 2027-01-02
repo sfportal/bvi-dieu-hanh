@@ -273,12 +273,12 @@ details[data-hsdet] summary{cursor:pointer}
 <nav class="bot" id="bot"></nav>
 <div id="layer"></div>
 
-<script>window.APP_VER="2.9.0";</script>
+<script>window.APP_VER="2.10.0";</script>
 <script src="he-thong.js?v=291dad8f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="sales-core.js?v=89950b8d"></script>
-<script src="jobs-core.js?v=dd8b214b"></script>
-<script src="jobs-ui.js?v=2ea8364c"></script>
+<script src="jobs-core.js?v=8a9fd21a"></script>
+<script src="jobs-ui.js?v=66f21bb2"></script>
 <script src="kpi-core.js?v=7cf4f3df"></script>
 <script src="kq-ui.js?v=b8dd36dd"></script>
 <script src="org-ui.js?v=2083c719"></script>
@@ -391,7 +391,7 @@ function showChangePw(first){
    Trang tải lại rồi dựng theo hồ sơ người được chọn (vai trò, menu, việc của họ). Phiên đăng nhập vẫn là của owner, nên mọi lệnh ghi
    bị chặn ở vaClient và vaFetch, và dữ liệu đọc được lọc lại đúng theo quyền trên máy chủ (RLS) của người đó. Chỉ có tác dụng ở tab đang mở. */
 let REAL=null, VA_L=[]; // REAL: hồ sơ owner khi đang xem như người khác
-const VA_READ=["job_people","job_fb_units","job_board"];
+const VA_READ=["job_people","job_fb_units","job_board","job_feed"];
 const vaMsg=()=>"Đang xem như "+(PROFILE?.name||PROFILE?.email||"nhân viên")+", chỉ xem, không ghi được";
 const vaKey=id=>{ try{ if(id===undefined) return sessionStorage.getItem("vaAs")||""; id?sessionStorage.setItem("vaAs",id):sessionStorage.removeItem("vaAs"); }catch(e){} return ""; };
 window.viewAs=id=>{ if((REAL||PROFILE)?.role!=="owner") return; vaKey(id||""); if(id) history.replaceState(null,"","#viec-fb"); location.reload(); };

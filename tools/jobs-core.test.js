@@ -57,4 +57,18 @@ eq(JC.diffText({ late: [false, true] }), ["Chuyển đỏ, tính là trễ việ
   eq(JC.gapDays([G({ status: "new", due_on: null })], "a", "2026-12-10"), [], "việc chờ chưa hạn tính là có việc");
   eq(JC.gapDays([G({ due_on: "2026-12-20", status: "done" })], "a", "2026-12-10").length, 6, "việc xong không tính");
   eq(JC.gapDays([G({ due_on: "2026-12-20", assignee_id: "b" })], "a", "2026-12-10").length, 6, "việc người khác không tính"); }
+// nhật ký 14 ngày
+{ const R = [{ id: 1, task_id: "t1", by: "a", at: "2027-01-01T17:30:00Z", kind: "report" }, // 00:30 ngày 02/01 giờ VN
+    { id: 2, task_id: "t2", by: "a", at: "2027-01-01T16:30:00Z", kind: "edit" }, // 23:30 ngày 01/01
+    { id: 3, task_id: "t1", by: "b", at: "2027-01-02T03:00:00Z", kind: "status" },
+    { id: 4, task_id: "t3", by: "b", at: "2027-01-02T04:00:00Z", kind: "report", own: true },
+    { id: 5, task_id: "t4", by: "b", at: "2027-01-02T05:00:00Z", kind: "report" },
+    { id: 6, task_id: "t1", by: "a", at: "2026-12-10T03:00:00Z", kind: "report" }]; // ngoài 14 ngày
+  const F = JC.feedDays(R, "2027-01-02", 14);
+  eq(F.length, 14, "14 ngày"); eq(F[0].d, "2027-01-02", "ngày đầu là hôm nay"); eq(F[13].d, "2026-12-20", "ngày cuối");
+  eq(F[0].n, 4, "đếm trong ngày theo giờ VN"); eq(F[1].n, 1, "23:30 VN vào ngày trước");
+  eq(F[0].people.map(p => [p.by, p.items.length, p.tasks]), [["b", 3, 3], ["a", 1, 1]], "gom theo người");
+  eq(F[0].people[0].items.map(l => l.id), [5, 4, 3], "mới nhất trước");
+  eq(JC.feedDays(R, "2027-01-02", 14, true)[0].people[0].items.map(l => l.id), [5, 3], "ẩn việc owner");
+  eq(F.reduce((s, x) => s + x.n, 0), 5, "bỏ nhật ký cũ hơn 14 ngày"); }
 if (fail) { console.log(fail + " FAILED"); process.exit(1); } else console.log("OK: logic trang công việc");
